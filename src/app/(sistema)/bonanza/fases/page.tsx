@@ -2,27 +2,25 @@ import Link from 'next/link';
 import { TituloPagina, Aviso } from '@/components/bonanza/Comum';
 
 const TELAS = [
-  { grupo: 'Autoatendimento', itens: [
-    ['/bonanza/fases/resumo-autoatendimento', 'Resumo do autoatendimento', 'Ocorrências, valor em risco e horários (dados de exemplo).'],
-    ['/bonanza/gravacoes', 'Gravações', 'Vídeos encenados pela Intel no autoatendimento com o que a IA marcou.'],
-    ['/bonanza/autoatendimento', 'Autoatendimento ao vivo', 'Terminal com câmera de cima do leitor e das sacolas.'],
-    ['/bonanza/terminal', 'Terminal do cliente', 'Tela do cliente com o replay do item não registrado.'],
+  { grupo: 'Autoatendimento (primeira versão, dados de exemplo)', itens: [
+    ['/bonanza/fases/resumo-autoatendimento', 'Resumo do autoatendimento', 'Ocorrências, valor em risco e horários com dados de exemplo.'],
+    ['/bonanza/gravacoes', 'Gravações', 'Primeira análise dos vídeos da Intel, caso a caso.'],
+    ['/bonanza/terminal', 'Simulador do terminal', 'Tela do cliente com 8 tentativas de fraude simuladas.'],
     ['/bonanza/prevencao', 'Barreiras de prevenção', 'As 9 barreiras do mercado (trava de quantidade, balança da sacola, portão com QR...).'],
     ['/bonanza/fases/pesquisa-autoatendimento', 'Pesquisa do autoatendimento', 'Números e fontes sobre perdas no autoatendimento.'],
   ] },
-  { grupo: 'Caixas e gestão', itens: [
-    ['/bonanza/caixas', 'Caixas e operadores', 'Cancelamentos, descontos e estornos por operador.'],
-    ['/bonanza/ocorrencias', 'Ocorrências', 'Fila de ocorrências com decisão.'],
-    ['/bonanza/resultados', 'Resultados', 'Perdas evitadas e retorno.'],
-    ['/bonanza/regras', 'Regras do autoatendimento', 'Editor das regras do autoatendimento e dos caixas.'],
-    ['/bonanza/loja', 'Salão e saídas (versão anterior)', 'Primeira versão da tela do salão, antes do modelo da Intel.'],
+  { grupo: 'Caixas com operador', itens: [
+    ['/bonanza/caixas', 'Caixas e operadores', 'Cancelamentos, descontos e estornos por operador (dados de exemplo).'],
+    ['/bonanza/ocorrencias', 'Ocorrências', 'Fila de ocorrências com decisão (dados de exemplo).'],
+    ['/bonanza/resultados', 'Resultados', 'Perdas evitadas e retorno (dados de exemplo).'],
+    ['/bonanza/regras', 'Regras dos caixas', 'Editor das regras dos caixas (dados de exemplo).'],
   ] },
 ] as const;
 
 export default function Fases() {
   return (
     <div>
-      <TituloPagina titulo="Próximas fases" descricao="Telas feitas antes do foco no salão. Continuam aqui para quando o piloto da loja estiver rodando e for a vez do autoatendimento e dos caixas." />
+      <TituloPagina titulo="Próximas fases" descricao="O que vem depois do piloto do autoatendimento: os caixas com operador e o salão da loja. As telas abaixo são versões anteriores, com dados de exemplo." />
       <div className="space-y-8">
         {TELAS.map((g) => (
           <section key={g.grupo}>
@@ -38,7 +36,7 @@ export default function Fases() {
           </section>
         ))}
       </div>
-      <Aviso className="mt-8">Essas telas usam dados de exemplo e não passaram pela revisão do novo foco.</Aviso>
+      <Aviso className="mt-8">Salão da loja (gesto de esconder produto na gôndola, saída sem passar no caixa): o motor já existe, no modelo Intel Store-wide Loss Prevention + Veesion, e volta para o painel quando houver vídeo de câmera fixa de supermercado (gravado no piloto).</Aviso>
     </div>
   );
 }

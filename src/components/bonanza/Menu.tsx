@@ -6,22 +6,23 @@ import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { ThemeToggle } from '@/components/admin/ThemeToggle';
 import { LogoAIP } from '@/components/shopping/Logo';
-import { IconeVisaoGeral, IconeCamera, IconeAlerta, IconePessoas, IconeConfig, IconeAtividade, IconeEscudo } from '@/components/ui/icones';
+import { IconeVisaoGeral, IconeCamera, IconeAlerta, IconePessoas, IconeConfig, IconeAtividade, IconeEscudo, IconeLaptop } from '@/components/ui/icones';
 
 const GRUPOS = [
   {
-    titulo: 'Loja',
+    titulo: 'Autoatendimento',
     abas: [
       { href: '/bonanza', label: 'Visão geral', Icone: IconeVisaoGeral },
-      { href: '/bonanza/ao-vivo', label: 'Câmera ao vivo', Icone: IconeCamera },
-      { href: '/bonanza/alertas', label: 'Alertas', Icone: IconeAlerta },
+      { href: '/bonanza/ao-vivo', label: 'Terminal ao vivo', Icone: IconeCamera },
+      { href: '/bonanza/alertas', label: 'Divergências', Icone: IconeAlerta },
+      { href: '/bonanza/tela-cliente', label: 'Tela do cliente', Icone: IconeLaptop },
       { href: '/bonanza/fiscal', label: 'Celular do fiscal', Icone: IconePessoas },
     ],
   },
   {
     titulo: 'Configuração',
     abas: [
-      { href: '/bonanza/zonas-regras', label: 'Zonas e regras', Icone: IconeConfig },
+      { href: '/bonanza/zonas-regras', label: 'Câmeras e regras', Icone: IconeConfig },
       { href: '/bonanza/estrategia', label: 'Como funciona', Icone: IconeEscudo },
     ],
   },
@@ -91,7 +92,7 @@ function Rodape() {
         {/* eslint-disable-next-line @next/next/no-img-element -- logo do cliente (PNG pronto) */}
         <img src="/clientes/bonanza.png" alt="Bonanza Supermercados" className="mx-auto h-7 w-auto object-contain" />
       </div>
-      <p className="mt-2 text-center text-[11px] text-on-surface-variant">Protótipo · vídeo de referência</p>
+      <p className="mt-2 text-center text-[11px] text-on-surface-variant">Protótipo · vídeos da Intel</p>
     </div>
   );
 }

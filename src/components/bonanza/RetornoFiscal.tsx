@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/cn';
-import { RETORNO, type Retorno } from '@/lib/bonanza/textos-prevencao';
+import { RETORNO, type Retorno } from '@/lib/bonanza/textos-autoatendimento';
 
 const chave = (id: string) => `bonanza-retorno-${id}`;
 

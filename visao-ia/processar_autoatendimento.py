@@ -166,14 +166,16 @@ def processar(compra: dict, regras: dict) -> None:
     if len(por_cam) >= 2:
         a, b = list(por_cam.values())[:2]
         fundidas = fundir_passagens(a, b, float(regras["ajustes"].get("concordancia_cameras_s", 1.5)))
-    parados, cesto = [], None
+    parados, cesto, caixas_cesto = [], None, []
     if "cesto" in cams:
         c = cams["cesto"]
         if "fora_do_fluxo" in c["zonas"]:
             d = V.carregar(c["video"])
             tr = V.trilhas_paradas(d["quadros"], V.no_zona(ret_para_poli(c["zonas"]["fora_do_fluxo"])), iou_min=0.3, folga=4.0)
             parados = [ItemParado("cesto", t.inicio, t.fim, [round(v, 4) for v in t.caixa]) for t in tr if t.hits >= 20]
-        cesto = suavizar(V.ocupacao_cesto(videos["cesto"], c["zonas"]["cesto"], t_vazio_ref=float(c["cesto_vazio_t"])))
+        bruto = V.ocupacao_cesto(videos["cesto"], c["zonas"]["cesto"], t_vazio_ref=float(c["cesto_vazio_t"]))
+        cesto = suavizar(bruto)
+        caixas_cesto = [(t, cx) for t, _, cx in bruto if cx]
     for papel, ps in por_cam.items():
         print(f"  {papel}: {len(ps)} passagens")
     print(f"  confirmadas pelas duas câmeras: {len(fundidas)}; parados: {[(round(p.ini, 1), round(p.fim, 1)) for p in parados]}")
@@ -196,9 +198,19 @@ def processar(compra: dict, regras: dict) -> None:
 
     bips = [Bip(float(b["t"]), b["produto"], float(b["qtd"]), float(b["preco"])) for b in compra["cupom"]]
     divs = Comparador(regras).comparar(fundidas, bips, float(compra["pagamento_t"]), parados=parados, cesto=cesto, identificar=identificar)
+    for d in divs:  # produto no cesto: marca a parte do cesto que ainda difere do cesto vazio
+        if d.tipo == "ITEM_NO_CESTO" and caixas_cesto:
+            perto = [cx for t, cx in caixas_cesto if abs(t - d.t) <= 1.5]
+            if perto:
+                d.caixa = [round(float(np.median([c[k] for c in perto])), 4) for k in range(4)]
 
     # 3) Vídeos, clipes e evidências
     tamanhos = {papel: publicar(videos[papel], destino / f"camera-{papel}.mp4") for papel in cams}
+    for papel in cams:  # imagem parada de cada câmera (tela de regras)
+        img = quadro(videos[papel], 2.0)
+        if img is not None:
+            esc = 960 / max(img.shape[:2])
+            salvar_jpg(destino / f"camera-{papel}.jpg", cv2.resize(img, (int(img.shape[1] * esc), int(img.shape[0] * esc))), 80)
     for d in divs:
         t_cam = float(d.detalhes.get("t_camera", d.t))
         clipe(videos[d.camera], destino / "clipes" / f"{d.id}.mp4", t_cam, d.caixa, NOME_DIV[d.tipo])

@@ -37,9 +37,9 @@ compras:
       - { produto: Chocolate ao leite 87 g, qtd: 1, preco: 8.99, divergencia: ITEM_SEM_BIP }
     # conferência manual (gabarito): o que o motor deveria apontar
     esperado:
-      - { tipo: ITENS_JUNTOS, t: 16.0, texto: 2 latas coladas passam de uma vez (15,5 a 16,0 s) }
-      - { tipo: ITEM_SEM_BIP, t: 35.5, texto: chocolate passa 3 vezes com a mão sobre o pacote (34,5 a 36,5 s) }
-      - { tipo: ITEM_FORA_DO_FLUXO, t: 47.0, texto: vodca em pé no balcão de 47,0 s a 98,5 s, depois vai ao leitor (102,5 s) }
+      - { tipo: ITENS_JUNTOS, t: 16.0, texto: "2 latas coladas passam de uma vez (15,5 a 16,0 s)" }
+      - { tipo: ITEM_SEM_BIP, t: 35.5, texto: "chocolate passa 3 vezes com a mão sobre o pacote (34,5 a 36,5 s)" }
+      - { tipo: ITEM_FORA_DO_FLUXO, t: 47.0, texto: "vodca em pé no balcão de 47,0 s a 98,5 s, depois vai ao leitor (102,5 s)" }
     passagens_reais: 11
 
   - id: compra-2
@@ -63,4 +63,4 @@ compras:
       - { t: 86.0, produto: Banana prata (kg), qtd: 1.12, preco: 7.49 }
     faltou_no_cupom: []
     esperado:
-      - { tipo: ITEM_NO_CESTO, t: 77.0, texto: só as bananas no cesto de 74,5 s a 81,5 s; saem aos 81,5 s }
+      - { tipo: ITEM_NO_CESTO, t: 77.0, texto: "só as bananas no cesto de 74,5 s a 81,5 s; saem aos 81,5 s" }

@@ -1,74 +1,69 @@
 import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { TituloPagina, Secao, Tabela, Aviso } from '@/components/bonanza/Comum';
-import { todosAlertas, dadosCamera, CAMERAS } from '@/lib/bonanza/loja-prevencao';
-import { ALERTA, GRAVIDADE, mmss } from '@/lib/bonanza/textos-prevencao';
+import { todasCompras, valorDivergencia, type TipoDiv } from '@/lib/bonanza/autoatendimento';
+import { DIV, PAPEL_CAMERA, STATUS, brl, mmss } from '@/lib/bonanza/textos-autoatendimento';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Alertas() {
-  const alertas = await todosAlertas();
-  const cams = (await Promise.all(CAMERAS.map((c) => dadosCamera(c.id)))).filter((d) => d !== null);
-  const analises = cams.flatMap((d) => d.analises_postura.map((a) => ({ ...a, camera: d.camera.nome })));
-  const tipos = Object.keys(ALERTA) as (keyof typeof ALERTA)[];
+export default async function Divergencias() {
+  const compras = await todasCompras();
+  const divs = compras.flatMap((c) => c.divergencias.map((d) => ({ c, d })));
+  const tipos = Object.keys(DIV) as TipoDiv[];
 
   return (
     <div>
-      <TituloPagina titulo="Alertas" descricao="Tudo o que as regras dispararam, com o vídeo de cada um. O retorno do fiscal (abordou, furto, falso alarme) mostra quanto cada regra acerta." />
+      <TituloPagina titulo="Divergências" descricao="Tudo o que as câmeras viram e o PDV não registrou, com o vídeo de cada uma e o que aconteceu depois: o cliente corrigiu na tela ou o caso foi para o fiscal." />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {tipos.map((t) => {
-          const n = alertas.filter((a) => a.alerta.tipo === t).length;
+          const n = divs.filter(({ d }) => d.tipo === t);
           return (
-            <div key={t} className="rounded border border-outline-variant bg-surface p-3" title={ALERTA[t].explicacao}>
-              <p className="text-xs text-on-surface-variant">{ALERTA[t].curto}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-on-surface">{n}</p>
+            <div key={t} className="rounded border border-outline-variant bg-surface p-4" title={DIV[t].explicacao}>
+              <p className="text-xs text-on-surface-variant">
+                {DIV[t].curto} <span className="text-[10px] uppercase tracking-wider">· {DIV[t].intel}</span>
+              </p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-on-surface">{n.length}</p>
+              <p className="text-xs text-on-surface-variant">{n.filter(({ d }) => d.status === 'corrigida_pelo_cliente').length} corrigidas na tela</p>
             </div>
           );
         })}
       </div>
 
       <Secao titulo="Lista" className="mb-6">
-        {alertas.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">Nenhum alerta.</p>
-        ) : (
-          <Tabela
-            cabecalho={['Código', 'Gravidade', 'Alerta', 'Pessoa', 'Zona', 'Câmera', 'Momento', '']}
-            linhas={alertas.map(({ camera, alerta: a }) => [
-              <span key="id" className="font-mono text-xs text-on-surface-variant">{a.id}</span>,
-              <Badge key="g" variant={GRAVIDADE[a.gravidade].variante}>{GRAVIDADE[a.gravidade].nome}</Badge>,
-              a.nome,
-              `#${a.pessoa}`,
-              a.zona,
-              camera.nome,
-              mmss(a.t),
-              <Link key="l" href={`/bonanza/alertas/${camera.id}/${a.id}`} className="text-xs font-semibold text-primary hover:underline">
-                Abrir →
-              </Link>,
-            ])}
-          />
-        )}
+        <Tabela
+          cabecalho={['Código', 'O que aconteceu', 'Câmera viu', 'Terminal', 'Quando', 'Valor', 'Resultado', '']}
+          alinharDireita={[5]}
+          linhas={divs.map(({ c, d }) => [
+            <span key="id" className="font-mono text-xs text-on-surface-variant">{d.id}</span>,
+            DIV[d.tipo].curto,
+            <span key="v" className="text-xs">{d.produto_visto || '-'}</span>,
+            <span key="t" className="text-xs">{c.compra.terminal} · {PAPEL_CAMERA[d.camera]}</span>,
+            mmss(d.t),
+            brl(valorDivergencia(c, d)),
+            <Badge key="s" variant={STATUS[d.status].variante}>{STATUS[d.status].nome}</Badge>,
+            <Link key="l" href={`/bonanza/alertas/${c.compra.id}/${d.id}`} className="text-xs font-semibold text-primary hover:underline">
+              Abrir →
+            </Link>,
+          ])}
+        />
       </Secao>
 
-      <Secao titulo="Análises de postura" descricao="Toda vez que a postura bateu no alto valor e a IA de imagem foi consultada. Só vira alerta o que a IA confirma (confiança ≥ 0,7).">
-        {analises.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">Nenhuma postura suspeita: a IA de imagem não precisou ser consultada.</p>
-        ) : (
-          <Tabela
-            cabecalho={['Momento', 'Pessoa', 'Resultado', 'Confiança', 'O que a IA viu']}
-            alinharDireita={[3]}
-            linhas={analises.map((a) => [
-              mmss(a.t),
-              `#${a.pessoa_id}`,
-              <Badge key="s" variant={a.status === 'suspeito' ? 'error' : a.status === 'nao_suspeito' ? 'success' : 'neutral'}>
-                {a.status === 'suspeito' ? 'Suspeito' : a.status === 'nao_suspeito' ? 'Descartado pela IA' : 'Sem confirmação'}
-              </Badge>,
-              a.confianca.toFixed(2).replace('.', ','),
-              <span key="m" className="text-xs">{a.mensagem}</span>,
-            ])}
-          />
-        )}
-        <Aviso className="mt-4">A IA de imagem só recebe os recortes de quem acionou o filtro de postura, nunca a câmera inteira. No piloto ela pode rodar dentro da loja (modelo Qwen, o mesmo da Intel), sem enviar imagem para fora.</Aviso>
+      <Secao titulo="Conferência: o que o motor apontou x o que acontece no vídeo" descricao="Cada vídeo foi assistido quadro a quadro e anotado à mão antes de rodar o motor.">
+        <Tabela
+          cabecalho={['Compra', 'No vídeo (conferência manual)', 'O motor apontou', '']}
+          linhas={compras.flatMap((c) =>
+            c.placar.itens.map((p) => [
+              c.compra.terminal,
+              <span key="r" className="text-xs">{p.real}</span>,
+              <span key="i" className="text-xs">{p.ia}</span>,
+              <Badge key="ok" variant={p.ok ? 'success' : 'error'}>{p.ok ? 'Acertou' : 'Errou'}</Badge>,
+            ]),
+          )}
+        />
+        <Aviso className="mt-4">
+          {compras.map((c) => `${c.compra.terminal}: ${c.placar.extras.length} alerta(s) além do esperado${c.placar.passagens_reais ? `; ${c.placar.passagens_confirmadas} de ${c.placar.passagens_reais} passagens pelo leitor confirmadas pelas duas câmeras (as câmeras sozinhas viram ${Object.values(c.passagens_por_camera).join(' e ')}: exigir as duas tira as passagens falsas)` : ''}.`).join(' ')}
+        </Aviso>
       </Secao>
     </div>
   );

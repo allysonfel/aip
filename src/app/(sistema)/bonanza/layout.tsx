@@ -7,7 +7,7 @@ import '../shopping-caruaru/(area-logada)/tema.css';
 // banco, dados de exemplo gerados em src/lib/bonanza. Fora do índice.
 export const metadata: Metadata = {
   title: 'AIP | Prevenção de Perdas · Bonanza',
-  description: 'Protótipo: prevenção de perdas na loja com as câmeras que já existem, alerta no celular do fiscal.',
+  description: 'Protótipo: autoatendimento com câmera x PDV, aviso na tela do cliente e fiscal só quando precisa.',
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
   icons: { icon: '/aip-a.png' },
 };
