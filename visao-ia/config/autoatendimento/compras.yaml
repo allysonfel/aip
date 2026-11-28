@@ -81,8 +81,8 @@ compras:
     nome: Terminal 2 · compra das 15:41
     terminal: Autoatendimento 2
     resumo: Compra normal, tudo registrado. O certo é nenhum aviso.
-    credito: Vídeo Pexels 32658411 (câmera de cima), encenado pela Intel para o intel-retail/loss-prevention. A câmera de perto do leitor desta filmagem (32658412) foi montada em outro ângulo e não entra
-    cameras: { sacola: serie-32658411 }
+    credito: Vídeos Pexels 32658411 (câmera de cima) e 32658410 (cesto), encenados pela Intel para o intel-retail/loss-prevention. A câmera de perto do leitor desta filmagem (32658412) foi montada em outro ângulo e não entra
+    cameras: { sacola: serie-32658411, cesto: serie-32658410 }
     pagamento_t: 96.0
     cupom:
       - { t: 10.7, produto: Salgadinho 96 g, qtd: 1, preco: 9.49 }
