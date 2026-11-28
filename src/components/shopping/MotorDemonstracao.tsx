@@ -23,6 +23,7 @@ const TEXTO: Record<EstadoMotor, { rotulo: string; cor: 'success' | 'warning' | 
 export function MotorDemonstracao() {
   const [estado, setEstado] = useState<EstadoMotor | null>(null);
   const [desde, setDesde] = useState<string | null>(null);
+  const [limiteMin, setLimiteMin] = useState(120);
   const [erro, setErro] = useState('');
   const [pendente, iniciar] = useTransition();
 
@@ -31,6 +32,7 @@ export function MotorDemonstracao() {
       const r = await consultarMotor();
       setEstado(r.estado);
       setDesde(r.desde);
+      setLimiteMin(r.limiteMin);
     } catch {
       setEstado('erro');
     }
@@ -63,7 +65,7 @@ export function MotorDemonstracao() {
   return (
     <Secao
       titulo="Motor das câmeras (demonstração)"
-      descricao="Fica desligado no dia a dia para não gerar custo. Ligue antes de uma demonstração e desligue no final. Leva uns 2 minutos para ficar pronto."
+      descricao={`Fica desligado no dia a dia para não usar o processador do servidor. Ligue antes de uma demonstração: leva uns 2 minutos para ficar pronto e desliga sozinho depois de ${limiteMin >= 60 ? `${limiteMin / 60} h` : `${limiteMin} min`}.`}
       acao={t ? <Badge variant={t.cor}>{t.rotulo}</Badge> : null}
     >
       <div className="flex flex-col gap-3">
@@ -71,7 +73,9 @@ export function MotorDemonstracao() {
           Desligado, ficam sem dados: Câmeras ao vivo, Criança perdida e o modo real de Mapa de calor, Zonas mortas e Rotas. A simulação do shopping continua funcionando.
         </p>
         {estado === 'ligado' && ligadoHa != null && (
-          <Alert variant="warning">Ligado há {ligadoHa >= 60 ? `${Math.floor(ligadoHa / 60)} h ${ligadoHa % 60} min` : `${ligadoHa} min`}. Custa cerca de US$ 1,50 por dia ligado: desligue quando terminar.</Alert>
+          <Alert variant="warning">
+            Ligado há {ligadoHa >= 60 ? `${Math.floor(ligadoHa / 60)} h ${ligadoHa % 60} min` : `${ligadoHa} min`}. Desliga sozinho em {Math.max(0, limiteMin - ligadoHa)} min; se terminou antes, desligue agora.
+          </Alert>
         )}
         {erro && <Alert variant="error">{erro}</Alert>}
         <div className="flex flex-wrap gap-3">
