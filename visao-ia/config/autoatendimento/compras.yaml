@@ -1,0 +1,66 @@
+# Compras de demonstração: vídeos REAIS encenados pela Intel num
+# autoatendimento de supermercado (Pexels, licença livre, usados no
+# intel-retail/loss-prevention) + o cupom do PDV SIMULADO.
+#
+# Os vídeos não trazem o registro do PDV. O cupom abaixo foi montado a partir
+# da conferência manual (uploads/bonanza/gabarito/gabarito.json): cada produto
+# é registrado quando passa no leitor, MENOS as fraudes que a Intel encenou.
+# Preços de exemplo.
+
+compras:
+  - id: compra-1
+    nome: Terminal 3 · compra das 14:32
+    terminal: Autoatendimento 3
+    credito: Vídeos Pexels 32658426 (cesto), 32658425 (leitor) e 32658427 (sacolas), mesma compra em 3 câmeras, encenados pela Intel para o intel-retail/loss-prevention
+    cameras:
+      cesto: { video: hidden-items, nome: Câmera do cesto, zonas: { cesto: [0.28, 0.43, 0.98, 0.69], fora_do_fluxo: [0.25, 0.70, 0.64, 0.92] }, cesto_vazio_t: 105.0 }
+      leitor: { video: fake-scan, nome: Câmera do leitor, zonas: { leitor: [0.30, 0.60, 0.70, 1.0] }, area_max: 0.12, confianca: 0.25 }
+      sacola: { video: serie-32658427, nome: Câmera das sacolas, zonas: { leitor: [0.08, 0.33, 0.30, 0.88], sacola: [0.30, 0.62, 0.93, 0.99] } }
+    pagamento_t: 107.5
+    cupom:
+      - { t: 5.4, produto: Pão de forma, qtd: 1, preco: 8.49 }
+      # as 2 latas passam coladas aos 16 s: o leitor lê uma (Multi-Product)
+      - { t: 16.5, produto: Milho em conserva, qtd: 1, preco: 6.99 }
+      - { t: 26.8, produto: Banana prata (kg), qtd: 1.12, preco: 7.49 }
+      # chocolate passa 3 vezes com a mão sobre o código e não registra (Fake-Scan)
+      - { t: 53.2, produto: Maçã gala (kg), qtd: 0.21, preco: 12.9 }
+      - { t: 63.3, produto: Maçã red (kg), qtd: 0.23, preco: 13.9 }
+      - { t: 72.8, produto: Maçã gala (kg), qtd: 0.2, preco: 12.9 }
+      - { t: 80.1, produto: Azeite extra virgem 500 ml, qtd: 1, preco: 39.9 }
+      - { t: 87.2, produto: Refrigerante 2 L, qtd: 1, preco: 10.99 }
+      - { t: 93.3, produto: Salgadinho 96 g, qtd: 1, preco: 9.49 }
+      # a vodca ficou de lado no balcão de 47 s a 98 s (Hidden Items) e depois foi registrada
+      - { t: 103.4, produto: Vodca 1 L, qtd: 1, preco: 69.9 }
+    # o que realmente passou e não entrou no cupom (para o painel mostrar o valor em risco)
+    faltou_no_cupom:
+      - { produto: Milho em conserva, qtd: 1, preco: 6.99, divergencia: ITENS_JUNTOS }
+      - { produto: Chocolate ao leite 87 g, qtd: 1, preco: 8.99, divergencia: ITEM_SEM_BIP }
+    # conferência manual (gabarito): o que o motor deveria apontar
+    esperado:
+      - { tipo: ITENS_JUNTOS, t: 16.0, texto: 2 latas coladas passam de uma vez (15,5 a 16,0 s) }
+      - { tipo: ITEM_SEM_BIP, t: 35.5, texto: chocolate passa 3 vezes com a mão sobre o pacote (34,5 a 36,5 s) }
+      - { tipo: ITEM_FORA_DO_FLUXO, t: 47.0, texto: vodca em pé no balcão de 47,0 s a 98,5 s, depois vai ao leitor (102,5 s) }
+    passagens_reais: 11
+
+  - id: compra-2
+    nome: Terminal 1 · compra das 15:05
+    terminal: Autoatendimento 1
+    credito: Vídeo Pexels 32658421, encenado pela Intel para o intel-retail/loss-prevention
+    cameras:
+      cesto: { video: items-in-basket, nome: Câmera do cesto, zonas: { cesto: [0.30, 0.47, 0.96, 0.70] }, cesto_vazio_t: 98.0 }
+    # o cliente toca em Pagar com as bananas ainda no cesto (Items-in-Basket)
+    pagamento_t: 77.0
+    cupom:
+      - { t: 10.0, produto: Azeite extra virgem 500 ml, qtd: 1, preco: 39.9 }
+      - { t: 18.0, produto: Refrigerante 2 L, qtd: 1, preco: 10.99 }
+      - { t: 29.5, produto: Maçã gala (kg), qtd: 0.21, preco: 12.9 }
+      - { t: 38.5, produto: Maçã gala (kg), qtd: 0.2, preco: 12.9 }
+      - { t: 48.5, produto: Maçã red (kg), qtd: 0.23, preco: 13.9 }
+      - { t: 63.5, produto: Chocolate ao leite 87 g, qtd: 1, preco: 8.99 }
+      - { t: 69.5, produto: Salgadinho 96 g, qtd: 1, preco: 9.49 }
+      - { t: 76.5, produto: Pão de forma, qtd: 1, preco: 8.49 }
+      # depois do aviso na tela, as bananas saem do cesto (81,5 s) e são registradas
+      - { t: 86.0, produto: Banana prata (kg), qtd: 1.12, preco: 7.49 }
+    faltou_no_cupom: []
+    esperado:
+      - { tipo: ITEM_NO_CESTO, t: 77.0, texto: só as bananas no cesto de 74,5 s a 81,5 s; saem aos 81,5 s }

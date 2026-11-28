@@ -1,0 +1,48 @@
+# Autoatendimento: o que a câmera viu x o que o PDV registrou.
+#
+# Modelo da Everseen (Evercheck, "Missed Scan Detection" do Walmart): câmeras
+# em cima do terminal acompanham cada produto do cesto até a sacola; o que
+# passou e não entrou no cupom vira divergência; primeiro a TELA pede ao
+# cliente para corrigir (o "empurrão"); se ele for pagar sem corrigir, o
+# FISCAL recebe o alerta. Os cenários são os 4 que a Intel encenou nos vídeos
+# do intel-retail/loss-prevention (Items-in-Basket, Hidden Items, Fake-Scan,
+# Multi-Product).
+
+ajustes:
+  # Uma passagem pelo leitor só vale se as duas câmeras (leitor e sacolas)
+  # a virem com no máximo esta diferença de tempo.
+  concordancia_cameras_s: 1.5
+  # Bip que conta para uma passagem: de 1,5 s antes do início a 2,5 s depois do fim.
+  bip_antes_s: 1.5
+  bip_depois_s: 2.5
+  # Depois do aviso na tela, quanto tempo o cliente tem para corrigir antes
+  # de o caso ir para o fiscal (se ele for pagar antes, vai na hora).
+  prazo_correcao_s: 30
+
+divergencias:
+  ITEM_SEM_BIP:
+    nome: Produto passou e não registrou
+    cenario_intel: Fake-Scan Detection
+    gatilho: passagem pelo leitor sem bip na janela
+    tela: Um produto passou pelo leitor e não foi registrado. Passe de novo, com o código de barras virado para o vidro.
+    resolve_quando: bip novo do produto dentro do prazo
+  ITENS_JUNTOS:
+    nome: Dois produtos juntos, um bip
+    cenario_intel: Multi-Product Identification
+    gatilho: as duas câmeras contam 2 ou mais produtos na mesma passagem e o PDV registrou menos
+    tela: Passaram 2 produtos juntos e entrou 1 no cupom. Passe o outro, um de cada vez.
+    resolve_quando: bip a mais do mesmo produto dentro do prazo
+  ITEM_FORA_DO_FLUXO:
+    nome: Produto deixado fora do fluxo
+    cenario_intel: Hidden Items
+    gatilho: produto parado ao lado do leitor (fora do cesto, do leitor e da sacola)
+    limite_s: 15
+    tela: Há um produto ao lado do leitor. Lembre de registrá-lo antes de pagar.
+    resolve_quando: o produto sai dali e um bip acontece logo depois
+  ITEM_NO_CESTO:
+    nome: Produto esquecido no cesto
+    cenario_intel: Items-in-Basket
+    gatilho: o cliente toca em Pagar com produto no cesto
+    limite_ocupacao: 8
+    tela: Ainda há produtos no cesto. Deseja registrá-los?
+    resolve_quando: o cesto esvazia e um bip acontece
