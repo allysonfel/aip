@@ -27,12 +27,18 @@ const FORA = [
   ['Caixas com operador', 'Cancelamentos, descontos e estornos saem do registro do PDV, sem câmera. Também em Próximas fases.'],
 ];
 
+const TESTES = [
+  ['Pega o furto encenado', 'Vídeo de referência da Intel (loja de roupas, 1 min, 11 pessoas)', 'Alerta de ocultação aos 17 s na pessoa que tira um item azul da prateleira e leva a mão ao bolso. A IA descreveu o gesto. Nenhum outro alerta.'],
+  ['Não alerta quem compra normalmente', '6 vídeos sem furto: caixas e autoatendimento de hipermercado, fast-food, fachada de loja (câmera de segurança real), quiosques, corredor de shopping', '96 pessoas e 544 posturas analisadas com a imagem inteira marcada como alto valor (pior caso): 0 alertas. A postura bateu 12 vezes (quase todas operadoras de caixa manuseando produto) e a IA descartou as 12.'],
+  ['Regras', '12 testes automáticos', 'Saiu sem passar no caixa, passou no caixa (não alerta), crítico com ocultação antes, área restrita, permanência, visitas repetidas e o padrão de postura: todos passando.'],
+] as const;
+
 const PILOTO = [
   ['Onde', '1 loja, com 4 a 8 câmeras já instaladas: corredores de alto valor, frente de caixa e porta.'],
   ['Quanto tempo', '30 dias. As 2 primeiras semanas calibram zonas e limites com o retorno do fiscal.'],
   ['Quem usa', '1 fiscal por turno com o celular; o gerente acompanha pelo painel.'],
   ['O que medir', 'Alertas por dia; quantos o fiscal confirmou; furtos evitados; e a perda das categorias de alto valor no balanço, antes e depois.'],
-  ['Onde roda', 'Um computador na loja ligado ao DVR: o vídeo não sai da loja. Com placa de vídeo, a IA de imagem roda ali também; sem ela, só os recortes de quem acionou a postura vão para a IA na nuvem.'],
+  ['Onde roda', 'Um computador na loja ligado ao DVR: o vídeo não sai da loja. Com placa de vídeo, a IA de imagem roda ali também; sem ela, só os recortes de quem acionou a postura vão para a IA na nuvem (plano pago: o gratuito aceita cerca de 10 consultas por minuto).'],
 ];
 
 const PRECISAMOS = [
@@ -90,6 +96,17 @@ export default function ComoFunciona() {
           </ul>
         </Secao>
       </div>
+
+      <Secao titulo="Testes feitos" className="mb-6" descricao="Motor rodando de verdade, 28/11/2026.">
+        <Tabela
+          cabecalho={['Teste', 'Vídeo', 'Resultado']}
+          linhas={TESTES.map(([t, v, r]) => [
+            <span key="t" className="font-semibold">{t}</span>,
+            <span key="v" className="text-xs">{v}</span>,
+            <span key="r" className="text-xs leading-relaxed">{r}</span>,
+          ])}
+        />
+      </Secao>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Secao titulo="Piloto">

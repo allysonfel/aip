@@ -19,6 +19,7 @@ import base64
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -88,6 +89,7 @@ class ClienteIaImagem:
         self.cfg = cfg
         self.chave = os.environ.get("GROQ_API_KEY", "").strip()
         self.chamadas = 0
+        self.esperas = 0
 
     @property
     def disponivel(self) -> bool:
@@ -114,16 +116,29 @@ class ClienteIaImagem:
             "reasoning_effort": "none",
             "messages": [{"role": "user", "content": conteudo}],
         }
-        req = urllib.request.Request(GROQ_URL, data=json.dumps(corpo).encode(), headers={"Authorization": f"Bearer {self.chave}", "Content-Type": "application/json", "User-Agent": "aip-visao/1.0"})
-        self.chamadas += 1
-        try:
-            with urllib.request.urlopen(req, timeout=float(self.cfg.get("tempo_limite_s", 30))) as r:
-                texto = json.loads(r.read())["choices"][0]["message"]["content"]
-        except urllib.error.HTTPError as e:
-            print(f"  [ia] falhou: HTTP {e.code} {e.read()[:200]!r}")
-            return None
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
-            print(f"  [ia] falhou: {type(e).__name__}")
+        dados = json.dumps(corpo).encode()
+        cab = {"Authorization": f"Bearer {self.chave}", "Content-Type": "application/json", "User-Agent": "aip-visao/1.0"}
+        texto = None
+        # No máximo 2 tentativas: a segunda só se o Groq pedir para esperar
+        # (limite por minuto), respeitando o tempo que ele indicar (até 20 s).
+        for tentativa in range(2):
+            self.chamadas += 1
+            try:
+                with urllib.request.urlopen(urllib.request.Request(GROQ_URL, data=dados, headers=cab), timeout=float(self.cfg.get("tempo_limite_s", 30))) as r:
+                    texto = json.loads(r.read())["choices"][0]["message"]["content"]
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 429 and tentativa == 0:
+                    espera = min(20.0, float(e.headers.get("retry-after") or 10))
+                    self.esperas += 1
+                    time.sleep(espera)
+                    continue
+                print(f"  [ia] falhou: HTTP {e.code}")
+                return None
+            except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+                print(f"  [ia] falhou: {type(e).__name__}")
+                return None
+        if texto is None:
             return None
         m = re.search(r"\{.*\}", texto, re.S)
         try:

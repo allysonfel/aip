@@ -144,3 +144,30 @@ rastreio e por isso vale mesmo nessas câmeras mais lentas.
 ## Endpoints
 
 Ver o docstring de `src/aip_visao/api.py`.
+
+## Prevenção de perdas na loja (Bonanza)
+
+Porte do [Intel Store-wide Loss Prevention](https://github.com/intel-retail/storewide-loss-prevention)
+e do [Intel Behavioral Analysis](https://github.com/open-edge-platform/edge-ai-libraries/tree/main/microservices/behavioral-analysis)
+(Apache-2.0) para o nosso motor. Código em `src/aip_visao/prevencao/`, configuração em `config/prevencao/`:
+
+| Arquivo | O que é (equivalente na Intel) |
+|---|---|
+| `cameras.yaml` | câmeras e zonas (ALTO_VALOR, CAIXA, SAIDA, RESTRITA) · `zone_config.json` |
+| `regras.yaml` | marcas da sessão e as 5 regras · `rules.yaml` |
+| `padroes.yaml` | padrão de postura "prateleira para a cintura" + IA de imagem · `patterns.yaml` |
+| `alertas.yaml` | janela contra repetição e para quem vai cada alerta · `alert-config.yaml` |
+
+Fluxo: rastreador (RF-DETR + OC-SORT) → `sessoes.py` (entrada/saída/permanência com histerese) →
+`motor_regras.py` → `loja.py` (marcas, ações, repetição) → `comportamento.py` (um recorte por segundo
+no alto valor, postura ViTPose em `postura.py`, e só se bater a IA de imagem no Groq, `GROQ_API_KEY`).
+
+```bash
+PYTHONPATH=src .venv/Scripts/python.exe processar_prevencao.py referencia-intel   # gera public/bonanza/prevencao/<camera>/
+PYTHONPATH=src .venv/Scripts/python.exe processar_prevencao.py referencia-intel --trajetorias   # para posicionar zonas
+PYTHONPATH="src;." .venv/Scripts/python.exe avaliar_ocultacao.py uploads/demo/fast-food.mp4      # mede falso alarme
+PYTHONPATH=src .venv/Scripts/python.exe -m unittest tests.test_prevencao -v
+```
+
+O vídeo de referência (Pexels 37668440, o mesmo que a Intel usa) fica em `videos/prevencao/` (fora do git).
+No Windows, `cv2.imwrite` e `cv2.VideoWriter` falham calados com acento no caminho: o script grava pelo Python.
