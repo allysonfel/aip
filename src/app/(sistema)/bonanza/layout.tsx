@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { MenuLateral, MenuMovel } from '@/components/bonanza/Menu';
 import '../shopping-caruaru/(area-logada)/tema.css';
 
@@ -13,10 +14,22 @@ export const metadata: Metadata = {
 };
 
 const fonteTitulo = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-titulo', display: 'swap' });
+// Padrão Logos para o app do celular: General Sans nos títulos, DM Sans no texto, JetBrains Mono nos números.
+const fonteApp = localFont({
+  src: [
+    { path: '../../../fonts/GeneralSans-500.woff2', weight: '500' },
+    { path: '../../../fonts/GeneralSans-600.woff2', weight: '600' },
+    { path: '../../../fonts/GeneralSans-700.woff2', weight: '700' },
+  ],
+  variable: '--f-head',
+  display: 'swap',
+});
+const fonteTexto = DM_Sans({ subsets: ['latin'], variable: '--f-body', display: 'swap' });
+const fonteMono = JetBrains_Mono({ subsets: ['latin'], variable: '--f-mono', display: 'swap' });
 
 export default function BonanzaLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`tema-shopping ${fonteTitulo.variable} min-h-screen bg-surface-dim`}>
+    <div className={`tema-shopping ${fonteTitulo.variable} ${fonteApp.variable} ${fonteTexto.variable} ${fonteMono.variable} min-h-screen bg-surface-dim`}>
       <MenuLateral />
       <MenuMovel />
       <main className="pb-24 lg:pl-64 print:pl-0">
