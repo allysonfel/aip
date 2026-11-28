@@ -1,0 +1,163 @@
+# Regras de prevenção de perdas na loja.
+#
+# Porte do `configs/usecase/retail/rules.yaml` do Intel Store-wide Loss
+# Prevention (github.com/intel-retail/storewide-loss-prevention, Apache-2.0),
+# com o mesmo formato e a mesma lógica, só que com nomes em português.
+# Mudar limite, gravidade ou ligar/desligar regra é só editar este arquivo.
+#
+# Gatilhos (evento):
+#   entrada_zona        pessoa entrou numa zona
+#   saida_zona          pessoa saiu de uma zona
+#   permanencia_zona    pessoa continua na zona (vem a cada amostra, com permanencia_s)
+#   resultado_postura   a análise de postura + IA de imagem terminou (ver padroes.yaml)
+# Tipos de zona: ALTO_VALOR, CAIXA, SAIDA, RESTRITA.
+# Operadores: igual, diferente, maior, maior_igual, menor, menor_igual.
+# Ações: alerta (com disparar_uma_vez_por: zona | sessao | nunca) e escalar (liga um serviço).
+
+ajustes:
+  sessao_expira_s: 90            # pessoa sumida por mais que isso encerra a sessão
+  quadros_por_visita: 15         # recortes da pessoa guardados por visita ao alto valor
+  intervalo_captura_s: 1.0       # um recorte por segundo enquanto está no alto valor
+
+variaveis:
+  visitas_repetidas_minimo: 4
+  # A Intel usa 15 s no vídeo de demonstração. Num supermercado, quem escolhe
+  # produto fica mais tempo: 40 s (o padrão do motor da Intel). Calibrar no piloto.
+  permanencia_limite_s: 40
+
+marcas_da_sessao:
+  visitou_alto_valor:
+    gatilho: zona_visitada
+    tipo_zona: ALTO_VALOR
+  visitou_caixa:
+    gatilho: zona_visitada
+    tipo_zona: CAIXA
+  visitou_saida:
+    gatilho: zona_visitada
+    tipo_zona: SAIDA
+  ocultacao_suspeita:
+    gatilho: externo
+    origem: analise_postura
+    campo: status
+    valor: suspeito
+
+servicos:
+  analise_postura:
+    manipulador: orquestrador_postura
+
+regras:
+  - id: area_restrita
+    nome: Entrada em área restrita
+    ligada: true
+    gatilho:
+      evento: entrada_zona
+      tipo_zona: RESTRITA
+    condicoes: []
+    acoes:
+      - tipo: alerta
+        params:
+          tipo_alerta: AREA_RESTRITA
+          gravidade: CRITICO
+          detalhes:
+            zona: $ctx.zona_nome
+
+  - id: visitas_repetidas
+    nome: Voltou várias vezes ao alto valor
+    ligada: true
+    gatilho:
+      evento: entrada_zona
+      tipo_zona: ALTO_VALOR
+    condicoes:
+      - campo: visitas_por_zona[zona_id]
+        op: maior_igual
+        valor: ${visitas_repetidas_minimo:4}
+    acoes:
+      - tipo: alerta
+        params:
+          tipo_alerta: VISITAS_REPETIDAS
+          gravidade: AVISO
+          disparar_uma_vez_por: sessao
+          limite: ${visitas_repetidas_minimo:4}
+          detalhes:
+            visitas: $ctx.visitas
+            limite: $param.limite
+
+  - id: analise_postura
+    nome: Analisar postura ao entrar no alto valor
+    ligada: true
+    gatilho:
+      evento: entrada_zona
+      tipo_zona: ALTO_VALOR
+    condicoes: []
+    acoes:
+      - tipo: escalar
+        params:
+          servico: analise_postura
+
+  - id: ocultacao
+    nome: Ocultação de mercadoria
+    ligada: true
+    gatilho:
+      evento: resultado_postura
+      tipo_zona: ALTO_VALOR
+    condicoes:
+      - campo: postura_status
+        op: igual
+        valor: suspeito
+    acoes:
+      - tipo: alerta
+        params:
+          tipo_alerta: OCULTACAO
+          gravidade: AVISO
+          disparar_uma_vez_por: zona
+          detalhes:
+            confianca: $ctx.postura_confianca
+            descricao: $ctx.postura_mensagem
+            quadros_analisados: $ctx.postura_quadros
+
+  - id: saiu_sem_pagar
+    nome: Saiu sem passar no caixa
+    ligada: true
+    gatilho:
+      evento: entrada_zona
+      tipo_zona: SAIDA
+    condicoes:
+      - campo: visitou_alto_valor
+        op: igual
+        valor: true
+      - campo: visitou_caixa
+        op: igual
+        valor: false
+    acoes:
+      - tipo: alerta
+        params:
+          tipo_alerta: SAIU_SEM_PAGAR
+          gravidade: AVISO
+          gravidade_se: ocultacao_suspeita
+          gravidade_quando_verdadeiro: CRITICO
+          disparar_uma_vez_por: sessao
+          detalhes:
+            visitou_alto_valor: $ctx.visitou_alto_valor
+            visitou_caixa: $ctx.visitou_caixa
+            ocultacao_suspeita: $ctx.ocultacao_suspeita
+
+  - id: permanencia
+    nome: Permanência longa no alto valor
+    ligada: true
+    gatilho:
+      evento: permanencia_zona
+      tipo_zona: ALTO_VALOR
+    condicoes:
+      - campo: permanencia_s
+        op: maior
+        valor: ${permanencia_limite_s:40}
+    acoes:
+      - tipo: alerta
+        params:
+          tipo_alerta: PERMANENCIA
+          gravidade: AVISO
+          disparar_uma_vez_por: sessao
+          limite: ${permanencia_limite_s:40}
+          detalhes:
+            permanencia_s: $ctx.permanencia_s
+            limite: $param.limite

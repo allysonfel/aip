@@ -1,0 +1,67 @@
+# Padrões de postura que indicam ocultação de mercadoria.
+#
+# Porte do `config/patterns.yaml` do Intel Behavioral Analysis
+# (github.com/open-edge-platform/edge-ai-libraries, microservices/behavioral-analysis,
+# Apache-2.0). Mesma linguagem: fases com condições sobre os pontos do corpo
+# (COCO: ombro, cotovelo, punho, quadril...), avaliadas quadro a quadro.
+#
+# Relações: acima, abaixo, esquerda_de, direita_de, perto, longe (distância
+# dividida pelo tamanho do tronco), rapido, parado, dobrado, reto.
+# Prefixo "nao_" nega qualquer relação.
+
+ia_imagem:
+  # Intel: Qwen2.5-VL-7B rodando na loja. Aqui: Qwen no Groq (mesma família).
+  modelo: qwen/qwen3.8-27b
+  tempo_limite_s: 30
+  max_tokens: 120
+  temperatura: 0.1
+  tamanho_max_imagem: 256
+
+padroes:
+  prateleira_para_cintura:
+    descricao: Mão pega o produto e esconde junto ao corpo
+    ligado: true
+    tipo_alerta: OCULTACAO
+    postura:
+      por_lado: true
+      confianca_minima_ponto: 0.3
+      # Confiança = quadros que batem / quadros analisados. Abaixo disso não
+      # chama a IA de imagem.
+      confianca_minima_alerta: 0.30
+      fases:
+        - nome: braco_manuseando_junto_ao_corpo
+          min_quadros: 5
+          condicoes:
+            # Braço dobrado ou pouco esticado (segurando algo contra o corpo).
+            # Andando com o braço solto fica entre 166 e 180 graus: não conta.
+            - sujeito: cotovelo
+              relacao: dobrado
+              referencia: [ombro, punho]
+              angulo_min: 20
+              angulo_max: 165
+            # Punho bem perto da cintura (produto encostado no corpo).
+            - sujeito: punho
+              relacao: perto
+              referencia: centro_cintura
+              limite: 0.40
+    ia:
+      ligada: true
+      quadros: 4
+      confianca_minima: 0.7
+      instrucao: |
+        You are a loss-prevention analyst. These cropped frames show one person whose hand was detected moving from shelf height to waist level. The pose system already confirmed the hand motion.
+
+        Your task: determine if the hand appears to be CONCEALING an item against the body.
+
+        Look for:
+        - Hand closed/cupped near waist, pocket, or waistband (holding something)
+        - Item shape visible in hand or being tucked into clothing
+        - Hand pressing something against body
+
+        NOT suspicious:
+        - Open/relaxed hand at side
+        - Hand adjusting clothing, using phone, or scratching
+        - Empty hand just resting at waist
+
+        Output JSON only (reasoning FIRST, then verdict). Write the reasoning in Brazilian Portuguese:
+        {"reasoning":"one sentence describing what you see","suspicious":true|false,"confidence":0.0-1.0}

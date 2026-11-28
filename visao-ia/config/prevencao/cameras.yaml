@@ -1,0 +1,26 @@
+# Câmeras da prevenção de perdas e as zonas de cada uma (polígonos
+# normalizados 0-1 sobre a imagem; vale o ponto do pé da pessoa).
+#
+# Enquanto não há câmera do Bonanza, usamos o vídeo de referência da própria
+# Intel (Pexels 37668440, loja de roupas, licença Pexels). As zonas imitam o
+# exemplo da Intel ("aisle1: HIGH_VALUE", "aisle2: CHECKOUT").
+
+cameras:
+  - id: referencia-intel
+    nome: Loja de referência (vídeo da Intel)
+    fonte: videos/prevencao/pexels-37668440.mp4
+    credito: Vídeo Pexels 37668440, usado pela Intel no Store-wide Loss Prevention
+    fps_analise: 5
+    zonas:
+      - id: corredor-direita
+        nome: Corredor de alto valor
+        tipo: ALTO_VALOR
+        poligono: [[0.6, 0.48], [0.69, 0.48], [0.82, 1.0], [0.55, 1.0]]
+      - id: balcao
+        nome: Caixa
+        tipo: CAIXA
+        poligono: [[0.42, 0.46], [0.6, 0.46], [0.6, 0.6], [0.42, 0.6]]
+      - id: entrada
+        nome: Saída da loja
+        tipo: SAIDA
+        poligono: [[0.27, 0.8], [0.43, 0.7], [0.5, 0.78], [0.38, 0.97], [0.25, 0.97]]

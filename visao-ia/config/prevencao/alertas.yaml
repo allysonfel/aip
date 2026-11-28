@@ -1,0 +1,27 @@
+# Entrega dos alertas e janela contra repetição.
+#
+# Porte do `alert-config.yaml` do Intel Store-wide Loss Prevention (Apache-2.0).
+# A regra já dispara uma vez por zona ou por sessão; esta janela evita
+# repetição entre sessões (ex.: a mesma pessoa ganhou ID novo).
+
+tipos:
+  OCULTACAO:
+    nome: Ocultação de mercadoria
+    janela_s: 25
+    entrega: [painel, celular_fiscal]
+  SAIU_SEM_PAGAR:
+    nome: Saiu sem passar no caixa
+    janela_s: 55
+    entrega: [painel, celular_fiscal]
+  PERMANENCIA:
+    nome: Permanência longa no alto valor
+    janela_s: 55
+    entrega: [painel]
+  VISITAS_REPETIDAS:
+    nome: Voltou várias vezes ao alto valor
+    janela_s: 55
+    entrega: [painel]
+  AREA_RESTRITA:
+    nome: Entrada em área restrita
+    janela_s: 0
+    entrega: [painel, celular_fiscal]
