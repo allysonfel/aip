@@ -166,8 +166,12 @@ class OrquestradorPostura:
         resultados = []
         for v, pose in zip(pendentes, poses):
             x1, y1, x2, y2 = caixas[v.pessoa_id]
-            mx, my = (x2 - x1) * MARGEM_RECORTE, (y2 - y1) * MARGEM_RECORTE
-            cx1, cy1, cx2, cy2 = int(max(0, x1 - mx)), int(max(0, y1 - my)), int(min(w, x2 + mx)), int(min(h, y2 + my))
+            # Recorte com folga e pelo menos 3:4 (largura:altura): a mão e a
+            # prateleira ao lado entram na imagem que vai para a IA.
+            my = (y2 - y1) * MARGEM_RECORTE
+            meia = max((x2 - x1) * (1 + 2 * MARGEM_RECORTE), (y2 - y1 + 2 * my) * 0.75) / 2
+            cx = (x1 + x2) / 2
+            cx1, cy1, cx2, cy2 = int(max(0, cx - meia)), int(max(0, y1 - my)), int(min(w, cx + meia)), int(min(h, y2 + my))
             v.recortes.append(Recorte(ts, imagem_bgr[cy1:cy2, cx1:cx2].copy(), (x1, y1, x2, y2), pose))
             v.recortes = v.recortes[-self.max_recortes:]
             v.ultimo_recorte_ts = ts

@@ -84,7 +84,8 @@ def desenhar_zonas(img: np.ndarray, zonas: list[ZonaLoja]) -> None:
     cv2.addWeighted(camada, 0.22, img, 0.78, 0, img)
     for z in zonas:
         x, y = z.poligono[0]
-        cv2.putText(img, z.nome, (int(x * w) + 6, int(y * h) + 22), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
+        esc = w / 1280
+        cv2.putText(img, z.nome, (int(x * w + 6 * esc), int(y * h + 26 * esc)), cv2.FONT_HERSHEY_SIMPLEX, 0.75 * esc, (255, 255, 255), max(2, int(2 * esc)), cv2.LINE_AA)
 
 
 def so_trajetorias(cam: dict, zonas: list[ZonaLoja]) -> None:
@@ -113,7 +114,8 @@ def anotar(img: np.ndarray, zonas, pessoas, sessoes, destaque: int | None) -> np
     for pid, (_, (x1, y1, x2, y2)) in pessoas.items():
         cor = (40, 40, 240) if pid == destaque else (230, 230, 230)
         cv2.rectangle(img, (int(x1), int(y1)), (int(x2), int(y2)), cor, 3 if pid == destaque else 1)
-        cv2.putText(img, f"#{pid}", (int(x1), int(y1) - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.7, cor, 2, cv2.LINE_AA)
+        esc = img.shape[1] / 1280
+        cv2.putText(img, f"#{pid}", (int(x1), int(y1 - 8 * esc)), cv2.FONT_HERSHEY_SIMPLEX, 0.75 * esc, cor, max(2, int(2 * esc)), cv2.LINE_AA)
     return img
 
 
@@ -143,6 +145,8 @@ def main() -> None:
     quadro_por_ts: dict[float, int] = {}
     tamanho = (0, 0)
     for indice, ts, img, pessoas, (w, h) in rastrear(video, cam["fps_analise"]):
+        if tamanho == (0, 0):
+            salvar_jpg(destino / "camera.jpg", cv2.resize(img, (1280, int(1280 * h / w))), 80)
         tamanho = (w, h)
         quadro_por_ts[round(ts, 2)] = indice
         novos = loja.processar(ts, img, pessoas)
@@ -183,10 +187,33 @@ def main() -> None:
             "poses": loja.postura.poses_calculadas if loja.postura else 0,
             "consultas_ia": loja.postura.ia.chamadas if loja.postura else 0,
         },
+        "configuracao": configuracao(loja),
         "linha_do_tempo": linha_do_tempo,
     }
     (destino / "dados.json").write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(loja.alertas)} alertas; arquivos em {destino}")
+
+
+def configuracao(loja: PrevencaoLoja) -> dict:
+    """Cópia do que o motor usou (regras.yaml, padroes.yaml, alertas.yaml), para o painel mostrar."""
+    padroes = yaml.safe_load((CONFIG / "padroes.yaml").read_text(encoding="utf-8"))
+    return {
+        "ajustes": loja.cfg_regras.get("ajustes") or {},
+        "variaveis": loja.cfg_regras.get("variaveis") or {},
+        "regras": [
+            {"id": r["id"], "nome": r.get("nome", r["id"]), "ligada": r.get("ligada", True), "gatilho": r["gatilho"], "condicoes": r.get("condicoes") or [],
+             "acoes": [{"tipo": a["tipo"], **{k: v for k, v in (a.get("params") or {}).items() if k != "detalhes"}} for a in r.get("acoes") or []]}
+            for r in loja.cfg_regras["regras"]
+        ],
+        "alertas": loja.cfg_alertas,
+        "padroes": {
+            k: {"descricao": v.get("descricao"), "ligado": v.get("ligado", True), "fases": v.get("postura", {}).get("fases", []),
+                "confianca_minima_alerta": v.get("postura", {}).get("confianca_minima_alerta"),
+                "ia_quadros": (v.get("ia") or {}).get("quadros"), "ia_confianca_minima": (v.get("ia") or {}).get("confianca_minima")}
+            for k, v in (padroes.get("padroes") or {}).items()
+        },
+        "ia_modelo": (padroes.get("ia_imagem") or {}).get("modelo"),
+    }
 
 
 def alerta_json(a: Alerta) -> dict:
