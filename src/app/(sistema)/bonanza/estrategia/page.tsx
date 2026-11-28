@@ -20,7 +20,7 @@ const REFERENCIAS = [
 
 const PILOTO = [
   ['Onde', '2 a 4 terminais de autoatendimento de 1 loja.'],
-  ['Câmeras', '3 por terminal, em cima: leitor, sacolas e cesto com o balcão ao lado. Câmeras IP comuns ligadas na rede da loja.'],
+  ['Câmeras', '2 por terminal, em cima: uma vendo leitor e sacolas inteiros (a principal), outra vendo o cesto e o balcão ao lado. Câmeras IP comuns, a 10 quadros por segundo ou mais: nos testes, a 3 por segundo, o azeite passado rápido escapou.'],
   ['PDV', 'Os bips do autoatendimento em tempo real (integração com o fabricante do terminal ou leitura do log do PDV). É o ponto que define o prazo.'],
   ['Tela', 'O aviso aparece na tela do terminal (se o fabricante permitir) ou num monitor pequeno acima dele.'],
   ['Quanto tempo', '2 semanas só medindo (sem aviso) para calibrar, depois 4 semanas com aviso e fiscal.'],
@@ -42,13 +42,14 @@ export default async function ComoFunciona() {
   const passReais = av?.compras.reduce((s, c) => s + c.passagens_reais, 0) ?? 0;
   const passAchadas = av?.compras.reduce((s, c) => s + c.passagens_achadas, 0) ?? 0;
   const passMais = av?.compras.reduce((s, c) => s + c.passagens_a_mais, 0) ?? 0;
-  const perdidas = av?.compras.flatMap((c) => c.perdidas) ?? [];
+  const perdidas = [...new Set(av?.compras.flatMap((c) => c.perdidas) ?? [])];
+  const nPerdidas = av?.compras.reduce((s, c) => s + c.perdidas.length, 0) ?? 0;
 
   const TESTES: [string, string, string][] = [
     ['Fraudes encenadas', `${compras.length} compras reais no mesmo terminal, conferidas à mão quadro a quadro`, `${placar.filter((p) => p.ok).length} de ${placar.length} apontadas no segundo certo; ${extras} aviso(s) a mais (inclusive na compra normal, que não teve nenhum).`],
-    ['Passagens pelo leitor', t ? `${t.compras} compras, ${passReais} produtos passando pelo leitor` : '-', t ? `A câmera de cima viu ${passAchadas} de ${passReais}, nenhuma a mais${passMais ? ` (${passMais} a mais)` : ''}. Não viu: ${perdidas.join(', ') || 'nenhuma'}.` : '-'],
+    ['Passagens pelo leitor', t ? `${t.compras} compras, ${passReais} produtos passando pelo leitor` : '-', t ? `A câmera de cima viu ${passAchadas} de ${passReais}, nenhuma a mais${passMais ? ` (${passMais} a mais)` : ''}. Não viu: ${perdidas.join(', ') || 'nenhuma'}${nPerdidas > perdidas.length ? ` (nas ${nPerdidas} compras em que ele passa em 1 a 2 s, garrafa escura)` : ''}.` : '-'],
     ['Tira um produto do cupom', t ? `Para cada um dos ${t.produtos} produtos, o cupom sem ele (o vídeo não muda)` : '-', t ? `Apontou ${t.achados} de ${t.produtos} no produto certo, com ${t.avisos_errados} aviso(s) errado(s). Com o cupom completo: ${t.avisos_com_cupom_completo} aviso(s).` : '-'],
-    ['Sem ajuste por cena', 'Mesma instalação do terminal e mesmos parâmetros para todas as compras', 'As duas compras novas (clientes e produtos diferentes) rodaram sem mudar nada. Produto no cesto: a IA de imagem olha o cesto no Pagar, sem foto de referência.'],
+    ['Sem ajuste por cena', 'Mesma instalação do terminal e mesmos parâmetros para todas as compras', 'As compras 3 e 4 rodaram às cegas e mostraram 2 erros, corrigidos com regra geral (não por vídeo): na compra 3, bananas pesadas partidas em duas passagens (agora um sumiço breve de até 2,5 s não divide a passagem); na compra 4, maçã com reflexo no vidro contada como "dois juntos" (agora a IA de imagem confere antes de avisar). Depois das correções, as 4 compras rodam sem aviso falso; falta uma compra nunca vista para confirmar. Produto no cesto: a IA de imagem olha o cesto no Pagar, sem foto de referência.'],
     ['Regras', '15 testes automáticos', 'Passou sem bip, dois juntos, deixado de lado, objeto da bancada, esquecido no cesto, correção pelo cliente e chamada do fiscal.'],
   ];
 

@@ -112,8 +112,8 @@ compras:
     terminal: Autoatendimento 4
     resumo: O azeite passa pelo leitor e não registra (cupom com a falha simulada). Os outros 8 produtos registram normalmente.
     cupom_simulado: Nesta compra o cliente passou todos os produtos; o cupom foi montado sem o azeite para simular um produto caro que passou sem registrar.
-    credito: Vídeos Pexels 32658419 (sacolas) e 32658420 (leitor), encenados pela Intel para o intel-retail/loss-prevention
-    cameras: { sacola: serie-32658419, leitor: serie-32658420 }
+    credito: Vídeo Pexels 32658419 (câmera de cima), encenado pela Intel para o intel-retail/loss-prevention. A câmera de perto do leitor desta filmagem (32658420) foi montada em outro ângulo e não entra
+    cameras: { sacola: serie-32658419 }
     pagamento_t: 88.0
     cupom:
       # azeite (5 a 7 s) não registrou
