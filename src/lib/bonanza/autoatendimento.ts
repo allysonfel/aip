@@ -30,19 +30,19 @@ export type Divergencia = {
 };
 
 export type Compra = {
-  compra: { id: string; nome: string; terminal: string; credito: string; pagamento_t: number };
+  compra: { id: string; nome: string; terminal: string; credito: string; pagamento_t: number; resumo: string; cupom_simulado: string };
   cameras: Camera[];
   cupom: LinhaCupom[];
   faltou_no_cupom: { produto: string; qtd: number; preco: number; divergencia: TipoDiv }[];
   passagens: { ini: number; fim: number; itens: number; bips: string[] }[];
   passagens_por_camera: Record<string, number>;
-  cesto: { t: number; o: number }[];
+  cesto: { tem_produto: boolean; descricao: string; t_vazio?: number | null } | null;
   divergencias: Divergencia[];
   placar: { itens: { tipo: TipoDiv; real: string; t_real: number; ia: string; ok: boolean }[]; extras: Divergencia[]; passagens_reais: number | null; passagens_confirmadas: number };
   consultas_ia: number;
 };
 
-export const COMPRAS = ['compra-1', 'compra-2'];
+export const COMPRAS = ['compra-1', 'compra-2', 'compra-3', 'compra-4'];
 export const pasta = (compra: string) => `/bonanza/autoatendimento/${compra}`;
 
 export async function lerCompra(id: string): Promise<Compra | null> {
@@ -74,4 +74,27 @@ export function valorDivergencia(c: Compra, d: Divergencia): number {
   }
   const f = c.faltou_no_cupom.find((x) => x.divergencia === d.tipo);
   return f ? f.preco * f.qtd : 0;
+}
+
+export type Avaliacao = {
+  compras: {
+    compra: string;
+    terminal: string;
+    video: string;
+    passagens_reais: number;
+    passagens_achadas: number;
+    passagens_a_mais: number;
+    perdidas: string[];
+    avisos_com_cupom_completo: string[];
+    tira_um: { produto: string; t: number; achou: boolean; avisos_errados: number }[];
+  }[];
+  total: { produtos: number; achados: number; avisos_errados: number; avisos_com_cupom_completo: number; compras: number };
+};
+
+export async function lerAvaliacao(): Promise<Avaliacao | null> {
+  try {
+    return JSON.parse(await readFile(path.join(process.cwd(), 'public', 'bonanza', 'autoatendimento', 'avaliacao.json'), 'utf8'));
+  } catch {
+    return null;
+  }
 }

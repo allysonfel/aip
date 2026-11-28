@@ -53,7 +53,7 @@ export default async function DivergenciaPage({ params }: { params: Promise<{ co
                   {d.tipo === 'ITENS_JUNTOS' && <p><b>{String(d.detalhes.vistos)} produtos</b> passando juntos sobre o leitor</p>}
                   {d.tipo === 'ITEM_SEM_BIP' && <p><b>1 produto</b> passou sobre o leitor{d.produto_visto ? `: ${d.produto_visto}` : ''}</p>}
                   {d.tipo === 'ITEM_FORA_DO_FLUXO' && <p>Produto parado ao lado do leitor por <b>{segundos(Number(d.detalhes.parado_s))}</b></p>}
-                  {d.tipo === 'ITEM_NO_CESTO' && <p>Cesto ainda <b>{String(d.detalhes.ocupacao).replace('.', ',')}% ocupado</b> quando o cliente tocou em Pagar</p>}
+                  {d.tipo === 'ITEM_NO_CESTO' && <p>Quando o cliente tocou em Pagar, a IA de imagem viu no cesto: <b>{String(d.detalhes.visto_pela_ia || 'produto')}</b></p>}
                 </div>
               </div>
               <div>
@@ -128,7 +128,7 @@ export default async function DivergenciaPage({ params }: { params: Promise<{ co
             Ver a compra inteira no terminal ao vivo →
           </Link>
 
-          <Aviso>Vídeo real, encenado pela Intel num autoatendimento de supermercado. O cupom do PDV é simulado a partir da conferência manual do vídeo; preços de exemplo.</Aviso>
+          <Aviso>Vídeo real, encenado pela Intel num autoatendimento de supermercado. {c.compra.cupom_simulado || 'O cupom do PDV é simulado a partir da conferência manual do vídeo.'} Preços de exemplo.</Aviso>
         </div>
       </div>
     </div>

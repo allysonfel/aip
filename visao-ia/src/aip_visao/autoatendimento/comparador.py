@@ -128,12 +128,15 @@ class Comparador:
         bips: list[Bip],
         pagamento_t: float,
         parados: list[ItemParado] | None = None,
-        cesto: list[tuple[float, float]] | None = None,
+        cesto: dict | None = None,
         cesto_camera: str = "cesto",
         identificar=None,
+        confirmar_juntos=None,
     ) -> list[Divergencia]:
-        """`cesto`: [(t, ocupação %)] suavizada. `identificar(passagem)` (opcional)
-        devolve o nome do produto visto (IA de imagem) para a passagem."""
+        """`cesto`: {tem_produto, descricao, caixa, t_vazio} medido no Pagar. `identificar(passagem)` (opcional)
+        devolve o nome do produto visto (IA de imagem) para a passagem.
+        `confirmar_juntos(passagem)` (opcional): a IA de imagem confirma se são
+        mesmo 2+ produtos; False descarta o aviso (ex.: reflexo no vidro)."""
         bips = sorted(bips, key=lambda b: b.t)
         livres = list(range(len(bips)))
         divs: list[Divergencia] = []
@@ -153,12 +156,16 @@ class Comparador:
             if not p.bips:
                 nome = identificar(p) if identificar else ""
                 divs.append(Divergencia(self._id(), "ITEM_SEM_BIP", round(p.fim, 2), round(p.fim + 0.5, 2), cam, vista.caixa, nome, detalhes={"passagem": [round(p.ini, 2), round(p.fim, 2)], "t_camera": round(vista.t_max, 2)}))
-            elif unidades < p.itens:
+            elif unidades < p.itens and (confirmar_juntos is None or confirmar_juntos(p) is not False):
                 nome = p.bips[0].produto
                 divs.append(Divergencia(self._id(), "ITENS_JUNTOS", round(p.t_max, 2), round(p.fim + 0.5, 2), cam, vista.caixa, nome, detalhes={"vistos": p.itens, "registrados": unidades, "passagem": [round(p.ini, 2), round(p.fim, 2)], "t_camera": round(vista.t_max, 2)}))
 
         # 2) Produto deixado fora do fluxo (parado ao lado do leitor)
+        inicio_compra = bips[0].t if bips else 0.0
         for it in parados or []:
+            # já estava ali antes do primeiro produto: é da bancada, não da compra
+            if it.ini <= inicio_compra:
+                continue
             if it.fim - it.ini >= self.limite_parado and it.ini + self.limite_parado < pagamento_t:
                 d = Divergencia(self._id(), "ITEM_FORA_DO_FLUXO", round(it.ini, 2), round(it.ini + self.limite_parado, 2), it.camera, it.caixa, detalhes={"parado_s": round(it.fim - it.ini, 1), "saiu_t": round(it.fim, 2)})
                 # resolve: o item sai dali, passa no leitor e um bip acontece logo depois
@@ -168,18 +175,17 @@ class Comparador:
                     d.produto_visto = p.bips[0].produto
                 divs.append(d)
 
-        # 3) Produto no cesto na hora de pagar
-        if cesto:
-            perto = [o for t, o in cesto if pagamento_t - 1.0 <= t <= pagamento_t + 1.0]
-            if perto and min(perto) >= self.limite_cesto:
-                d = Divergencia(self._id(), "ITEM_NO_CESTO", round(pagamento_t, 2), round(pagamento_t + 0.3, 2), cesto_camera, None, detalhes={"ocupacao": round(min(perto), 1)})
-                vazio = next((t for t, o in cesto if t > pagamento_t and o < self.limite_cesto * 0.75), None)
-                if vazio is not None:
-                    d.detalhes["cesto_vazio_t"] = round(vazio, 2)
-                    bip = next((b for b in bips if vazio - 2 <= b.t <= vazio + 10), None)
-                    if bip:
-                        d.status, d.t_resolucao, d.bip_resolucao, d.produto_visto = "corrigida_pelo_cliente", bip.t, bip, bip.produto
-                divs.append(d)
+        # 3) Produto no cesto na hora de pagar (estado medido pela IA de imagem
+        #    no instante do Pagar e, se houver produto, a cada poucos segundos)
+        if cesto and cesto.get("tem_produto"):
+            d = Divergencia(self._id(), "ITEM_NO_CESTO", round(pagamento_t, 2), round(pagamento_t + 0.3, 2), cesto_camera, cesto.get("caixa"), cesto.get("descricao", ""), detalhes={"visto_pela_ia": cesto.get("descricao", "")})
+            vazio = cesto.get("t_vazio")
+            if vazio is not None:
+                d.detalhes["cesto_vazio_t"] = round(vazio, 2)
+                bip = next((b for b in bips if b.t >= pagamento_t and vazio - 4 <= b.t <= vazio + 10), None)
+                if bip:
+                    d.status, d.t_resolucao, d.bip_resolucao, d.produto_visto = "corrigida_pelo_cliente", bip.t, bip, bip.produto
+            divs.append(d)
 
         # 4) Correção pelo cliente nos casos de leitor: bip do mesmo produto depois do aviso
         for d in divs:

@@ -175,7 +175,7 @@ export function TerminalAoVivo({ compra: c, pasta }: { compra: Compra; pasta: st
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-on-surface-variant">{c.compra.credito}. Cupom do PDV simulado a partir da conferência manual do vídeo; preços de exemplo.</p>
+        <p className="text-[11px] text-on-surface-variant">{c.compra.credito}. {c.compra.cupom_simulado || 'Cupom do PDV simulado a partir da conferência manual do vídeo.'} Preços de exemplo.</p>
       </div>
 
       <div className="min-w-0 space-y-4">
@@ -220,7 +220,7 @@ export function TerminalAoVivo({ compra: c, pasta }: { compra: Compra; pasta: st
           )}
         </Card>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-on-surface-variant">
-          <span>Passagens pelo leitor confirmadas pelas 2 câmeras: {c.passagens.filter((p) => p.ini <= t).length}</span>
+          <span>Passagens pelo leitor vistas pela câmera de cima: {c.passagens.filter((p) => p.ini <= t).length}</span>
           <span>Bips no PDV: {c.cupom.filter((l) => l.t <= t).length}</span>
           {t >= c.compra.pagamento_t && <span>Cliente tocou em Pagar aos {mmss(c.compra.pagamento_t)}</span>}
         </div>

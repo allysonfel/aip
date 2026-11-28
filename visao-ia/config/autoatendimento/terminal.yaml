@@ -1,0 +1,33 @@
+# Instalação do terminal: feita UMA vez, quando as câmeras são montadas.
+# Vale para todas as compras desse terminal; nada aqui é ajustado por compra.
+#
+# Zonas em coordenadas 0-1 da imagem de cada câmera: [x1, y1, x2, y2].
+# cesto_vazio: imagem do cesto vazio tirada na instalação (referência para
+# saber se ainda há produto no cesto).
+
+terminal: Autoatendimento da série Intel (Pexels 32658410 a 32658427)
+cameras:
+  cesto:
+    nome: Câmera do cesto
+    zonas:
+      cesto: [0.28, 0.45, 0.97, 0.70]
+      fora_do_fluxo: [0.25, 0.70, 0.64, 0.92]
+    cesto_vazio: { video: items-in-basket, t: 98.0 }
+  leitor:
+    nome: Câmera do leitor
+    zonas:
+      leitor: [0.30, 0.60, 0.70, 1.0]
+  sacola:
+    nome: Câmera das sacolas
+    zonas:
+      leitor: [0.08, 0.33, 0.30, 0.88]
+      sacola: [0.30, 0.62, 0.93, 0.99]
+
+# Detecção: iguais para todas as câmeras e compras.
+deteccao:
+  produto_area_max: 0.2       # caixa maior que 20% da imagem não é produto (é o balcão, a sacola...)
+  produto_confianca: 0.28
+  parado_min_deteccoes: 20    # produto parado: visto em pelo menos 20 quadros (~7 s a 3 fps)
+  # sumiço breve do produto (mão na frente, detector falhou) não divide a passagem:
+  # até 2,5 s (7 quadros). Antes era 1,5 s e partiu as bananas da compra 3 em duas.
+  passagem_oclusao_max_s: 2.5

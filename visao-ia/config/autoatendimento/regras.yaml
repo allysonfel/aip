@@ -9,9 +9,12 @@
 # Multi-Product).
 
 ajustes:
-  # Uma passagem pelo leitor só vale se as duas câmeras (leitor e sacolas)
-  # a virem com no máximo esta diferença de tempo.
-  concordancia_cameras_s: 1.5
+  # Passagens pelo leitor: câmera de cima, que vê leitor e sacolas inteiros.
+  # A câmera de perto do leitor, se houver, só dá o recorte do produto para a IA.
+  camera_principal: sacola
+  # Cesto no Pagar: a IA de imagem olha o cesto e, se houver produto, olha de
+  # novo a cada tantos segundos até o prazo.
+  cesto_verificar_a_cada_s: 3
   # Bip que conta para uma passagem: de 1,5 s antes do início a 2,5 s depois do fim.
   bip_antes_s: 1.5
   bip_depois_s: 2.5
@@ -29,20 +32,19 @@ divergencias:
   ITENS_JUNTOS:
     nome: Dois produtos juntos, um bip
     cenario_intel: Multi-Product Identification
-    gatilho: as duas câmeras contam 2 ou mais produtos na mesma passagem e o PDV registrou menos
+    gatilho: a câmera de cima conta 2 ou mais produtos na mesma passagem e o PDV registrou menos
     tela: Passaram 2 produtos juntos e entrou 1 no cupom. Passe o outro, um de cada vez.
     resolve_quando: bip a mais do mesmo produto dentro do prazo
   ITEM_FORA_DO_FLUXO:
     nome: Produto deixado fora do fluxo
     cenario_intel: Hidden Items
-    gatilho: produto parado ao lado do leitor (fora do cesto, do leitor e da sacola)
+    gatilho: produto parado ao lado do leitor (fora do cesto, do leitor e da sacola) que chegou depois do primeiro bip
     limite_s: 15
     tela: Há um produto ao lado do leitor. Lembre de registrá-lo antes de pagar.
     resolve_quando: o produto sai dali e um bip acontece logo depois
   ITEM_NO_CESTO:
     nome: Produto esquecido no cesto
     cenario_intel: Items-in-Basket
-    gatilho: o cliente toca em Pagar com produto no cesto
-    limite_ocupacao: 8
+    gatilho: o cliente toca em Pagar e a IA de imagem vê produto no cesto
     tela: Ainda há produtos no cesto. Deseja registrá-los?
     resolve_quando: o cesto esvazia e um bip acontece

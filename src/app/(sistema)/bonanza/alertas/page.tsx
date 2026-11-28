@@ -62,7 +62,7 @@ export default async function Divergencias() {
           )}
         />
         <Aviso className="mt-4">
-          {compras.map((c) => `${c.compra.terminal}: ${c.placar.extras.length} alerta(s) além do esperado${c.placar.passagens_reais ? `; ${c.placar.passagens_confirmadas} de ${c.placar.passagens_reais} passagens pelo leitor confirmadas pelas duas câmeras (as câmeras sozinhas viram ${Object.values(c.passagens_por_camera).join(' e ')}: exigir as duas tira as passagens falsas)` : ''}.`).join(' ')}
+          {compras.map((c) => `${c.compra.terminal}: ${c.placar.itens.length ? `${c.placar.itens.filter((p) => p.ok).length} de ${c.placar.itens.length} apontadas` : 'compra normal, nenhum aviso esperado'}; ${c.placar.extras.length} aviso(s) além do esperado.`).join(' ')} O teste geral, com cada produto tirado do cupom, está em Como funciona.
         </Aviso>
       </Secao>
     </div>

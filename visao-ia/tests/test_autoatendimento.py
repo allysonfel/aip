@@ -72,7 +72,7 @@ class TestComparador(unittest.TestCase):
     def test_fora_do_fluxo_corrigido(self):
         ps = passagens((102.3, 103.7, 1))
         it = ItemParado("cesto", 46.7, 98.3, [0.3, 0.7, 0.4, 0.9])
-        d = self.comparar(ps, [Bip(103.4, "Vodca 1 L", 1, 69.9)], pag=107.5, parados=[it])
+        d = self.comparar(ps, [Bip(5.4, "Pão", 1, 8.49), Bip(103.4, "Vodca 1 L", 1, 69.9)], pag=107.5, parados=[it])
         self.assertEqual([(x.tipo, x.t_tela, x.status, x.t_resolucao) for x in d], [("ITEM_FORA_DO_FLUXO", 61.7, "corrigida_pelo_cliente", 103.4)])
 
     def test_fora_do_fluxo_curto_nao_conta(self):
@@ -80,18 +80,20 @@ class TestComparador(unittest.TestCase):
         self.assertEqual(self.comparar([], [], parados=[it]), [])
 
     def test_cesto_com_item_no_pagamento_e_corrigido(self):
-        cesto = [(t, 15.0) for t in range(70, 82)] + [(t, 1.0) for t in range(82, 95)]
-        d = self.comparar([], [Bip(86, "Banana prata (kg)", 1.12, 7.49)], pag=77, cesto=cesto)
+        cesto = {"tem_produto": True, "descricao": "bananas", "t_vazio": 82.0}
+        d = self.comparar([], [Bip(10, "Pão", 1, 8), Bip(86, "Banana prata (kg)", 1.12, 7.49)], pag=77, cesto=cesto)
         self.assertEqual([(x.tipo, x.status, x.t_resolucao) for x in d], [("ITEM_NO_CESTO", "corrigida_pelo_cliente", 86)])
 
     def test_cesto_vazio_no_pagamento(self):
-        cesto = [(t, 1.0) for t in range(70, 95)]
-        self.assertEqual(self.comparar([], [], pag=77, cesto=cesto), [])
+        self.assertEqual(self.comparar([], [], pag=77, cesto={"tem_produto": False}), [])
 
     def test_cesto_nao_esvazia_vai_ao_fiscal(self):
-        cesto = [(t, 15.0) for t in range(70, 120)]
-        d = self.comparar([], [], pag=77, cesto=cesto)
+        d = self.comparar([], [], pag=77, cesto={"tem_produto": True, "descricao": "bananas", "t_vazio": None})
         self.assertEqual([(x.tipo, x.status, x.t_fiscal) for x in d], [("ITEM_NO_CESTO", "fiscal", 107.3)])
+
+    def test_objeto_da_bancada_nao_conta(self):
+        it = ItemParado("cesto", 0.0, 68.7, [0, 0, 1, 1])
+        self.assertEqual(self.comparar([], [Bip(10, "Azeite", 1, 39.9)], pag=77, parados=[it]), [])
 
     def test_mesmo_produto(self):
         self.assertTrue(mesmo_produto("Chocolate ao leite 87 g", "pacote amarelo de chocolate"))

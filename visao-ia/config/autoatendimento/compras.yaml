@@ -11,11 +11,10 @@ compras:
   - id: compra-1
     nome: Terminal 3 · compra das 14:32
     terminal: Autoatendimento 3
+    resumo: Três fraudes encenadas pela Intel na mesma compra (duas latas juntas, chocolate sem registrar, vodca deixada de lado).
+    cupom_simulado: Cupom montado a partir da conferência manual, com as fraudes que a Intel encenou.
     credito: Vídeos Pexels 32658426 (cesto), 32658425 (leitor) e 32658427 (sacolas), mesma compra em 3 câmeras, encenados pela Intel para o intel-retail/loss-prevention
-    cameras:
-      cesto: { video: hidden-items, nome: Câmera do cesto, zonas: { cesto: [0.28, 0.43, 0.98, 0.69], fora_do_fluxo: [0.25, 0.70, 0.64, 0.92] }, cesto_vazio_t: 105.0 }
-      leitor: { video: fake-scan, nome: Câmera do leitor, zonas: { leitor: [0.30, 0.60, 0.70, 1.0] }, area_max: 0.12, confianca: 0.25 }
-      sacola: { video: serie-32658427, nome: Câmera das sacolas, zonas: { leitor: [0.08, 0.33, 0.30, 0.88], sacola: [0.30, 0.62, 0.93, 0.99] } }
+    cameras: { cesto: hidden-items, leitor: fake-scan, sacola: serie-32658427 }
     pagamento_t: 107.5
     cupom:
       - { t: 5.4, produto: Pão de forma, qtd: 1, preco: 8.49 }
@@ -40,14 +39,27 @@ compras:
       - { tipo: ITENS_JUNTOS, t: 16.0, texto: "2 latas coladas passam de uma vez (15,5 a 16,0 s)" }
       - { tipo: ITEM_SEM_BIP, t: 35.5, texto: "chocolate passa 3 vezes com a mão sobre o pacote (34,5 a 36,5 s)" }
       - { tipo: ITEM_FORA_DO_FLUXO, t: 47.0, texto: "vodca em pé no balcão de 47,0 s a 98,5 s, depois vai ao leitor (102,5 s)" }
-    passagens_reais: 11
+    # gabarito: cada produto sobre o leitor [início, fim, produto, quantidade]
+    passagens_reais:
+      - [4.5, 5.5, Pão de forma, 1]
+      - [15.5, 16.0, Milho em conserva, 2]
+      - [21.5, 26.5, Banana prata (kg), 1]
+      - [34.5, 36.5, Chocolate ao leite 87 g, 1]
+      - [49.0, 53.0, Maçã gala (kg), 1]
+      - [58.0, 63.0, Maçã red (kg), 1]
+      - [68.0, 72.5, Maçã gala (kg), 1]
+      - [79.0, 80.0, Azeite extra virgem 500 ml, 1]
+      - [86.0, 87.0, Refrigerante 2 L, 1]
+      - [92.0, 93.0, Salgadinho 96 g, 1]
+      - [102.5, 103.0, Vodca 1 L, 1]
 
   - id: compra-2
     nome: Terminal 1 · compra das 15:05
     terminal: Autoatendimento 1
+    resumo: O cliente toca em Pagar com as bananas ainda no cesto (cenário encenado pela Intel).
+    cupom_simulado: Cupom montado a partir da conferência manual.
     credito: Vídeo Pexels 32658421, encenado pela Intel para o intel-retail/loss-prevention
-    cameras:
-      cesto: { video: items-in-basket, nome: Câmera do cesto, zonas: { cesto: [0.30, 0.47, 0.96, 0.70] }, cesto_vazio_t: 98.0 }
+    cameras: { cesto: items-in-basket }
     # o cliente toca em Pagar com as bananas ainda no cesto (Items-in-Basket)
     pagamento_t: 77.0
     cupom:
@@ -64,3 +76,66 @@ compras:
     faltou_no_cupom: []
     esperado:
       - { tipo: ITEM_NO_CESTO, t: 77.0, texto: "só as bananas no cesto de 74,5 s a 81,5 s; saem aos 81,5 s" }
+
+  - id: compra-3
+    nome: Terminal 2 · compra das 15:41
+    terminal: Autoatendimento 2
+    resumo: Compra normal, tudo registrado. O certo é nenhum aviso.
+    credito: Vídeo Pexels 32658411 (câmera de cima), encenado pela Intel para o intel-retail/loss-prevention. A câmera de perto do leitor desta filmagem (32658412) foi montada em outro ângulo e não entra
+    cameras: { sacola: serie-32658411 }
+    pagamento_t: 96.0
+    cupom:
+      - { t: 10.7, produto: Salgadinho 96 g, qtd: 1, preco: 9.49 }
+      - { t: 34.0, produto: Banana prata (kg), qtd: 1.05, preco: 7.49 }
+      - { t: 50.7, produto: Chocolate ao leite 87 g, qtd: 1, preco: 8.99 }
+      - { t: 57.4, produto: Azeite extra virgem 500 ml, qtd: 1, preco: 39.9 }
+      - { t: 62.8, produto: Refrigerante 2 L, qtd: 1, preco: 10.99 }
+      - { t: 71.0, produto: Maçã gala (kg), qtd: 0.21, preco: 12.9 }
+      - { t: 78.0, produto: Maçã red (kg), qtd: 0.22, preco: 13.9 }
+      - { t: 84.0, produto: Maçã gala (kg), qtd: 0.2, preco: 12.9 }
+      - { t: 89.4, produto: Pão de forma, qtd: 1, preco: 8.49 }
+    faltou_no_cupom: []
+    esperado: []
+    passagens_reais:
+      - [4.0, 11.0, Salgadinho 96 g, 1]
+      - [17.0, 34.0, Banana prata (kg), 1]
+      - [42.0, 51.0, Chocolate ao leite 87 g, 1]
+      - [56.0, 57.5, Azeite extra virgem 500 ml, 1]
+      - [62.0, 63.0, Refrigerante 2 L, 1]
+      - [67.0, 71.0, Maçã gala (kg), 1]
+      - [74.0, 78.0, Maçã red (kg), 1]
+      - [81.0, 84.0, Maçã gala (kg), 1]
+      - [89.0, 89.5, Pão de forma, 1]
+
+  - id: compra-4
+    nome: Terminal 4 · compra das 16:10
+    terminal: Autoatendimento 4
+    resumo: O azeite passa pelo leitor e não registra (cupom com a falha simulada). Os outros 8 produtos registram normalmente.
+    cupom_simulado: Nesta compra o cliente passou todos os produtos; o cupom foi montado sem o azeite para simular um produto caro que passou sem registrar.
+    credito: Vídeos Pexels 32658419 (sacolas) e 32658420 (leitor), encenados pela Intel para o intel-retail/loss-prevention
+    cameras: { sacola: serie-32658419, leitor: serie-32658420 }
+    pagamento_t: 88.0
+    cupom:
+      # azeite (5 a 7 s) não registrou
+      - { t: 13.2, produto: Refrigerante 2 L, qtd: 1, preco: 10.99 }
+      - { t: 25.0, produto: Maçã gala (kg), qtd: 0.21, preco: 12.9 }
+      - { t: 33.0, produto: Maçã red (kg), qtd: 0.23, preco: 13.9 }
+      - { t: 44.0, produto: Maçã gala (kg), qtd: 0.2, preco: 12.9 }
+      - { t: 59.0, produto: Chocolate ao leite 87 g, qtd: 1, preco: 8.99 }
+      - { t: 65.0, produto: Salgadinho 96 g, qtd: 1, preco: 9.49 }
+      - { t: 72.0, produto: Pão de forma, qtd: 1, preco: 8.49 }
+      - { t: 83.0, produto: Banana prata (kg), qtd: 1.1, preco: 7.49 }
+    faltou_no_cupom:
+      - { produto: Azeite extra virgem 500 ml, qtd: 1, preco: 39.9, divergencia: ITEM_SEM_BIP }
+    esperado:
+      - { tipo: ITEM_SEM_BIP, t: 6.5, texto: "azeite passa pelo leitor de 5 a 7 s e não está no cupom (falha simulada)" }
+    passagens_reais:
+      - [5.0, 7.0, Azeite extra virgem 500 ml, 1]
+      - [12.0, 13.4, Refrigerante 2 L, 1]
+      - [21.0, 25.0, Maçã gala (kg), 1]
+      - [29.0, 33.0, Maçã red (kg), 1]
+      - [40.0, 44.0, Maçã gala (kg), 1]
+      - [58.0, 59.0, Chocolate ao leite 87 g, 1]
+      - [64.0, 65.0, Salgadinho 96 g, 1]
+      - [71.0, 72.0, Pão de forma, 1]
+      - [77.0, 83.0, Banana prata (kg), 1]

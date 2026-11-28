@@ -24,13 +24,14 @@ import cv2
 import numpy as np
 import yaml
 
-import analisar_varejo as V
-from aip_visao.autoatendimento.comparador import Bip, Comparador, Divergencia, ItemParado, PassagemCamera, fundir_passagens
+from aip_visao.autoatendimento.comparador import Bip, Comparador, Divergencia, Passagem
+from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes
 from aip_visao.config import RAIZ
 from aip_visao.prevencao.comportamento import ClienteIaImagem
 
 CONFIG = RAIZ / "config" / "autoatendimento"
 ORIGEM = RAIZ / "uploads" / "bonanza" / "intel"
+CACHE = RAIZ / "casos" / "varejo"
 PAINEL = RAIZ.parent / "public" / "bonanza" / "autoatendimento"
 ANTES_S, DEPOIS_S = 6.0, 4.0
 NOME_DIV = {
@@ -69,6 +70,31 @@ def quadro(video: Path, t: float) -> np.ndarray | None:
     ok, img = cap.read()
     cap.release()
     return img if ok else None
+
+
+INSTRUCAO_JUNTOS = (
+    "Top-down frames from a supermarket self-checkout camera, over the barcode scanner. Count the SEPARATE grocery products in the customer's hand(s) "
+    "or on the scanner right now. Two cans or two packages held together in one hand count as 2. Do not count reflections on the glass, the bag, the scale or the hand. "
+    'JSON only: {"quantidade":1,"motivo":"curto","confianca":0.0-1.0}'
+)
+
+
+def confirmar_juntos(ia, videos: dict, p) -> bool | None:
+    """A câmera contou 2+ produtos numa passagem: a IA de imagem confirma no
+    recorte mais nítido de cada câmera. None = não conseguiu olhar (o aviso segue)."""
+    imgs = []
+    for papel, vista in p.vistas.items():
+        if vista.caixa and papel in videos:
+            r = recorte_mais_nitido(videos[papel], vista.t_max, vista.caixa)
+            if r is not None:
+                imgs.append(r)
+    r = ia.analisar(imgs[:1], INSTRUCAO_JUNTOS) if imgs else None
+    if not r:
+        return None
+    try:
+        return int(r.get("quantidade", 1)) >= 2
+    except (TypeError, ValueError):
+        return None
 
 
 def nitidez(img: np.ndarray) -> float:
@@ -134,54 +160,90 @@ def clipe(video: Path, destino: Path, t: float, caixa, titulo: str) -> None:
     tmp.unlink()
 
 
-def passagens_camera(papel: str, cam: dict) -> list[PassagemCamera]:
-    d = V.carregar(cam["video"])
-    leitor = ret_para_poli(cam["zonas"]["leitor"])
-    ps, _ = V.passagens_leitor(d, leitor, cam.get("area_max", 0.2), cam.get("confianca", 0.28))
-    saida = []
-    for p in ps:
-        cx = p["caixas"]
-        caixa = [round(min(c[0] for c in cx), 4), round(min(c[1] for c in cx), 4), round(max(c[2] for c in cx), 4), round(max(c[3] for c in cx), 4)] if cx else None
-        saida.append(PassagemCamera(papel, p["ini"], p["fim"], max(1, p["max_mov"]), p["t_max"], caixa))
-    return saida
+INSTRUCAO_CESTO = (
+    "Top-down frame of a supermarket self-checkout shopping basket. Is there any grocery product still inside the basket? "
+    "Ignore the empty basket mesh itself, hands and shadows. Answer in Brazilian Portuguese. "
+    'JSON only: {"tem_produto":true|false,"produtos":"o que está no cesto, curto","confianca":0.0-1.0}'
+)
+
+
+def estado_do_cesto(ia, video: Path, zona, t_pag: float, passo: float, prazo: float) -> dict:
+    """No Pagar, a IA de imagem olha o cesto. Se ainda há produto, olha de novo a
+    cada `passo` segundos (até o prazo) para saber quando o cliente o tirou."""
+    def olhar(t):
+        img = quadro(video, t)
+        if img is None:
+            return None
+        h, w = img.shape[:2]
+        x1, y1, x2, y2 = zona
+        mx, my = (x2 - x1) * 0.08, (y2 - y1) * 0.25
+        cr = img[int(max(0, y1 - my) * h): int(min(1, y2 + my) * h), int(max(0, x1 - mx) * w): int(min(1, x2 + mx) * w)]
+        return ia.analisar([cr], INSTRUCAO_CESTO)
+
+    r = olhar(t_pag)
+    if not r or not r.get("tem_produto") or float(r.get("confianca", 0) or 0) < 0.6:
+        return {"tem_produto": False, "descricao": str((r or {}).get("produtos", ""))[:80]}
+    estado = {"tem_produto": True, "descricao": str(r.get("produtos", ""))[:80], "caixa": None, "t_vazio": None}
+    t = t_pag + passo
+    while t <= t_pag + prazo:
+        r2 = olhar(t)
+        if r2 is None:
+            break
+        if not r2.get("tem_produto"):
+            estado["t_vazio"] = round(t, 2)
+            break
+        t += passo
+    return estado
 
 
 def suavizar(serie, k=2):
     return [(t, float(np.median([o for _, o, *_ in serie[max(0, i - k): i + k + 1]]))) for i, (t, *_) in enumerate(serie)]
 
 
-def processar(compra: dict, regras: dict) -> None:
+def processar(compra: dict, regras: dict, terminal: dict) -> None:
     cid = compra["id"]
     destino = PAINEL / cid
     if destino.exists():
         shutil.rmtree(destino)
     (destino / "clipes").mkdir(parents=True)
     (destino / "evidencias").mkdir()
-    cams = compra["cameras"]
+    # Câmeras: zonas e nomes da INSTALAÇÃO do terminal; da compra, só qual vídeo é cada câmera
+    cams = {papel: {**terminal["cameras"][papel], "video": video} for papel, video in compra["cameras"].items()}
     videos = {papel: ORIGEM / f"{c['video']}.mp4" for papel, c in cams.items()}
+    visao = Visao(terminal.get("deteccao") or {})
 
-    # 1) O que as câmeras viram
-    por_cam = {papel: passagens_camera(papel, c) for papel, c in cams.items() if "leitor" in c["zonas"]}
-    fundidas = []
-    if len(por_cam) >= 2:
-        a, b = list(por_cam.values())[:2]
-        fundidas = fundir_passagens(a, b, float(regras["ajustes"].get("concordancia_cameras_s", 1.5)))
-    parados, cesto, caixas_cesto = [], None, []
+    # 1) O que as câmeras viram. Passagens: câmera de cima (vê leitor e sacolas
+    #    inteiros). A câmera de perto do leitor, se houver, só dá o recorte do produto.
+    principal = regras["ajustes"].get("camera_principal", "sacola")
+    ia = ClienteIaImagem({"modelo": "qwen/qwen3.8-27b", "max_tokens": 80, "tamanho_max_imagem": 320})
+    fundidas: list[Passagem] = []
+    por_cam = {}
+    if principal in cams:
+        c = cams[principal]
+        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['video']}.det.json"), c["zonas"]["leitor"], principal)
+        por_cam[principal] = pcs
+        perto = []
+        if "leitor" in cams and principal != "leitor":
+            perto = visao.passagens(carregar_deteccoes(CACHE / f"{cams['leitor']['video']}.det.json"), cams["leitor"]["zonas"]["leitor"], "leitor")
+            por_cam["leitor"] = perto
+        for pc in pcs:
+            vistas = {principal: pc}
+            outra = next((x for x in perto if x.ini - 1.5 <= pc.fim and pc.ini - 1.5 <= x.fim), None)
+            if outra:
+                vistas["leitor"] = outra
+            fundidas.append(Passagem(pc.ini, pc.fim, pc.itens, pc.t_max, vistas))
+    parados, cesto = [], None
     if "cesto" in cams:
         c = cams["cesto"]
         if "fora_do_fluxo" in c["zonas"]:
-            d = V.carregar(c["video"])
-            tr = V.trilhas_paradas(d["quadros"], V.no_zona(ret_para_poli(c["zonas"]["fora_do_fluxo"])), iou_min=0.3, folga=4.0)
-            parados = [ItemParado("cesto", t.inicio, t.fim, [round(v, 4) for v in t.caixa]) for t in tr if t.hits >= 20]
-        bruto = V.ocupacao_cesto(videos["cesto"], c["zonas"]["cesto"], t_vazio_ref=float(c["cesto_vazio_t"]))
-        cesto = suavizar(bruto)
-        caixas_cesto = [(t, cx) for t, _, cx in bruto if cx]
+            parados = visao.parados(carregar_deteccoes(CACHE / f"{c['video']}.det.json"), c["zonas"]["fora_do_fluxo"], "cesto")
+        cesto = estado_do_cesto(ia, videos["cesto"], c["zonas"]["cesto"], float(compra["pagamento_t"]), float(regras["ajustes"].get("cesto_verificar_a_cada_s", 3)), float(regras["ajustes"].get("prazo_correcao_s", 30)))
+        print(f"  cesto no Pagar: {cesto}")
     for papel, ps in por_cam.items():
         print(f"  {papel}: {len(ps)} passagens")
-    print(f"  confirmadas pelas duas câmeras: {len(fundidas)}; parados: {[(round(p.ini, 1), round(p.fim, 1)) for p in parados]}")
+    print(f"  passagens: {len(fundidas)}; parados: {[(round(p.ini, 1), round(p.fim, 1)) for p in parados]}")
 
     # 2) Comparação com o cupom
-    ia = ClienteIaImagem({"modelo": "qwen/qwen3.8-27b", "max_tokens": 80, "tamanho_max_imagem": 320})
     identificados: dict[float, dict] = {}
 
     def identificar(p) -> str:
@@ -197,13 +259,7 @@ def processar(compra: dict, regras: dict) -> None:
         return nome
 
     bips = [Bip(float(b["t"]), b["produto"], float(b["qtd"]), float(b["preco"])) for b in compra["cupom"]]
-    divs = Comparador(regras).comparar(fundidas, bips, float(compra["pagamento_t"]), parados=parados, cesto=cesto, identificar=identificar)
-    for d in divs:  # produto no cesto: marca a parte do cesto que ainda difere do cesto vazio
-        if d.tipo == "ITEM_NO_CESTO" and caixas_cesto:
-            perto = [cx for t, cx in caixas_cesto if abs(t - d.t) <= 1.5]
-            if perto:
-                d.caixa = [round(float(np.median([c[k] for c in perto])), 4) for k in range(4)]
-
+    divs = Comparador(regras).comparar(fundidas, bips, float(compra["pagamento_t"]), parados=parados, cesto=cesto, identificar=identificar, confirmar_juntos=lambda p: confirmar_juntos(ia, videos, p))
     # 3) Vídeos, clipes e evidências
     tamanhos = {papel: publicar(videos[papel], destino / f"camera-{papel}.mp4") for papel in cams}
     for papel in cams:  # imagem parada de cada câmera (tela de regras)
@@ -237,19 +293,19 @@ def processar(compra: dict, regras: dict) -> None:
     extras = [d for d in divs if not any(d.tipo == e["tipo"] and abs(d.t - float(e["t"])) <= 3.0 for e in esperado)]
 
     dados = {
-        "compra": {k: compra[k] for k in ("id", "nome", "terminal", "credito", "pagamento_t")},
+        "compra": {**{k: compra[k] for k in ("id", "nome", "terminal", "credito", "pagamento_t")}, "resumo": compra.get("resumo", ""), "cupom_simulado": compra.get("cupom_simulado", "")},
         "cameras": [
             {"papel": papel, "nome": c["nome"], "video": f"/bonanza/autoatendimento/{cid}/camera-{papel}.mp4", "largura": tamanhos[papel][0], "altura": tamanhos[papel][1], "duracao": tamanhos[papel][2],
-             "zonas": [{"id": z, "poli": ret_para_poli(r)} for z, r in c["zonas"].items()]}
+             "zonas": [{"id": z, "poli": ret_para_poli(r)} for z, r in c["zonas"].items()], "arquivo": c["video"]}
             for papel, c in cams.items()
         ],
         "cupom": compra["cupom"],
         "faltou_no_cupom": compra.get("faltou_no_cupom") or [],
         "passagens": [{"ini": round(p.ini, 2), "fim": round(p.fim, 2), "itens": p.itens, "bips": [b.produto for b in p.bips]} for p in fundidas],
         "passagens_por_camera": {papel: len(ps) for papel, ps in por_cam.items()},
-        "cesto": [{"t": round(t, 2), "o": round(o, 1)} for t, o in (cesto or [])],
+        "cesto": cesto,
         "divergencias": [div_json(d) for d in divs],
-        "placar": {"itens": placar, "extras": [div_json(d) for d in extras], "passagens_reais": compra.get("passagens_reais"), "passagens_confirmadas": len(fundidas)},
+        "placar": {"itens": placar, "extras": [div_json(d) for d in extras], "passagens_reais": len(compra.get("passagens_reais") or []) or None, "passagens_confirmadas": len(fundidas)},
         "consultas_ia": ia.chamadas,
     }
     (destino / "dados.json").write_text(json.dumps(dados, ensure_ascii=False, separators=(",", ":"), default=float), encoding="utf-8")
@@ -267,12 +323,13 @@ def div_json(d: Divergencia) -> dict:
 
 def main() -> None:
     regras = yaml.safe_load((CONFIG / "regras.yaml").read_text(encoding="utf-8"))
+    terminal = yaml.safe_load((CONFIG / "terminal.yaml").read_text(encoding="utf-8"))
     compras = yaml.safe_load((CONFIG / "compras.yaml").read_text(encoding="utf-8"))["compras"]
     pedidas = sys.argv[1:]
     for c in compras:
         if not pedidas or c["id"] in pedidas:
             print(f"== {c['id']}")
-            processar(c, regras)
+            processar(c, regras, terminal)
     (PAINEL / "regras.json").write_text(json.dumps(regras, ensure_ascii=False), encoding="utf-8")
 
 

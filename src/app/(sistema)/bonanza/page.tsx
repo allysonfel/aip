@@ -3,7 +3,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { TituloPagina, Secao, Tabela, Aviso } from '@/components/bonanza/Comum';
-import { todasCompras, valorDivergencia } from '@/lib/bonanza/autoatendimento';
+import { lerAvaliacao, todasCompras, valorDivergencia } from '@/lib/bonanza/autoatendimento';
 import { DIV, STATUS, brl, mmss } from '@/lib/bonanza/textos-autoatendimento';
 
 export const dynamic = 'force-dynamic';
@@ -17,14 +17,12 @@ const PASSOS = [
 ];
 
 export default async function VisaoGeral() {
-  const compras = await todasCompras();
+  const [compras, av] = await Promise.all([todasCompras(), lerAvaliacao()]);
   const divs = compras.flatMap((c) => c.divergencias.map((d) => ({ c, d })));
   const corrigidas = divs.filter(({ d }) => d.status === 'corrigida_pelo_cliente');
   const fiscal = divs.filter(({ d }) => d.status === 'fiscal');
   const recuperado = corrigidas.reduce((s, { c, d }) => s + valorDivergencia(c, d), 0);
   const emRisco = fiscal.reduce((s, { c, d }) => s + valorDivergencia(c, d), 0);
-  const placar = compras.flatMap((c) => c.placar.itens);
-  const extras = compras.reduce((s, c) => s + c.placar.extras.length, 0);
 
   return (
     <div>
@@ -39,7 +37,7 @@ export default async function VisaoGeral() {
         <StatCard label="Divergências" value={divs.length} hint={`em ${compras.length} compras`} />
         <StatCard label="Corrigidas na tela" value={`${corrigidas.length} de ${divs.length}`} hint={`${brl(recuperado)} que entraram no cupom`} tone="primary" />
         <StatCard label="Foram ao fiscal" value={fiscal.length} hint={`${brl(emRisco)} fora do cupom`} tone={fiscal.length ? 'error' : 'neutral'} />
-        <StatCard label="Acerto do motor" value={`${placar.filter((p) => p.ok).length} de ${placar.length}`} hint={extras ? `${extras} alerta(s) a mais` : 'nenhum alerta falso'} />
+        <StatCard label="Teste geral" value={av ? `${av.total.achados} de ${av.total.produtos}` : '-'} hint={av ? `produtos tirados do cupom achados; ${av.total.avisos_errados} aviso(s) errado(s)` : ''} />
       </div>
 
       <div className="mb-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
@@ -66,6 +64,7 @@ export default async function VisaoGeral() {
             {compras.map((c) => (
               <Link key={c.compra.id} href={`/bonanza/ao-vivo?compra=${c.compra.id}`} className="block rounded border border-outline-variant p-3 transition-colors hover:bg-surface-container-low">
                 <p className="text-sm font-semibold text-on-surface">{c.compra.nome}</p>
+                {c.compra.resumo && <p className="mt-0.5 text-xs text-on-surface">{c.compra.resumo}</p>}
                 <p className="mt-1 text-xs text-on-surface-variant">
                   {c.cameras.length} {c.cameras.length === 1 ? 'câmera' : 'câmeras'} · {c.cupom.length} itens no cupom · {c.divergencias.length} {c.divergencias.length === 1 ? 'divergência' : 'divergências'}
                 </p>

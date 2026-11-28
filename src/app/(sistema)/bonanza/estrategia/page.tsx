@@ -1,5 +1,5 @@
 import { TituloPagina, Secao, Tabela, Aviso } from '@/components/bonanza/Comum';
-import { todasCompras } from '@/lib/bonanza/autoatendimento';
+import { lerAvaliacao, todasCompras } from '@/lib/bonanza/autoatendimento';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ const REFERENCIAS = [
     nome: 'Intel Loss Prevention',
     url: 'https://github.com/intel-retail/loss-prevention',
     o_que: 'Projeto aberto da Intel para autoatendimento: 6 câmeras por terminal e os cenários de fraude encenados em vídeo num supermercado (Items-in-Basket, Hidden Items, Fake-Scan, Multi-Product). O lp-vlm usa IA de imagem para reconhecer o produto.',
-    usamos: 'Os vídeos, os cenários (viraram nossas 4 regras), as câmeras por terminal e a IA de imagem para dizer qual produto faltou.',
+    usamos: 'Os vídeos, os cenários (viraram nossas 4 regras), as câmeras por terminal e a IA de imagem quando a visão comum não basta (qual produto faltou, se ainda há produto no cesto).',
   },
 ];
 
@@ -35,16 +35,21 @@ const PRECISAMOS = [
 ];
 
 export default async function ComoFunciona() {
-  const compras = await todasCompras();
+  const [compras, av] = await Promise.all([todasCompras(), lerAvaliacao()]);
   const placar = compras.flatMap((c) => c.placar.itens);
   const extras = compras.reduce((s, c) => s + c.placar.extras.length, 0);
-  const c1 = compras.find((c) => c.compra.id === 'compra-1');
+  const t = av?.total;
+  const passReais = av?.compras.reduce((s, c) => s + c.passagens_reais, 0) ?? 0;
+  const passAchadas = av?.compras.reduce((s, c) => s + c.passagens_achadas, 0) ?? 0;
+  const passMais = av?.compras.reduce((s, c) => s + c.passagens_a_mais, 0) ?? 0;
+  const perdidas = av?.compras.flatMap((c) => c.perdidas) ?? [];
 
   const TESTES: [string, string, string][] = [
-    ['Fraudes encenadas', '2 compras reais (4 câmeras, cerca de 3,5 min de vídeo), conferidas à mão quadro a quadro', `${placar.filter((p) => p.ok).length} de ${placar.length} fraudes apontadas no segundo certo; ${extras} alerta(s) a mais.`],
-    ['Passagens pelo leitor', c1 ? `Compra do terminal 3, ${c1.placar.passagens_reais} passagens reais` : '-', c1 ? `Câmera do leitor sozinha: ${c1.passagens_por_camera.leitor}; câmera das sacolas sozinha: ${c1.passagens_por_camera.sacola}; exigindo as duas: ${c1.placar.passagens_confirmadas}, sem nenhuma falsa. Por isso 2 câmeras por terminal.` : '-'],
-    ['Produto que faltou', 'IA de imagem só nas divergências (1 consulta na compra)', 'Reconheceu “pacote amarelo de chocolate Hershey’s” no produto que passou sem registrar.'],
-    ['Regras', '14 testes automáticos', 'Passou sem bip, dois juntos, deixado de lado, esquecido no cesto, correção pelo cliente e chamada do fiscal: todos passando.'],
+    ['Fraudes encenadas', `${compras.length} compras reais no mesmo terminal, conferidas à mão quadro a quadro`, `${placar.filter((p) => p.ok).length} de ${placar.length} apontadas no segundo certo; ${extras} aviso(s) a mais (inclusive na compra normal, que não teve nenhum).`],
+    ['Passagens pelo leitor', t ? `${t.compras} compras, ${passReais} produtos passando pelo leitor` : '-', t ? `A câmera de cima viu ${passAchadas} de ${passReais}, nenhuma a mais${passMais ? ` (${passMais} a mais)` : ''}. Não viu: ${perdidas.join(', ') || 'nenhuma'}.` : '-'],
+    ['Tira um produto do cupom', t ? `Para cada um dos ${t.produtos} produtos, o cupom sem ele (o vídeo não muda)` : '-', t ? `Apontou ${t.achados} de ${t.produtos} no produto certo, com ${t.avisos_errados} aviso(s) errado(s). Com o cupom completo: ${t.avisos_com_cupom_completo} aviso(s).` : '-'],
+    ['Sem ajuste por cena', 'Mesma instalação do terminal e mesmos parâmetros para todas as compras', 'As duas compras novas (clientes e produtos diferentes) rodaram sem mudar nada. Produto no cesto: a IA de imagem olha o cesto no Pagar, sem foto de referência.'],
+    ['Regras', '15 testes automáticos', 'Passou sem bip, dois juntos, deixado de lado, objeto da bancada, esquecido no cesto, correção pelo cliente e chamada do fiscal.'],
   ];
 
   return (
@@ -84,7 +89,7 @@ export default async function ComoFunciona() {
               <b>O fiscal só vai quando vale a pena.</b> Em vez de vigiar 6 telas, ele recebe só o que o cliente não corrigiu, com o vídeo.
             </li>
             <li>
-              <b>Duas câmeras concordando.</b> Uma câmera sozinha confunde mão com produto; exigindo as duas, os alarmes falsos somem.
+              <b>Instalação, não ajuste.</b> As áreas de cada câmera são marcadas uma vez quando o terminal é montado. Depois, qualquer compra roda igual.
             </li>
           </ul>
         </Secao>
