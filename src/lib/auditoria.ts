@@ -19,7 +19,21 @@ export type AcaoAuditoria =
   | 'configuracoes_alteradas'
   | 'pergunte'
   | 'motor_ligado'
-  | 'motor_desligado';
+  | 'motor_desligado'
+  | 'busca_pessoa'
+  | 'furto_avisado'
+  | 'restricao_cadastrada'
+  | 'restricao_removida'
+  | 'restricao_decisao'
+  | 'cerca_alterada'
+  | 'avisos_alterados'
+  | 'autoridade_acionada'
+  | 'loja_salva'
+  | 'lojista_salvo'
+  | 'placa_cadastrada'
+  | 'placa_removida'
+  | 'tickets_importados'
+  | 'estacionamento_alterado';
 
 export async function registrarAuditoria(a: { empresaId: number | null; usuarioId: number | null; acao: AcaoAuditoria; alvoUsuarioId?: number | null; detalhes?: Record<string, unknown> }) {
   await sql`

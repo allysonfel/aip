@@ -6,7 +6,7 @@ import { LogoA } from './Logo';
 import { GraficoBarras, GraficoLinhas } from './Graficos';
 import { cn } from '@/lib/cn';
 
-const SUGESTOES = ['Qual corredor mais cresceu em outubro?', 'Qual o horário de pico hoje?', 'Quantas pessoas estão no shopping agora?', 'Quais são as zonas mortas?', 'Quantas pessoas entraram hoje?'];
+const SUGESTOES = ['Qual corredor mais cresceu em outubro?', 'Qual o horário de pico hoje?', 'Quantas pessoas estão no shopping agora?', 'Quantas pessoas entraram hoje?'];
 type Mensagem = { de: 'voce'; texto: string } | { de: 'aip'; resposta: RespostaAIP };
 
 // O limite diário é contado no servidor (por usuário); aqui só mostramos.

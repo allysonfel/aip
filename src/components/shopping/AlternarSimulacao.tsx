@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 // Liga/desliga a SIMULAÇÃO DO SHOPPING (apresentação): desligada, as telas
 // mostram o que o motor viu nas câmeras de demonstração (real); ligada,
 // mostram o shopping inteiro com visitantes simulados sobre a planta. A
-// escolha vale para Mapa de calor, Zonas mortas e Rotas (fica no navegador).
+// escolha vale para Mapa de calor e Rotas (fica no navegador).
 
 const CHAVE = 'aip-simulacao-shopping';
 const EVENTO = 'aip-simulacao-shopping';

@@ -302,3 +302,170 @@ CREATE TABLE IF NOT EXISTS contatos_site (
   criado_em           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_contatos_site_criado ON contatos_site(criado_em DESC);
+
+-- ============================================================
+-- SHOPPING · BUSCA DE PESSOAS, SEGURANÇA E ESTACIONAMENTO (2026-11-30)
+-- ============================================================
+-- Abas renomeadas/removidas: "crianca-perdida" virou "busca-pessoas";
+-- "zonas-mortas" saiu do painel.
+UPDATE usuarios SET abas = array_replace(abas, 'crianca-perdida', 'busca-pessoas') WHERE 'crianca-perdida' = ANY(abas);
+UPDATE usuarios SET abas = array_remove(abas, 'zonas-mortas') WHERE 'zonas-mortas' = ANY(abas);
+-- Lojista (role LOJISTA): usuário ligado a uma loja, só usa o botão de furto.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS loja_id INT;
+
+-- Configuração dos módulos (cerca, avisos, limites, estacionamento), em JSON.
+CREATE TABLE IF NOT EXISTS shopping_modulos (
+  empresa_id     INT PRIMARY KEY REFERENCES empresas(id) ON DELETE CASCADE,
+  dados          JSONB NOT NULL DEFAULT '{}',
+  atualizado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS shopping_lojas (
+  id          SERIAL PRIMARY KEY,
+  empresa_id  INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  nome        TEXT NOT NULL,
+  piso        TEXT NOT NULL DEFAULT 'T',
+  luc         TEXT,
+  ativa       BOOLEAN NOT NULL DEFAULT true,
+  criado_em   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (empresa_id, nome)
+);
+
+-- Central de alertas (Segurança e Estacionamento).
+-- status: novo | em_atendimento | confirmado | descartado | encerrado
+CREATE TABLE IF NOT EXISTS seg_alertas (
+  id                     SERIAL PRIMARY KEY,
+  empresa_id             INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  tipo                   TEXT NOT NULL,
+  origem                 TEXT NOT NULL DEFAULT 'motor',
+  titulo                 TEXT NOT NULL,
+  descricao              TEXT,
+  camera                 TEXT,
+  local                  JSONB,
+  foto                   TEXT,
+  dados                  JSONB NOT NULL DEFAULT '{}',
+  prioridade             INT NOT NULL DEFAULT 2,
+  status                 TEXT NOT NULL DEFAULT 'novo',
+  nivel                  INT NOT NULL DEFAULT 0,
+  proximo_escalonamento  TIMESTAMPTZ,
+  confirmado_por         INT REFERENCES usuarios(id) ON DELETE SET NULL,
+  confirmado_em          TIMESTAMPTZ,
+  criado_em              TIMESTAMPTZ NOT NULL DEFAULT now(),
+  atualizado_em          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_seg_alertas_empresa ON seg_alertas(empresa_id, criado_em DESC);
+
+-- Histórico de cada alerta: avisos enviados, confirmações, decisões.
+CREATE TABLE IF NOT EXISTS seg_alerta_eventos (
+  id          SERIAL PRIMARY KEY,
+  empresa_id  INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  alerta_id   INT REFERENCES seg_alertas(id) ON DELETE CASCADE,
+  acao        TEXT NOT NULL,
+  canal       TEXT,
+  destino     TEXT,
+  usuario_id  INT REFERENCES usuarios(id) ON DELETE SET NULL,
+  detalhes    JSONB,
+  criado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_seg_eventos_empresa ON seg_alerta_eventos(empresa_id, criado_em DESC);
+
+-- Botão do lojista. status: recebido | em_busca | localizado | encerrado
+CREATE TABLE IF NOT EXISTS seg_furtos (
+  id            SERIAL PRIMARY KEY,
+  empresa_id    INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  loja_id       INT REFERENCES shopping_lojas(id) ON DELETE SET NULL,
+  usuario_id    INT REFERENCES usuarios(id) ON DELETE SET NULL,
+  o_que         TEXT NOT NULL,
+  ocorrido_em   TIMESTAMPTZ NOT NULL,
+  descricao     JSONB NOT NULL DEFAULT '{}',
+  foto          TEXT,
+  status        TEXT NOT NULL DEFAULT 'recebido',
+  alerta_id     INT REFERENCES seg_alertas(id) ON DELETE SET NULL,
+  atencao_ate   TIMESTAMPTZ,
+  criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Lista de restrição: só com boletim de ocorrência. Foto do rosto só de
+-- quem está aqui. Remoção é lógica (fica registrada).
+CREATE TABLE IF NOT EXISTS seg_restricao (
+  id               SERIAL PRIMARY KEY,
+  empresa_id       INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  nome             TEXT,
+  bo               TEXT NOT NULL,
+  motivo           TEXT NOT NULL,
+  foto             TEXT NOT NULL,
+  data_ocorrencia  DATE NOT NULL,
+  validade         DATE NOT NULL,
+  criado_por       INT REFERENCES usuarios(id) ON DELETE SET NULL,
+  criado_em        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  removido_em      TIMESTAMPTZ,
+  removido_por     INT REFERENCES usuarios(id) ON DELETE SET NULL,
+  remocao_motivo   TEXT
+);
+
+-- Placas: lista de alerta e veículos liberados (acesso por placa, credencial PCD/idoso, doca).
+CREATE TABLE IF NOT EXISTS est_placas (
+  id           SERIAL PRIMARY KEY,
+  empresa_id   INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  lista        TEXT NOT NULL,           -- alerta | liberado
+  placa        TEXT NOT NULL,
+  categoria    TEXT,                    -- lojista, funcionario, fornecedor, vip, pcd, idoso, limpeza, seguranca, manutencao
+  nome         TEXT,
+  motivo       TEXT,
+  validade     DATE,
+  horario      JSONB,
+  criado_por   INT REFERENCES usuarios(id) ON DELETE SET NULL,
+  criado_em    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  removido_em  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_est_placas ON est_placas(empresa_id, lista, placa);
+
+-- Passagens lidas pelas câmeras do estacionamento. Placa aberta e imagem
+-- somem depois da retenção; as estatísticas usam só a placa codificada.
+CREATE TABLE IF NOT EXISTS est_passagens (
+  id           BIGSERIAL PRIMARY KEY,
+  empresa_id   INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  placa_hash   TEXT NOT NULL,
+  placa        TEXT,
+  tipo         TEXT,
+  cor          TEXT,
+  modelo       TEXT,
+  camera       TEXT,
+  setor        TEXT,
+  entrada      TIMESTAMPTZ NOT NULL,
+  saida        TIMESTAMPTZ,
+  imagem       TEXT,
+  criado_em    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_est_passagens ON est_passagens(empresa_id, entrada DESC);
+CREATE INDEX IF NOT EXISTS idx_est_passagens_hash ON est_passagens(empresa_id, placa_hash);
+
+-- Registro de cada acesso por placa (cancela preparada, não ligada).
+CREATE TABLE IF NOT EXISTS est_acessos (
+  id          BIGSERIAL PRIMARY KEY,
+  empresa_id  INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  placa_id    INT REFERENCES est_placas(id) ON DELETE SET NULL,
+  placa       TEXT NOT NULL,
+  cancela     TEXT,
+  liberado    BOOLEAN NOT NULL,
+  motivo      TEXT,
+  em          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Tickets e pagamentos importados (CSV agora, API depois).
+CREATE TABLE IF NOT EXISTS est_tickets (
+  id             BIGSERIAL PRIMARY KEY,
+  empresa_id     INT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+  lote           TEXT NOT NULL,
+  ticket         TEXT NOT NULL,
+  placa          TEXT,
+  entrada        TIMESTAMPTZ,
+  saida          TIMESTAMPTZ,
+  cabine         TEXT,
+  valor          NUMERIC(10,2),
+  pago           BOOLEAN NOT NULL DEFAULT false,
+  importado_por  INT REFERENCES usuarios(id) ON DELETE SET NULL,
+  importado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_est_tickets ON est_tickets(empresa_id, entrada);

@@ -160,8 +160,11 @@ export function GerenciarUsuarios({ eu, usuarios, auditoria }: { eu: number; usu
               </label>
             </div>
             <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-on-surface-variant">Abas que este usuário pode acessar</p>
+            {[...new Set(ABAS_LIBERAVEIS.map((a) => a.grupo))].map((grupo) => (
+            <div key={grupo} className="mb-3">
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">{grupo}</p>
             <div className={cn('grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3', form.adminGeral && 'pointer-events-none opacity-50')}>
-              {ABAS_LIBERAVEIS.map((a) => (
+              {ABAS_LIBERAVEIS.filter((a) => a.grupo === grupo).map((a) => (
                 <label key={a.id} className={cn('flex cursor-pointer items-start gap-2 rounded-md border p-2.5 text-sm', form.abas.includes(a.id) ? 'border-primary bg-primary/5' : 'border-outline-variant')}>
                   <input type="checkbox" className="mt-0.5" checked={form.adminGeral || form.abas.includes(a.id)} onChange={() => {
                     alternarAba(a.id);
@@ -176,7 +179,9 @@ export function GerenciarUsuarios({ eu, usuarios, auditoria }: { eu: number; usu
                 </label>
               ))}
             </div>
-            <p className="mt-2 text-xs text-on-surface-variant">Usuários e Configurações são só do administrador geral. O Pergunte à AIP só responde sobre as abas liberadas e nunca sobre segurança.</p>
+            </div>
+            ))}
+            <p className="mt-2 text-xs text-on-surface-variant">Lista de restrição é uma permissão específica: só quem tiver essa aba vê e edita a lista. Usuários e Configurações são só do administrador geral. O Pergunte à AIP só responde sobre as abas liberadas e nunca sobre segurança.</p>
           </div>
 
           {erro && <Alert variant="error" className="mt-4">{erro}</Alert>}

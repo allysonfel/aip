@@ -10,7 +10,7 @@ import type { EstadoMotor } from '@/lib/shopping/motor';
 
 // Liga o motor das câmeras só na hora da demonstração. Desligado, as telas que
 // dependem do vídeo (Câmeras ao vivo, Criança perdida e o modo real de Mapa de
-// calor, Zonas mortas e Rotas) ficam sem dados; a simulação continua.
+// calor e Rotas) ficam sem dados; a simulação continua.
 
 const TEXTO: Record<EstadoMotor, { rotulo: string; cor: 'success' | 'warning' | 'neutral' | 'error' }> = {
   ligado: { rotulo: 'Ligado', cor: 'success' },
@@ -68,7 +68,7 @@ export function MotorDemonstracao() {
     >
       <div className="flex flex-col gap-3">
         <p className="text-sm text-on-surface-variant">
-          Desligado, ficam sem dados: Câmeras ao vivo, Criança perdida e o modo real de Mapa de calor, Zonas mortas e Rotas. A simulação do shopping continua funcionando.
+          Desligado, ficam sem dados: Câmeras ao vivo, Busca de pessoas e o modo real de Mapa de calor e Rotas. A simulação do shopping continua funcionando.
         </p>
         {estado === 'ligado' && ligadoHa != null && (
           <Alert variant="warning">Ligado há {ligadoHa >= 60 ? `${Math.floor(ligadoHa / 60)} h ${ligadoHa % 60} min` : `${ligadoHa} min`}. Custa cerca de US$ 1,50 por dia ligado: desligue quando terminar.</Alert>

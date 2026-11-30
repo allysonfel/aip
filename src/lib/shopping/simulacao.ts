@@ -3,7 +3,7 @@
 // alimentação e cinema, trocam de piso pela escada rolante e saem. É
 // determinística (mesma semente = mesmo dia) e roda no navegador.
 //
-// O mapa de calor, as zonas mortas e as rotas saem dos trajetos dessas
+// O mapa de calor e as rotas saem dos trajetos dessas
 // pessoas, do mesmo jeito que sairão das câmeras calibradas na planta
 // (cada câmera projeta os pés das pessoas na planta por homografia).
 
@@ -256,7 +256,7 @@ export function simular(acoes: Acao[] = [], semente = 20261012, dia?: string, so
     agentes.push({ id, segs, areas, entrada: entrada.id, saidaPor: saidaPor.id, chegada, saida: t });
   }
 
-  // Amostras de posição (para calor, ocupação e zonas mortas).
+  // Amostras de posição (para calor e ocupação).
   const ts: number[] = [];
   const as: number[] = [];
   const xs: number[] = [];

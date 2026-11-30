@@ -10,7 +10,7 @@ import { obterConfiguracoes } from './shopping/configuracoes';
 // comparado a cada request. Ver DECISIONS.md.
 
 // SHOPPING = usuário criado no módulo de usuários do shopping (não vê o painel de ponto).
-export type Role = 'ADMIN' | 'GESTOR' | 'COLABORADOR' | 'SHOPPING';
+export type Role = 'ADMIN' | 'GESTOR' | 'COLABORADOR' | 'SHOPPING' | 'LOJISTA';
 
 export type UsuarioSessao = {
   id: number;
@@ -23,6 +23,7 @@ export type UsuarioSessao = {
   adminGeral: boolean;
   abas: string[];
   trocarSenha: boolean;
+  lojaId: number | null;
 };
 
 const BCRYPT_CUSTO = 12;
@@ -54,6 +55,7 @@ type LinhaUsuario = {
   admin_geral: boolean;
   abas: string[];
   trocar_senha: boolean;
+  loja_id: number | null;
 };
 
 function paraSessao(u: LinhaUsuario): UsuarioSessao {
@@ -68,6 +70,7 @@ function paraSessao(u: LinhaUsuario): UsuarioSessao {
     adminGeral: u.admin_geral,
     abas: u.abas ?? [],
     trocarSenha: u.trocar_senha,
+    lojaId: u.loja_id ?? null,
   };
 }
 
@@ -77,7 +80,7 @@ export type ResultadoLogin = { ok: true; usuario: UsuarioSessao } | { ok: false;
 export async function autenticar(username: string, senha: string): Promise<ResultadoLogin> {
   const rows = await sql<(LinhaUsuario & { senha_hash: string; tentativas_falhas: number; bloqueado_ate: Date | null })[]>`
     SELECT u.id, u.empresa_id, e.nome AS empresa_nome, u.colaborador_id, u.username, u.senha_hash, u.nome, u.role,
-           u.admin_geral, u.abas, u.trocar_senha, u.tentativas_falhas, u.bloqueado_ate
+           u.admin_geral, u.abas, u.loja_id, u.trocar_senha, u.tentativas_falhas, u.bloqueado_ate
     FROM usuarios u
     JOIN empresas e ON e.id = u.empresa_id
     WHERE lower(u.username) = lower(${username}) AND u.ativo = true AND e.ativo = true
@@ -119,7 +122,7 @@ export async function obterSessao(token: string | undefined): Promise<UsuarioSes
   if (!token) return null;
   const rows = await sql<LinhaUsuario[]>`
     SELECT u.id, u.empresa_id, e.nome AS empresa_nome, u.colaborador_id, u.username, u.nome, u.role,
-           u.admin_geral, u.abas, u.trocar_senha
+           u.admin_geral, u.abas, u.loja_id, u.trocar_senha
     FROM sessoes s
     JOIN usuarios u ON u.id = s.usuario_id
     JOIN empresas e ON e.id = u.empresa_id

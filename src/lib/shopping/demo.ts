@@ -212,7 +212,7 @@ export function corredores(): string[] {
   return [...new Set(ZONAS.map((z) => z.corredor))];
 }
 
-// ---------- ranking, calor, zonas mortas ----------
+// ---------- ranking e calor ----------
 
 export type FiltroHorario = { diasSemana?: number[]; horaIni?: number; horaFim?: number };
 
@@ -266,43 +266,6 @@ export function fluxoZonaPorHora(zonaId: string, inicio: string, fim: string): {
     const validos = dias.filter((d) => horasDoDia(d).includes(h));
     return { hora: h, media: validos.length ? Math.round(validos.reduce((s, d) => s + fluxoZonaHora(z, d, h), 0) / validos.length) : 0 };
   });
-}
-
-export type ZonaMorta = { zona: Zona; indice: number; media: number; mediaAndar: number; horasMaisVazias: number[]; semanasAbaixo: number; morta: boolean };
-
-/** Índice de movimento de cada zona vs média do andar, semana a semana. */
-export function zonasMortas(fim: string, semanasMin = 2, limite = 0.4, semanasAnalise = 6): ZonaMorta[] {
-  const res: ZonaMorta[] = [];
-  const andares: Andar[] = ['T', 'P1'];
-  const indices: Record<string, number[]> = {};
-  for (let s = 0; s < semanasAnalise; s++) {
-    const fimS = somarDias(fim, -7 * s);
-    const iniS = somarDias(fimS, -6);
-    const dias = diasEntre(iniS, fimS);
-    for (const a of andares) {
-      const zs = ZONAS.filter((z) => z.andar === a && z.areaId !== AREA_ALIMENTACAO);
-      const dens = zs.map((z) => dias.reduce((t, d) => t + fluxoZonaDia(z, d), 0) / ((z.rect.w * z.rect.h) / 1000));
-      const media = dens.reduce((x, y) => x + y, 0) / dens.length;
-      zs.forEach((z, i) => (indices[z.id] ??= []).push(dens[i] / media));
-    }
-  }
-  for (const z of ZONAS) {
-    const idx = indices[z.id];
-    if (!idx) continue;
-    let semanasAbaixo = 0;
-    for (const v of idx) {
-      if (v < limite) semanasAbaixo++;
-      else break;
-    }
-    const porHora = fluxoZonaPorHora(z.id, somarDias(fim, -13), fim);
-    const horasMaisVazias = [...porHora].sort((a, b) => a.media - b.media).slice(0, 3).map((h) => h.hora);
-    const iniUlt = somarDias(fim, -13);
-    const media = diasEntre(iniUlt, fim).reduce((t, d) => t + fluxoZonaDia(z, d), 0) / 14;
-    const mesmosAndar = ZONAS.filter((o) => o.andar === z.andar && o.areaId !== AREA_ALIMENTACAO);
-    const mediaAndar = mesmosAndar.reduce((t, o) => t + diasEntre(iniUlt, fim).reduce((u, d) => u + fluxoZonaDia(o, d), 0) / 14, 0) / mesmosAndar.length;
-    res.push({ zona: z, indice: idx[0], media, mediaAndar, horasMaisVazias, semanasAbaixo, morta: semanasAbaixo >= semanasMin });
-  }
-  return res.sort((a, b) => a.indice - b.indice);
 }
 
 // ---------- rotas e fluxo (modelo de transições entre áreas) ----------

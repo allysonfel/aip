@@ -30,6 +30,7 @@ export async function exigirAdmin(): Promise<UsuarioSessao> {
 /** Para onde mandar o usuário logado (depois do login, ou quando abre algo sem permissão). */
 export function destinoInicial(sessao: UsuarioSessao): string {
   if (sessao.trocarSenha) return '/shopping-caruaru/trocar-senha';
+  if (sessao.role === 'LOJISTA') return '/shopping-caruaru/lojista';
   const rota = primeiraRota(sessao);
   if (rota) return rota;
   if (sessao.role === 'ADMIN' || sessao.role === 'GESTOR') return '/painel';

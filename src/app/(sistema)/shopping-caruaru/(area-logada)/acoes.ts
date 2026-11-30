@@ -15,13 +15,12 @@ import {
   rankingZonas,
   serieDiaria,
   somarDias,
-  zonasMortas,
 } from '@/lib/shopping/demo';
 
 // "Pergunte à AIP" — MODO DEMONSTRAÇÃO. Na versão final, a pergunta
 // vai para um LLM (provedor configurável, padrão Claude Haiku) com tool
 // calling restrito às mesmas funções de consulta usadas aqui
-// (fluxo_por_periodo, ranking_zonas, horario_de_pico, zonas_mortas...),
+// (fluxo_por_periodo, ranking_zonas, horario_de_pico...),
 // recebendo SÓ dados agregados — nunca imagem, vídeo ou dado de
 // segurança. Aqui o roteamento é por palavras-chave, sem IA.
 
@@ -50,7 +49,6 @@ function totaisCorredor(inicio: string, fim: string): Record<string, number> {
 // Cada tema de resposta pertence a uma aba: o chat só responde o que o
 // usuário poderia ver na tela.
 function temaDa(p: string): AbaId | null {
-  if (/zona.* mort|vazi|pouco movimento|parad/.test(p)) return 'zonas-mortas';
   if (/cresc|aument|caiu|queda|diminu/.test(p) || MESES.some((m) => p.includes(normalizar(m)))) return 'comparativo';
   if (/pico|horario|hora .*mais|mais cheio|lotad|agora|neste momento|quantas pessoas|ocupac|entrad|entrou|entraram|visitante|movimento|fluxo|corredor|mais movimentad|ranking|melhor|pior/.test(p)) return 'visao-geral';
   return null;
@@ -83,18 +81,6 @@ async function responder(pergunta: string, sessao: { adminGeral: boolean; abas: 
   const tema = temaDa(p);
   if (tema && !podeVer(sessao, tema)) {
     return { texto: `Essa pergunta usa dados da aba "${ABAS.find((a) => a.id === tema)!.nome}", que não está liberada para o seu usuário.` };
-  }
-
-  if (/zona.* mort|vazi|pouco movimento|parad/.test(p)) {
-    const zm = zonasMortas(hoje).filter((z) => z.morta);
-    const top = zonasMortas(hoje).slice(0, 6);
-    return {
-      texto: zm.length
-        ? `${zm.length} área(s) de corredor estão abaixo de 40% da média do andar há pelo menos 2 semanas. A mais vazia é "${zm[0].zona.nome}", com ${Math.round(zm[0].indice * 100)}% da média.`
-        : 'Nenhuma área está abaixo de 40% da média do andar por 2 semanas seguidas.',
-      periodo: `Últimas 6 semanas até ${formatarData(hoje)}`,
-      grafico: { tipo: 'barras', x: 'zona', serie: '% da média do andar', dados: top.map((z) => ({ zona: z.zona.nome.replace(/ \(lado .*\)/, '').replace('Corredor Principal', 'C. Princ.'), valor: Math.round(z.indice * 100) })) },
-    };
   }
 
   const mesIdx = MESES.findIndex((m) => p.includes(normalizar(m)));
@@ -156,6 +142,6 @@ async function responder(pergunta: string, sessao: { adminGeral: boolean; abas: 
   }
 
   return {
-    texto: 'Ainda não sei responder essa. Nesta demonstração eu respondo sobre: movimento de hoje, horário de pico, pessoas agora, corredores mais movimentados, crescimento por mês e zonas mortas.',
+    texto: 'Ainda não sei responder essa. Nesta demonstração eu respondo sobre: movimento de hoje, horário de pico, pessoas agora, corredores mais movimentados, e crescimento por mês.',
   };
 }

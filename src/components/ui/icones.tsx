@@ -220,3 +220,69 @@ export const IconeLoja = (p: IconeProps) => (
     <path d="M9 20v-6h6v6" />
   </Base>
 );
+
+// ---- Segurança e Estacionamento do shopping ----
+export const IconeSino = (p: IconeProps) => (
+  <Base {...p}>
+    <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" />
+    <path d="M10 20a2 2 0 0 0 4 0" />
+  </Base>
+);
+export const IconeLista = (p: IconeProps) => (
+  <Base {...p}>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M8 8h8M8 12h8M8 16h5" />
+  </Base>
+);
+export const IconeCerca = (p: IconeProps) => (
+  <Base {...p}>
+    <path d="M4 20V8l2-3 2 3v12M10 20V8l2-3 2 3v12M16 20V8l2-3 2 3v12" />
+    <path d="M3 11h18M3 16h18" />
+  </Base>
+);
+export const IconeMegafone = (p: IconeProps) => (
+  <Base {...p}>
+    <path d="M3 10v4h3l7 4V6L6 10z" />
+    <path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11" />
+  </Base>
+);
+export const IconeEstacionamento = (p: IconeProps) => (
+  <Base {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="3" />
+    <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
+  </Base>
+);
+export const IconeCarro = (p: IconeProps) => (
+  <Base {...p}>
+    <path d="M5 16V12l2-5h10l2 5v4" />
+    <path d="M3 16h18v2H3zM5 12h14" />
+    <circle cx="7.5" cy="18.5" r="1.5" />
+    <circle cx="16.5" cy="18.5" r="1.5" />
+  </Base>
+);
+export const IconeRelogio = (p: IconeProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </Base>
+);
+export const IconeDinheiro = (p: IconeProps) => (
+  <Base {...p}>
+    <rect x="3" y="6" width="18" height="12" rx="2" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M6 9v.01M18 15v.01" />
+  </Base>
+);
+export const IconeCaminhao = (p: IconeProps) => (
+  <Base {...p}>
+    <path d="M3 6h11v10H3zM14 10h4l3 3v3h-7" />
+    <circle cx="7" cy="17.5" r="1.5" />
+    <circle cx="17" cy="17.5" r="1.5" />
+  </Base>
+);
+export const IconeSorriso = (p: IconeProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 14a4 4 0 0 0 7 0M9 9.5v.01M15 9.5v.01" />
+  </Base>
+);

@@ -8,47 +8,61 @@ import { fazerLogout } from '@/app/(sistema)/shopping-caruaru/login/actions';
 import { ThemeToggle } from '@/components/admin/ThemeToggle';
 import { LogoAIP } from './Logo';
 import {
-  IconeVisaoGeral,
-  IconeCamera,
-  IconeCalor,
-  IconeZonaMorta,
-  IconeComparar,
-  IconeRotas,
-  IconeCrianca,
-  IconeAtividade,
-  IconeSair,
-  IconePessoas,
-  IconeConfig,
+  IconeVisaoGeral, IconeCamera, IconeCalor, IconeComparar, IconeRotas, IconeAtividade, IconeSair, IconePessoas, IconeConfig,
+  IconeBusca, IconeSino, IconeLoja, IconeLista, IconeCerca, IconeMegafone, IconeEstacionamento, IconeCarro, IconeRelogio,
+  IconeEscudo, IconeDinheiro, IconeSorriso, IconeCaminhao,
 } from '@/components/ui/icones';
 import { podeVer, type AbaId, type Permissoes } from '@/lib/shopping/permissoes';
 
+const S = '/shopping-caruaru';
 export const GRUPOS: { titulo: string; abas: { href: string; label: string; Icone: typeof IconeVisaoGeral; aba: AbaId }[] }[] = [
   {
     titulo: 'Operação',
     abas: [
-      { href: '/shopping-caruaru', label: 'Visão geral', Icone: IconeVisaoGeral, aba: 'visao-geral' },
-      { href: '/shopping-caruaru/ao-vivo', label: 'Câmeras ao vivo', Icone: IconeCamera, aba: 'cameras' },
+      { href: S, label: 'Visão geral', Icone: IconeVisaoGeral, aba: 'visao-geral' },
+      { href: `${S}/ao-vivo`, label: 'Câmeras ao vivo', Icone: IconeCamera, aba: 'cameras' },
     ],
   },
   {
     titulo: 'Fluxo e espaços',
     abas: [
-      { href: '/shopping-caruaru/mapa-calor', label: 'Mapa de calor', Icone: IconeCalor, aba: 'mapa-calor' },
-      { href: '/shopping-caruaru/zonas-mortas', label: 'Zonas mortas', Icone: IconeZonaMorta, aba: 'zonas-mortas' },
-      { href: '/shopping-caruaru/comparativo', label: 'Comparativo de períodos', Icone: IconeComparar, aba: 'comparativo' },
-      { href: '/shopping-caruaru/rotas', label: 'Rotas e fluxo', Icone: IconeRotas, aba: 'rotas' },
+      { href: `${S}/mapa-calor`, label: 'Mapa de calor', Icone: IconeCalor, aba: 'mapa-calor' },
+      { href: `${S}/comparativo`, label: 'Comparativo de períodos', Icone: IconeComparar, aba: 'comparativo' },
+      { href: `${S}/rotas`, label: 'Rotas e fluxo', Icone: IconeRotas, aba: 'rotas' },
     ],
   },
   {
     titulo: 'Segurança',
-    abas: [{ href: '/shopping-caruaru/crianca-perdida', label: 'Busca de criança perdida', Icone: IconeCrianca, aba: 'crianca-perdida' }],
+    abas: [
+      { href: `${S}/seguranca`, label: 'Central de alertas', Icone: IconeSino, aba: 'seg-alertas' },
+      { href: `${S}/busca-pessoas`, label: 'Busca de pessoas', Icone: IconeBusca, aba: 'busca-pessoas' },
+      { href: `${S}/seguranca/furtos`, label: 'Avisos de furto', Icone: IconeLoja, aba: 'seg-furtos' },
+      { href: `${S}/seguranca/restricao`, label: 'Lista de restrição', Icone: IconeLista, aba: 'seg-restricao' },
+      { href: `${S}/seguranca/cerca`, label: 'Cerca digital', Icone: IconeCerca, aba: 'seg-cerca' },
+      { href: `${S}/seguranca/avisos`, label: 'Avisos e autoridades', Icone: IconeMegafone, aba: 'seg-avisos' },
+    ],
+  },
+  {
+    titulo: 'Estacionamento',
+    abas: [
+      { href: `${S}/estacionamento`, label: 'Ocupação', Icone: IconeEstacionamento, aba: 'est-ocupacao' },
+      { href: `${S}/estacionamento/fluxo`, label: 'Entradas e saídas', Icone: IconeAtividade, aba: 'est-fluxo' },
+      { href: `${S}/estacionamento/permanencia`, label: 'Permanência e recorrência', Icone: IconeRelogio, aba: 'est-permanencia' },
+      { href: `${S}/estacionamento/veiculos`, label: 'Veículos', Icone: IconeCarro, aba: 'est-veiculos' },
+      { href: `${S}/estacionamento/seguranca`, label: 'Segurança', Icone: IconeEscudo, aba: 'est-seguranca' },
+      { href: `${S}/estacionamento/busca`, label: 'Busca de veículo', Icone: IconeBusca, aba: 'est-busca' },
+      { href: `${S}/estacionamento/auditoria`, label: 'Auditoria de receita', Icone: IconeDinheiro, aba: 'est-auditoria' },
+      { href: `${S}/estacionamento/cliente`, label: 'Experiência do cliente', Icone: IconeSorriso, aba: 'est-cliente' },
+      { href: `${S}/estacionamento/doca`, label: 'Carga e descarga', Icone: IconeCaminhao, aba: 'est-doca' },
+      { href: `${S}/estacionamento/configuracoes`, label: 'Configurações', Icone: IconeConfig, aba: 'est-config' },
+    ],
   },
   {
     titulo: 'Sistema',
     abas: [
-      { href: '/shopping-caruaru/cameras', label: 'Câmeras e saúde', Icone: IconeAtividade, aba: 'cameras' },
-      { href: '/shopping-caruaru/usuarios', label: 'Usuários', Icone: IconePessoas, aba: 'usuarios' },
-      { href: '/shopping-caruaru/configuracoes', label: 'Configurações', Icone: IconeConfig, aba: 'configuracoes' },
+      { href: `${S}/cameras`, label: 'Câmeras e saúde', Icone: IconeAtividade, aba: 'cameras' },
+      { href: `${S}/usuarios`, label: 'Usuários', Icone: IconePessoas, aba: 'usuarios' },
+      { href: `${S}/configuracoes`, label: 'Configurações', Icone: IconeConfig, aba: 'configuracoes' },
     ],
   },
 ];
@@ -56,14 +70,20 @@ export const GRUPOS: { titulo: string; abas: { href: string; label: string; Icon
 /** Dados que a sidebar recebe do layout (servidor). */
 export type DadosMenu = { nomeUsuario: string; permissoes: Permissoes; nomeShopping: string; logo: string | null };
 
+// Abas ainda em construção ficam fora do menu até a tela existir.
+const EM_CONSTRUCAO = new Set<AbaId>(['seg-furtos', 'seg-restricao', 'seg-cerca', 'seg-avisos', 'est-ocupacao', 'est-fluxo', 'est-permanencia', 'est-veiculos', 'est-seguranca', 'est-busca', 'est-auditoria', 'est-cliente', 'est-doca', 'est-config']);
+const TODOS_HREFS = GRUPOS.flatMap((g) => g.abas.map((a) => a.href));
 function ehAtiva(pathname: string, href: string) {
-  return href === '/shopping-caruaru' ? pathname === '/shopping-caruaru' : pathname.startsWith(href);
+  if (href === S) return pathname === S;
+  if (!(pathname === href || pathname.startsWith(`${href}/`))) return false;
+  // Outro item mais específico do menu bate? Então não é este.
+  return !TODOS_HREFS.some((h) => h.length > href.length && (pathname === h || pathname.startsWith(`${h}/`)));
 }
 
 function Navegacao({ permissoes, aoNavegar }: { permissoes: Permissoes; aoNavegar?: () => void }) {
   const pathname = usePathname();
   // Só as abas que o usuário pode ver (o servidor também bloqueia as rotas).
-  const grupos = GRUPOS.map((g) => ({ ...g, abas: g.abas.filter((a) => podeVer(permissoes, a.aba)) })).filter((g) => g.abas.length);
+  const grupos = GRUPOS.map((g) => ({ ...g, abas: g.abas.filter((a) => !EM_CONSTRUCAO.has(a.aba) && podeVer(permissoes, a.aba)) })).filter((g) => g.abas.length);
   return (
     <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4">
       {grupos.map((g) => (

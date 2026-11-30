@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { LogoAIP } from '@/components/shopping/Logo';
 
-const RECURSOS = ['Câmeras com IA', 'Contagem de visitantes', 'Mapa de calor', 'Rotas e fluxo', 'Zonas mortas', 'Comparativo de períodos', 'Busca de criança perdida', 'Pergunte à AIP'];
+const RECURSOS = ['Câmeras com IA', 'Contagem de visitantes', 'Mapa de calor', 'Rotas e fluxo', 'Comparativo de períodos', 'Busca de pessoas', 'Central de alertas', 'Pergunte à AIP'];
 
 export default function LoginPage() {
   const [state, formAction, pendente] = useActionState(fazerLogin, { erro: null });

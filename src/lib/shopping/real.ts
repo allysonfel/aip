@@ -1,4 +1,4 @@
-// Mapa de calor, zonas mortas e rotas REAIS: calculados a partir dos casos
+// Mapa de calor e rotas REAIS: calculados a partir dos casos
 // (o que o motor viu em cada vídeo de demonstração, ver casos.ts) e da
 // geometria de cada câmera (zonas e linhas desenhadas na imagem, vinda do
 // motor em /api/cameras). Tudo em coordenadas da imagem (0-1).
