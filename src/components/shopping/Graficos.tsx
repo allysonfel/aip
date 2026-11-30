@@ -33,6 +33,7 @@ const ROTULOS_X: Record<string, (v: string | number) => string> = {
     return `${d}/${m}`;
   },
   dia: (v) => `Dia ${v}`,
+  texto: (v) => String(v),
 };
 
 export function GraficoLinhas({ dados, x, series, altura = 280, formatoX = 'hora' }: { dados: Record<string, unknown>[]; x: string; series: Serie[]; altura?: number; formatoX?: keyof typeof ROTULOS_X }) {

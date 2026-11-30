@@ -138,7 +138,7 @@ export function veiculosDoDia(data: string, agoraMin = 24 * 60, setores: SetorEs
       cancelaSaida: saida == null ? null : setor.piso === 'e50' ? 'Cancela 3' : 'Cancela 2',
       ocupantes: tipo === 'moto' ? (r() < 0.25 ? 2 : 1) : 1 + Math.floor(Math.pow(r(), 0.9) * 3.4),
       pago: saida == null ? null : credenciado ? null : r() > 0.007,
-      cabine: saida == null ? null : escolherCabine(r),
+      cabine: saida == null ? null : setor.piso === 'e50' ? 'Cabine E-50' : escolherCabine(r),
       circulouMin: r() < 0.94 ? 1 + r() * 5 : 6 + r() * 14,
     });
   }
@@ -149,7 +149,7 @@ export function veiculosDoDia(data: string, agoraMin = 24 * 60, setores: SetorEs
 }
 function escolherCabine(r: () => number) {
   const x = r();
-  return x < 0.45 ? 'Cabine 1' : x < 0.75 ? 'Cabine 2' : x < 0.9 ? 'Totem autoatendimento' : 'Cabine E-50';
+  return x < 0.5 ? 'Cabine 1' : x < 0.82 ? 'Cabine 2' : 'Totem autoatendimento';
 }
 
 /** Ocupação por setor num instante (minuto). */
@@ -289,7 +289,7 @@ export function auditoriaDoDia(data: string): { entradasCamera: number; tickets:
     if (v.pago) x.pagos++;
     if (v.pago === false) {
       x.semPagamento++;
-      div.push({ id: `d-${v.id}`, tipo: 'saida_sem_pagamento', placa: v.placa, cabine: c, minuto: v.saida!, valor: valorTicket(v.saida! - v.entrada), descricao: `Saiu pela ${v.cancelaSaida} sem ticket pago. Permanência de ${Math.round((v.saida! - v.entrada) / 60 * 10) / 10} h.` });
+      div.push({ id: `d-${v.id}`, tipo: 'saida_sem_pagamento', placa: v.placa, cabine: c, minuto: v.saida!, valor: valorTicket(v.saida! - v.entrada), descricao: `Saiu pela ${v.cancelaSaida} sem ticket pago. Permanência de ${(Math.round(((v.saida! - v.entrada) / 60) * 10) / 10).toLocaleString('pt-BR')} h.` });
     }
     porCabine.set(c, x);
   }
@@ -297,7 +297,7 @@ export function auditoriaDoDia(data: string): { entradasCamera: number; tickets:
   for (let k = 0; k < 3 && saidas.length; k++) {
     const v = saidas[Math.floor(r() * saidas.length)];
     const real = valorTicket(v.saida! - v.entrada);
-    if (real > 8) div.push({ id: `dv-${k}`, tipo: 'valor_divergente', placa: v.placa, cabine: v.cabine ?? 'Cabine 1', minuto: v.saida!, valor: real - 8, descricao: `Câmera viu ${Math.round((v.saida! - v.entrada) / 6) / 10} h de permanência; o ticket pago marca menos de 1 h.` });
+    if (real > 8) div.push({ id: `dv-${k}`, tipo: 'valor_divergente', placa: v.placa, cabine: v.cabine ?? 'Cabine 1', minuto: v.saida!, valor: real - 8, descricao: `Câmera viu ${(Math.round((v.saida! - v.entrada) / 6) / 10).toLocaleString('pt-BR')} h de permanência; o ticket pago marca menos de 1 h.` });
   }
   const isentos = saidas.filter((v) => v.pago == null).length;
   return {

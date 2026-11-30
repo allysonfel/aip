@@ -71,7 +71,7 @@ export const GRUPOS: { titulo: string; abas: { href: string; label: string; Icon
 export type DadosMenu = { nomeUsuario: string; permissoes: Permissoes; nomeShopping: string; logo: string | null };
 
 // Abas ainda em construção ficam fora do menu até a tela existir.
-const EM_CONSTRUCAO = new Set<AbaId>(['est-ocupacao', 'est-fluxo', 'est-permanencia', 'est-veiculos', 'est-seguranca', 'est-busca', 'est-auditoria', 'est-cliente', 'est-doca', 'est-config']);
+const EM_CONSTRUCAO = new Set<AbaId>([]);
 const TODOS_HREFS = GRUPOS.flatMap((g) => g.abas.map((a) => a.href));
 function ehAtiva(pathname: string, href: string) {
   if (href === S) return pathname === S;

@@ -68,7 +68,7 @@ export function abaDaRota(pathname: string): AbaId | undefined {
 }
 
 /** Primeira página que o usuário pode abrir (null = nenhuma aba do shopping). */
-const EM_CONSTRUCAO: AbaId[] = ['est-ocupacao', 'est-fluxo', 'est-permanencia', 'est-veiculos', 'est-seguranca', 'est-busca', 'est-auditoria', 'est-cliente', 'est-doca', 'est-config'];
+const EM_CONSTRUCAO: AbaId[] = [];
 
 export function primeiraRota(p: Permissoes): string | null {
   for (const a of ABAS) if (a.rotas.length && !EM_CONSTRUCAO.includes(a.id) && podeVer(p, a.id)) return a.rotas[0];
