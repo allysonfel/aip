@@ -42,7 +42,7 @@ export const ABAS_IDS = ABAS.map((a) => a.id);
 /** Perfis prontos: preenchem as abas; o administrador ajusta depois. */
 export const PERFIS_MODELO: { id: string; nome: string; abas: AbaId[] }[] = [
   { id: 'seguranca', nome: 'Segurança', abas: ['visao-geral', 'cameras', 'busca-pessoas', 'seg-alertas', 'seg-furtos', 'seg-cerca', 'est-ocupacao', 'est-seguranca', 'est-busca', 'est-doca'] },
-  { id: 'coord-seguranca', nome: 'Coordenação de Segurança', abas: ['visao-geral', 'cameras', 'busca-pessoas', 'seg-alertas', 'seg-furtos', 'seg-restricao', 'seg-cerca', 'seg-avisos', 'est-ocupacao', 'est-seguranca', 'est-busca', 'est-doca'] },
+  { id: 'coord-seguranca', nome: 'Coordenação de Segurança', abas: ['visao-geral', 'cameras', 'busca-pessoas', 'seg-alertas', 'est-ocupacao', 'est-seguranca', 'est-busca', 'est-doca'] },
   { id: 'estacionamento', nome: 'Operação do estacionamento', abas: ['est-ocupacao', 'est-fluxo', 'est-permanencia', 'est-veiculos', 'est-busca', 'est-auditoria', 'est-cliente', 'est-doca', 'est-config'] },
   { id: 'administracao', nome: 'Administração do Shopping', abas: ['visao-geral', 'mapa-calor', 'comparativo', 'rotas', 'pergunte', 'cameras', 'est-ocupacao', 'est-fluxo', 'est-permanencia', 'est-veiculos', 'est-auditoria'] },
 ];
@@ -68,7 +68,7 @@ export function abaDaRota(pathname: string): AbaId | undefined {
 }
 
 /** Primeira página que o usuário pode abrir (null = nenhuma aba do shopping). */
-const EM_CONSTRUCAO: AbaId[] = ['seg-furtos', 'seg-restricao', 'seg-cerca', 'seg-avisos', 'est-ocupacao', 'est-fluxo', 'est-permanencia', 'est-veiculos', 'est-seguranca', 'est-busca', 'est-auditoria', 'est-cliente', 'est-doca', 'est-config'];
+const EM_CONSTRUCAO: AbaId[] = ['est-ocupacao', 'est-fluxo', 'est-permanencia', 'est-veiculos', 'est-seguranca', 'est-busca', 'est-auditoria', 'est-cliente', 'est-doca', 'est-config'];
 
 export function primeiraRota(p: Permissoes): string | null {
   for (const a of ABAS) if (a.rotas.length && !EM_CONSTRUCAO.includes(a.id) && podeVer(p, a.id)) return a.rotas[0];

@@ -109,14 +109,14 @@ const JANELAS = [
   { min: 0, rotulo: 'Dia todo' },
 ];
 
-export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario: string }) {
+export function BuscaPessoas({ urlMotor, usuario, textoInicial = '', adultoInicial = false }: { urlMotor: string; usuario: string; textoInicial?: string; adultoInicial?: boolean }) {
   // Sempre as câmeras reais (vídeos analisados pelo motor). Nada simulado aqui.
   const simulacao = false;
   const [base, setBase] = useState<string | null>(null); // de onde vêm os recortes
   const [motorNoAr, setMotorNoAr] = useState(false);
-  const [tipo, setTipo] = useState<'crianca' | 'adulto'>('crianca');
-  const [q, setQ] = useState<Consulta>({ ...VAZIA, faixa: '6-12' });
-  const [texto, setTexto] = useState('');
+  const [tipo, setTipo] = useState<'crianca' | 'adulto'>(adultoInicial ? 'adulto' : 'crianca');
+  const [q, setQ] = useState<Consulta>(() => ({ ...VAZIA, faixa: adultoInicial ? '' : '6-12', ...lerTexto(textoInicial) }));
+  const [texto, setTexto] = useState(textoInicial);
   const [foto, setFoto] = useState<string | null>(null);
   const [andar, setAndar] = useState<'' | Andar>('');
   const [janela, setJanela] = useState(60);

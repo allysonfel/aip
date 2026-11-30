@@ -6,6 +6,7 @@ import { SidebarShopping, MenuMovelShopping } from '@/components/shopping/Sideba
 import { PergunteAIP } from '@/components/shopping/PergunteAIP';
 import { BotaoSimulacao } from '@/components/shopping/AlternarSimulacao';
 import { AberturaEntrada } from '@/components/shopping/AberturaEntrada';
+import { SinoAlertas } from '@/components/shopping/seguranca/Sino';
 import { obterConfiguracoes } from '@/lib/shopping/configuracoes';
 import { podeVer } from '@/lib/shopping/permissoes';
 import { perguntasHoje } from '@/lib/auditoria';
@@ -34,6 +35,7 @@ export default async function ShoppingLayout({ children }: { children: React.Rea
       <SidebarShopping {...menu} />
       <MenuMovelShopping {...menu} />
       <BotaoSimulacao />
+      {podeVer(sessao, 'seg-alertas') && <SinoAlertas />}
       <main className="pb-24 lg:pl-64 print:pl-0">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 lg:py-8">{children}</div>
       </main>
