@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { useSimulacaoShopping } from '@/components/shopping/AlternarSimulacao';
 import { Secao } from '@/components/shopping/Comum';
 import { Planta, type Seta } from '@/components/shopping/Planta';
 import { PlayerCaso, desenharPessoas } from '@/components/shopping/casos/PlayerCaso';
@@ -14,7 +13,7 @@ import { agoraDemo } from '@/lib/shopping/demo';
 import { ENTRADAS, type Andar } from '@/lib/shopping/planta';
 import { fmtMin } from '@/lib/shopping/simEstacionamento';
 import {
-  CORES, EXEMPLOS_SIM, FAIXAS_IDADE, HEX_COR, TIPOS_BAIXO, TIPOS_CIMA, ehCrianca, nomeCurto, pessoasSimuladas,
+  CORES, FAIXAS_IDADE, HEX_COR, TIPOS_BAIXO, TIPOS_CIMA, ehCrianca, nomeCurto,
   type Atributos, type Avistamento, type Cor, type FaixaIdade, type TipoBaixo, type TipoCima,
 } from '@/lib/shopping/simSeguranca';
 import { CAMERAS } from '@/lib/shopping/planta';
@@ -97,6 +96,12 @@ function atributosReais(p: PessoaCaso): Atributos {
   };
 }
 
+// Descrições de pessoas que aparecem de verdade nos vídeos das câmeras.
+const EXEMPLOS_REAIS = {
+  crianca: ['menino de camiseta vermelha e calça preta', 'criança de blusa azul', 'criança de camiseta preta e calça cinza'],
+  adulto: ['blusa preta e calça preta', 'camiseta branca e calça cinza', 'roupa vermelha'],
+};
+
 const JANELAS = [
   { min: 15, rotulo: 'Últimos 15 min' },
   { min: 30, rotulo: 'Últimos 30 min' },
@@ -105,7 +110,10 @@ const JANELAS = [
 ];
 
 export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario: string }) {
-  const [simulacao] = useSimulacaoShopping();
+  // Sempre as câmeras reais (vídeos analisados pelo motor). Nada simulado aqui.
+  const simulacao = false;
+  const [base, setBase] = useState<string | null>(null); // de onde vêm os recortes
+  const [motorNoAr, setMotorNoAr] = useState(false);
   const [tipo, setTipo] = useState<'crianca' | 'adulto'>('crianca');
   const [q, setQ] = useState<Consulta>({ ...VAZIA, faixa: '6-12' });
   const [texto, setTexto] = useState('');
@@ -121,12 +129,26 @@ export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario:
   const resultadosRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (simulacao || casos) return;
-    carregarIndice(urlMotor)
-      .then((ind) => Promise.all(ind.map((i) => carregarCaso(urlMotor, i.camera))))
-      .then(setCasos)
-      .catch((e) => setErroMotor(String(e.message ?? e)));
-  }, [simulacao, casos, urlMotor]);
+    if (casos) return;
+    // Motor ligado: dados e vídeo dele. Desligado: cópia dos dados servida pelo site (sem vídeo).
+    const carregar = (b: string) => carregarIndice(b).then((ind) => Promise.all(ind.map((i) => carregarCaso(b, i.camera))));
+    carregar(urlMotor)
+      .then((c) => {
+        setMotorNoAr(true);
+        setBase(`${urlMotor}/casos`);
+        setCasos(c);
+      })
+      .catch(() =>
+        fetch('/shopping-casos/indice.json')
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error('sem dados'))))
+          .then((ind: { camera: string }[]) => Promise.all(ind.map((i) => fetch(`/shopping-casos/${i.camera}.json`).then((r) => r.json() as Promise<Caso>))))
+          .then((c) => {
+            setBase('/shopping-casos');
+            setCasos(c);
+          })
+          .catch((e) => setErroMotor(String(e.message ?? e)))
+      );
+  }, [casos, urlMotor]);
 
   // Relógio da simulação (acompanhamento ao vivo atualiza os resultados).
   useEffect(() => {
@@ -140,16 +162,7 @@ export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario:
     const { q: c, andar: an, janela: jan } = buscada;
     const crianca = tipo === 'crianca';
     let lista: Candidato[] = [];
-    if (simulacao) {
-      for (const p of pessoasSimuladas(relogio.data, agoraMin)) {
-        if (crianca ? p.atributos.faixa && !ehCrianca(p.atributos.faixa) : ehCrianca(p.atributos.faixa)) continue;
-        const vis = p.avistamentos.filter((v) => (!jan || v.fim >= agoraMin - jan) && (!an || v.andar === an));
-        if (!vis.length) continue;
-        const ult = vis.at(-1)!;
-        const cam = CAMERAS.find((x) => x.id === ult.camera);
-        lista.push({ chave: `s${p.id}`, nota: pontuar(p.atributos, c), atributos: p.atributos, andar: ult.andar, x: ult.x, y: ult.y, cameraNome: cam?.nome ?? ult.camera, minutoOuT: ult.ini, trajeto: p.avistamentos, sim: { id: p.id } });
-      }
-    } else if (casos) {
+    if (casos) {
       for (const caso of casos) {
         if (an && caso.andar !== an) continue;
         const pos = POSICAO_NA_PLANTA[caso.camera];
@@ -212,10 +225,10 @@ export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario:
         ))}
       </div>
 
-      {tipo === 'crianca' && <ModoCrianca simulacao={simulacao} texto={texto} q={q} ultimo={sel} agoraMin={agoraMin} />}
+      {tipo === 'crianca' && <ModoCrianca simulacao={false} texto={texto} q={q} ultimo={sel} agoraMin={agoraMin} />}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Secao titulo={tipo === 'crianca' ? 'Descreva a criança' : 'Descreva a pessoa'} descricao={simulacao ? 'Simulação: visitantes de exemplo do dia, com atributos estimados.' : casos ? `Procurando nos vídeos reais de ${casos.length} câmeras de demonstração.` : erroMotor ? 'Motor desligado: ligue nas Configurações para buscar nos vídeos reais, ou ligue a simulação.' : 'Carregando as câmeras…'} className="xl:col-span-2">
+        <Secao titulo={tipo === 'crianca' ? 'Descreva a criança' : 'Descreva a pessoa'} descricao={casos ? `Procurando em ${casos.length} câmeras reais · ${casos.reduce((n, c) => n + c.pessoas.length, 0)} pessoas registradas pelo motor${motorNoAr ? '' : ' (motor desligado: recortes sem vídeo)'}` : erroMotor ? 'Não foi possível carregar os dados das câmeras.' : 'Carregando as câmeras…'} className="xl:col-span-2">
           <form
             className="flex flex-col gap-4"
             onSubmit={(e) => {
@@ -234,16 +247,14 @@ export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario:
                 className="h-11 w-full rounded-md border border-outline-variant bg-surface px-3 text-sm text-on-surface outline-none focus:border-primary"
                 placeholder={tipo === 'crianca' ? 'Ex.: menina de 6 anos, vestido rosa, mochila' : 'Ex.: homem de boné preto, camiseta branca, bermuda jeans, mochila'}
               />
-              {simulacao && (
-                <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant">
-                  Exemplos da simulação:
-                  {EXEMPLOS_SIM.filter((e) => e.crianca === (tipo === 'crianca')).map((e) => (
-                    <button key={e.texto} type="button" className="text-primary hover:underline" onClick={() => { setTexto(e.texto); setQ({ ...VAZIA, faixa: tipo === 'crianca' ? '6-12' : '', ...lerTexto(e.texto) }); }}>
-                      “{e.texto}”
-                    </button>
-                  ))}
-                </span>
-              )}
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant">
+                Pessoas reais dos vídeos:
+                {(tipo === 'crianca' ? EXEMPLOS_REAIS.crianca : EXEMPLOS_REAIS.adulto).map((e) => (
+                  <button key={e} type="button" className="text-primary hover:underline" onClick={() => { setTexto(e); setQ({ ...VAZIA, faixa: tipo === 'crianca' ? '6-12' : '', ...lerTexto(e) }); }}>
+                    “{e}”
+                  </button>
+                ))}
+              </span>
             </label>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -258,13 +269,12 @@ export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario:
               <Escolha rotulo="Gênero (estimado)" valor={q.genero} mudar={(v) => setQ({ ...q, genero: v as Consulta['genero'] })} opcoes={[['', 'Não sei'], ['feminino', 'Feminino'], ['masculino', 'Masculino']]} />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <label className="block">
                 <span className="mb-1 block text-xs font-medium text-on-surface-variant">Altura aproximada (cm)</span>
                 <input type="number" min={60} max={210} step={5} value={q.alturaCm ?? ''} onChange={(e) => setQ({ ...q, alturaCm: e.target.value ? Number(e.target.value) : null })} className="h-10 w-full rounded-md border border-outline-variant bg-surface px-3 text-sm text-on-surface" placeholder={tipo === 'crianca' ? 'ex.: 120' : 'ex.: 175'} />
               </label>
               <Escolha rotulo="Onde procurar" valor={andar} mudar={(v) => setAndar(v as '' | Andar)} opcoes={[['', 'Shopping todo'], ['T', 'Térreo'], ['P1', 'Piso 1']]} />
-              <Escolha rotulo="Quando" valor={String(janela)} mudar={(v) => setJanela(Number(v))} opcoes={JANELAS.map((j) => [String(j.min), j.rotulo] as [string, string])} />
             </div>
 
             <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed border-outline-variant p-3">
@@ -285,7 +295,7 @@ export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario:
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" className="h-12 min-w-56 flex-1 text-base" disabled={!simulacao && !casos}>
+              <Button type="submit" className="h-12 min-w-56 flex-1 text-base" disabled={!casos}>
                 Buscar nas câmeras
               </Button>
               <button
@@ -306,11 +316,11 @@ export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario:
           {buscada && (
             <div ref={resultadosRef} className="mt-6 scroll-mt-4 border-t border-outline-variant pt-4">
               <p className="text-sm font-semibold text-on-surface">{resultados.length} candidato(s), do mais parecido para o menos</p>
-              <p className="mb-3 text-xs text-on-surface-variant">O sistema sugere; um agente da Segurança confirma. {simulacao ? 'Resultados atualizados a cada 15 s (acompanhamento ao vivo).' : ''}</p>
+              <p className="mb-3 text-xs text-on-surface-variant">O sistema sugere; um agente da Segurança confirma. </p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
                 {resultados.map((r) => (
                   <button key={r.chave} onClick={() => setSel(r.chave)} className={cn('rounded-sm border p-1.5 text-left transition-colors', sel?.chave === r.chave ? 'border-primary bg-surface-container-low ring-2 ring-primary/30' : 'border-outline-variant hover:bg-surface-container-low')}>
-                    <Miniatura c={r} urlMotor={urlMotor} />
+                    <Miniatura c={r} base={base ?? urlMotor} />
                     <p className="mt-1.5 truncate text-xs font-semibold text-on-surface">{nomeCurto(r.cameraNome)}</p>
                     <p className="text-[11px] text-on-surface-variant">{r.sim ? fmtMin(r.minutoOuT) : `aos ${fmtTempo(r.minutoOuT)} do vídeo`}</p>
                     <p className={cn('text-[11px] font-semibold', r.nota >= 85 ? 'text-[var(--color-success)]' : 'text-on-surface')}>{r.nota}% de semelhança</p>
@@ -323,7 +333,7 @@ export function BuscaPessoas({ urlMotor, usuario }: { urlMotor: string; usuario:
         </Secao>
 
         <div className="flex flex-col gap-6">
-          {sel ? <Detalhe c={sel} urlMotor={urlMotor} /> : (
+          {sel ? <Detalhe c={sel} urlMotor={urlMotor} base={base ?? urlMotor} motorNoAr={motorNoAr} /> : (
             <Secao titulo="Candidato">
               <p className="text-sm text-on-surface-variant">Faça a busca e clique num candidato para ver a imagem, o horário e o trajeto no mapa.</p>
             </Secao>
@@ -359,13 +369,13 @@ function descrever(q: Consulta): string {
   return p.join(', ') || 'sem filtros';
 }
 
-function Miniatura({ c, urlMotor }: { c: Candidato; urlMotor: string }) {
-  if (c.real) return <img src={`${urlMotor}/casos/${c.real.p.recorte}`} alt={`Candidato na ${c.cameraNome}`} className="h-32 w-full rounded-sm bg-black object-contain" />;
+function Miniatura({ c, base }: { c: Candidato; base: string }) {
+  if (c.real) return <img src={`${base}/${c.real.p.recorte}`} alt={`Candidato na ${c.cameraNome}`} className="h-32 w-full rounded-sm bg-black object-contain" />;
   const a = c.atributos;
   return <CenaSimulada foto={{ cor1: a.cima.cor ?? 'cinza', cor2: a.baixo.cor ?? 'azul', bone: !!a.bone, mochila: !!(a.mochila || a.bolsa) }} />;
 }
 
-function Detalhe({ c, urlMotor }: { c: Candidato; urlMotor: string }) {
+function Detalhe({ c, urlMotor, base, motorNoAr }: { c: Candidato; urlMotor: string; base: string; motorNoAr: boolean }) {
   const a = c.atributos;
   const [irPara, setIrPara] = useState<{ t: number; k: number } | null>(null);
   useEffect(() => {
@@ -376,7 +386,12 @@ function Detalhe({ c, urlMotor }: { c: Candidato; urlMotor: string }) {
   const camVivo = c.real ? c.real.caso.camera : cameraDemoMaisPerto(c.andar, c.x, c.y);
   return (
     <Secao titulo={`${c.nota}% de semelhança`} descricao={`${c.cameraNome} · ${c.sim ? `vista por último às ${fmtMin(c.minutoOuT)}` : `aos ${fmtTempo(c.minutoOuT)} do vídeo`}`}>
-      {c.real ? (
+      {c.real && !motorNoAr ? (
+        <div>
+          <img src={`${base}/${c.real.p.recorte}`} alt="Recorte do candidato" className="mx-auto h-64 rounded-sm bg-black object-contain" />
+          <p className="mt-1 text-center text-[11px] text-on-surface-variant">Recorte guardado pelo motor. Ligue o motor nas Configurações para ver o vídeo.</p>
+        </div>
+      ) : c.real ? (
         <PlayerCaso
           key={c.real.caso.camera}
           urlMotor={urlMotor}

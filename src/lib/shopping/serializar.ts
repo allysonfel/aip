@@ -14,7 +14,8 @@ export const ehHoje = (d: Date) => new Date(d.getTime() - 3 * 3600000).toISOStri
 const TEXTO_ACAO: Record<string, string> = {
   criado: 'Alerta criado',
   aviso_enviado: 'Aviso enviado',
-  aviso_preparado: 'Aviso preparado (canal ainda não ligado)',
+  aviso_preparado: 'Aviso preparado',
+  busca_automatica: 'Busca automática nas',
   escalonado: 'Sem confirmação no prazo: escalonado',
   autoridade_acionada: 'Autoridade acionada',
   todas_equipes: 'Todas as equipes avisadas',

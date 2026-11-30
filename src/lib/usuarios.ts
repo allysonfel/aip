@@ -23,7 +23,7 @@ export type UsuarioLista = {
 export async function listarUsuarios(empresaId: number): Promise<UsuarioLista[]> {
   return sql<UsuarioLista[]>`
     SELECT id, nome, username, email, telefone, role, admin_geral, abas, perfil_modelo, ativo, trocar_senha, bloqueado_ate, ultimo_acesso, criado_em
-    FROM usuarios WHERE empresa_id = ${empresaId}
+    FROM usuarios WHERE empresa_id = ${empresaId} AND role <> 'LOJISTA'
     ORDER BY ativo DESC, admin_geral DESC, nome
   `;
 }
