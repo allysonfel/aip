@@ -21,6 +21,11 @@ ajustes:
   # Depois do aviso na tela, quanto tempo o cliente tem para corrigir antes
   # de o caso ir para o fiscal (se ele for pagar antes, vai na hora).
   prazo_correcao_s: 30
+  # Conferência do produto bipado (DINOv2 + catálogo): só aponta troca quando
+  # outro produto é mais parecido com o que passou do que o registrado, por mais
+  # que esta diferença (0 a 1). Avaliação de 2026-12-01 (avaliar_produto.py):
+  # 0,02 a 0,08 deram 0 aviso errado e 98 a 100% das trocas achadas; 0,05 fica no meio.
+  conferencia_margem: 0.05
 
 divergencias:
   ITEM_SEM_BIP:
@@ -48,3 +53,9 @@ divergencias:
     gatilho: o cliente toca em Pagar e a IA de imagem vê produto no cesto
     tela: Ainda há produtos no cesto. Deseja registrá-los?
     resolve_quando: o cesto esvazia e um bip acontece
+  PRODUTO_DIFERENTE:
+    nome: Produto diferente do registrado
+    cenario_intel: Product Switching (troca de etiqueta)
+    gatilho: o recorte do produto que passou no leitor é claramente mais parecido com outro produto do catálogo do que com o registrado no PDV (DINOv2 + FAISS; maçã gala x red, mesma família da balança, não conta)
+    tela: O produto registrado não parece ser o que passou pelo leitor. Confira o item e registre de novo.
+    resolve_quando: o produto que a câmera viu é registrado dentro do prazo

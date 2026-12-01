@@ -10,7 +10,7 @@ Para cada compra com gabarito (passagens_reais em compras.yaml):
 O vídeo não mostra o bip: quem diferencia um registro certo de um fake-scan é
 o PDV. Por isso o teste troca o cupom e mantém o vídeo.
 
-Uso (de visao-ia/): PYTHONPATH="src;." .venv/Scripts/python.exe avaliar_autoatendimento.py
+Uso (de visao-ia/): PYTHONPATH="src;." .venv/Scripts/python.exe avaliar_autoatendimento.py [--sem-maos] [--cache pasta]
 Grava o resultado em public/bonanza/autoatendimento/avaliacao.json.
 """
 
@@ -21,9 +21,15 @@ import json
 import yaml
 
 from aip_visao.autoatendimento.comparador import Bip, Comparador, Passagem
-from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes
+import sys
+
+from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes, carregar_maos
 from aip_visao.prevencao.comportamento import ClienteIaImagem
-from processar_autoatendimento import CACHE, CONFIG, ORIGEM, PAINEL, confirmar_juntos
+from processar_autoatendimento import CACHE as CACHE_PADRAO, CONFIG, ORIGEM, PAINEL, confirmar_juntos
+from pathlib import Path
+
+# --cache pasta: avalia outro detector (ex.: casos/varejo-rapido); as mãos vêm sempre de casos/varejo
+CACHE = Path(sys.argv[sys.argv.index("--cache") + 1]) if "--cache" in sys.argv else CACHE_PADRAO
 
 FOLGA_S = 1.5
 
@@ -48,7 +54,8 @@ def main() -> None:
             print(f"{c['id']}: detecção ainda não feita, pulando")
             continue
         zona = terminal["cameras"][principal]["zonas"]["leitor"]
-        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['cameras'][principal]}.det.json"), zona, principal)
+        maos = None if "--sem-maos" in sys.argv else carregar_maos(CACHE_PADRAO / f"{c['cameras'][principal]}.maos.json")
+        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['cameras'][principal]}.det.json"), zona, principal, maos=maos)
         passagens = lambda: [Passagem(p.ini, p.fim, p.itens, p.t_max, {principal: p}) for p in pcs]
         achadas = [r for r in reais if any(sobrepoe(r[0], r[1], p.ini, p.fim) for p in pcs)]
         a_mais = [p for p in pcs if not any(sobrepoe(r[0], r[1], p.ini, p.fim) for r in reais)]
@@ -95,7 +102,7 @@ def main() -> None:
         "compras": len(saida),
     }
     print(f"TOTAL: {tot}")
-    (PAINEL / "avaliacao.json").write_text(json.dumps({"compras": saida, "total": tot}, ensure_ascii=False), encoding="utf-8")
+    (PAINEL / ("avaliacao.json" if CACHE == CACHE_PADRAO else f"avaliacao-{CACHE.name}.json")).write_text(json.dumps({"compras": saida, "total": tot}, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

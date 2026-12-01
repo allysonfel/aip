@@ -25,7 +25,7 @@ import numpy as np
 import yaml
 
 from aip_visao.autoatendimento.comparador import Bip, Comparador, Divergencia, Passagem
-from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes
+from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes, carregar_maos
 from aip_visao.config import RAIZ
 from aip_visao.prevencao.comportamento import ClienteIaImagem
 
@@ -39,7 +39,9 @@ NOME_DIV = {
     "ITENS_JUNTOS": "Dois produtos juntos, um bip",
     "ITEM_FORA_DO_FLUXO": "Produto deixado fora do fluxo",
     "ITEM_NO_CESTO": "Produto esquecido no cesto",
+    "PRODUTO_DIFERENTE": "Produto diferente do registrado",
 }
+RECORTES_POR_PASSAGEM = 3
 INSTRUCAO_PRODUTO = (
     "These are top-down frames from a supermarket self-checkout camera. A hand is passing a grocery product over the barcode scanner. "
     "Identify the product being held (not the basket, not the bags). Answer in Brazilian Portuguese, short and generic, with colour and "
@@ -118,6 +120,61 @@ def recortar(img: np.ndarray, caixa, margem=0.6) -> np.ndarray:
     mx, my = (x2 - x1) * margem, (y2 - y1) * margem
     a, b, c, d = int(max(0, (x1 - mx) * w)), int(max(0, (y1 - my) * h)), int(min(w, (x2 + mx) * w)), int(min(h, (y2 + my) * h))
     return img[b:d, a:c].copy()
+
+
+def recortes_da_passagem(video: Path, quadros: list[dict], zona, ini: float, fim: float, visao: Visao) -> list[np.ndarray]:
+    """Até 3 recortes nítidos do produto na zona do leitor durante a passagem,
+    em instantes diferentes (o produto gira na mão: ângulos diferentes)."""
+    cand = []
+    for q in quadros:
+        if ini - 0.3 <= q["t"] <= fim + 0.3:
+            cand += [(q["t"], x["s"], x["b"]) for x in visao.produtos_na_zona(q["d"], zona)]
+    cap = cv2.VideoCapture(str(video))
+    saida = []
+    for t, s, b in sorted(cand, key=lambda c: -c[1])[: RECORTES_POR_PASSAGEM * 3]:
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+        ok, img = cap.read()
+        if ok:
+            r = recortar(img, b, margem=0.15)
+            if r.size and min(r.shape[:2]) >= 24:
+                saida.append((t, nitidez(r), r))
+    cap.release()
+    escolhidos: list[tuple[float, np.ndarray]] = []
+    for t, _, r in sorted(saida, key=lambda c: -c[1]):
+        if all(abs(t - t2) >= 0.3 for t2, _ in escolhidos):
+            escolhidos.append((t, r))
+        if len(escolhidos) >= RECORTES_POR_PASSAGEM:
+            break
+    return [r for _, r in escolhidos]
+
+
+def montar_catalogo(imp, compras: list[dict], video_excluido: str, regras: dict, terminal: dict, visao: Visao):
+    """Catálogo do terminal aprendido sozinho com as compras HONESTAS de outras
+    sessões: passagem com 1 produto e 1 bip = impressões daquele produto,
+    rotuladas pelo próprio PDV (sem conferência manual). No piloto, entram
+    também as fotos do cadastro de produtos do Bonanza."""
+    from aip_visao.autoatendimento.produto import Catalogo
+
+    principal = regras["ajustes"].get("camera_principal", "sacola")
+    zona = terminal["cameras"][principal]["zonas"]["leitor"]
+    cat = None
+    for c in compras:
+        nome = c["cameras"].get(principal)
+        if not nome or nome == video_excluido or not (CACHE / f"{nome}.det.json").exists():
+            continue
+        quadros = carregar_deteccoes(CACHE / f"{nome}.det.json")
+        pcs = visao.passagens(quadros, zona, principal, maos=carregar_maos(CACHE / f"{nome}.maos.json"))
+        ps = [Passagem(p.ini, p.fim, p.itens, p.t_max, {principal: p}) for p in pcs]
+        bips = [Bip(float(b["t"]), b["produto"], float(b["qtd"]), float(b["preco"])) for b in c["cupom"]]
+        Comparador(regras).comparar(ps, bips, float(c["pagamento_t"]))  # só para casar bip com passagem
+        for p in ps:
+            if len(p.bips) == 1 and p.itens == 1:
+                rs = recortes_da_passagem(ORIGEM / f"{nome}.mp4", quadros, zona, p.ini, p.fim, visao)
+                if rs:
+                    v = imp.vetores(rs)
+                    cat = cat or Catalogo(v.shape[1])
+                    cat.adicionar(p.bips[0].produto, v)
+    return cat
 
 
 def publicar(video: Path, destino: Path) -> tuple[int, int, float]:
@@ -200,7 +257,7 @@ def suavizar(serie, k=2):
     return [(t, float(np.median([o for _, o, *_ in serie[max(0, i - k): i + k + 1]]))) for i, (t, *_) in enumerate(serie)]
 
 
-def processar(compra: dict, regras: dict, terminal: dict) -> None:
+def processar(compra: dict, regras: dict, terminal: dict, compras: list[dict] | None = None, imp=None) -> None:
     cid = compra["id"]
     destino = PAINEL / cid
     if destino.exists():
@@ -220,7 +277,7 @@ def processar(compra: dict, regras: dict, terminal: dict) -> None:
     por_cam = {}
     if principal in cams:
         c = cams[principal]
-        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['video']}.det.json"), c["zonas"]["leitor"], principal)
+        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['video']}.det.json"), c["zonas"]["leitor"], principal, maos=carregar_maos(CACHE / f"{c['video']}.maos.json"))
         por_cam[principal] = pcs
         perto = []
         if "leitor" in cams and principal != "leitor":
@@ -258,8 +315,21 @@ def processar(compra: dict, regras: dict, terminal: dict) -> None:
         identificados[round(p.ini, 2)] = {"produto": nome, "imagens": imgs}
         return nome
 
+    # Conferência do produto bipado (troca de etiqueta): catálogo das OUTRAS compras
+    conferir = None
+    if imp is not None and compras and principal in cams:
+        cat = montar_catalogo(imp, compras, cams[principal]["video"], regras, terminal, visao)
+        margem = float(regras["ajustes"].get("conferencia_margem", 0.05))
+        quadros_p = carregar_deteccoes(CACHE / f"{cams[principal]['video']}.det.json")
+        zona_p = cams[principal]["zonas"]["leitor"]
+        print(f"  catálogo: {len(set(cat.produtos)) if cat else 0} produtos, {len(cat.produtos) if cat else 0} impressões")
+
+        def conferir(p, bip):
+            rs = recortes_da_passagem(videos[principal], quadros_p, zona_p, p.ini, p.fim, visao)
+            return cat.conferir(imp.vetores(rs), bip.produto, margem) if cat and rs else None
+
     bips = [Bip(float(b["t"]), b["produto"], float(b["qtd"]), float(b["preco"])) for b in compra["cupom"]]
-    divs = Comparador(regras).comparar(fundidas, bips, float(compra["pagamento_t"]), parados=parados, cesto=cesto, identificar=identificar, confirmar_juntos=lambda p: confirmar_juntos(ia, videos, p))
+    divs = Comparador(regras).comparar(fundidas, bips, float(compra["pagamento_t"]), parados=parados, cesto=cesto, identificar=identificar, confirmar_juntos=lambda p: confirmar_juntos(ia, videos, p), conferir_produto=conferir)
     # 3) Vídeos, clipes e evidências
     tamanhos = {papel: publicar(videos[papel], destino / f"camera-{papel}.mp4") for papel in cams}
     for papel in cams:  # imagem parada de cada câmera (tela de regras)
@@ -326,10 +396,13 @@ def main() -> None:
     terminal = yaml.safe_load((CONFIG / "terminal.yaml").read_text(encoding="utf-8"))
     compras = yaml.safe_load((CONFIG / "compras.yaml").read_text(encoding="utf-8"))["compras"]
     pedidas = sys.argv[1:]
+    from aip_visao.autoatendimento.produto import Impressoes
+
+    imp = Impressoes()
     for c in compras:
         if not pedidas or c["id"] in pedidas:
             print(f"== {c['id']}")
-            processar(c, regras, terminal)
+            processar(c, regras, terminal, compras, imp)
     (PAINEL / "regras.json").write_text(json.dumps(regras, ensure_ascii=False), encoding="utf-8")
 
 

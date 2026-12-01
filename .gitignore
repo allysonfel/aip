@@ -22,3 +22,7 @@ visao-ia/casos/videos/
 !visao-ia/videos/teste-sintetico-6-pessoas.mp4
 
 visao-ia/videos/prevencao/
+
+# autoatendimento Bonanza: base de treino, pesos e modelo baixado (gerados pelos scripts)
+visao-ia/treino/
+visao-ia/models/mediapipe/

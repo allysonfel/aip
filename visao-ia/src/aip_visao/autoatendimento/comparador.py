@@ -132,11 +132,15 @@ class Comparador:
         cesto_camera: str = "cesto",
         identificar=None,
         confirmar_juntos=None,
+        conferir_produto=None,
     ) -> list[Divergencia]:
         """`cesto`: {tem_produto, descricao, caixa, t_vazio} medido no Pagar. `identificar(passagem)` (opcional)
         devolve o nome do produto visto (IA de imagem) para a passagem.
         `confirmar_juntos(passagem)` (opcional): a IA de imagem confirma se são
-        mesmo 2+ produtos; False descarta o aviso (ex.: reflexo no vidro)."""
+        mesmo 2+ produtos; False descarta o aviso (ex.: reflexo no vidro).
+        `conferir_produto(passagem, bip)` (opcional): compara o recorte do produto
+        com o catálogo (produto.py) e devolve uma Conferencia ou None; troca=True
+        vira PRODUTO_DIFERENTE (etiqueta trocada, produto caro pesado como barato)."""
         bips = sorted(bips, key=lambda b: b.t)
         livres = list(range(len(bips)))
         divs: list[Divergencia] = []
@@ -159,6 +163,12 @@ class Comparador:
             elif unidades < p.itens and (confirmar_juntos is None or confirmar_juntos(p) is not False):
                 nome = p.bips[0].produto
                 divs.append(Divergencia(self._id(), "ITENS_JUNTOS", round(p.t_max, 2), round(p.fim + 0.5, 2), cam, vista.caixa, nome, detalhes={"vistos": p.itens, "registrados": unidades, "passagem": [round(p.ini, 2), round(p.fim, 2)], "t_camera": round(vista.t_max, 2)}))
+            elif conferir_produto is not None and len(p.bips) == 1 and p.itens == 1:
+                conf = conferir_produto(p, p.bips[0])
+                if conf is not None and conf.troca:
+                    divs.append(Divergencia(self._id(), "PRODUTO_DIFERENTE", round(vista.t_max, 2), round(p.bips[0].t + 0.5, 2), cam, vista.caixa, conf.mais_parecido, detalhes={
+                        "registrado": conf.produto_bipado, "parecido_registrado": conf.parecido_bipado, "parecido_visto": conf.parecido_mais,
+                        "passagem": [round(p.ini, 2), round(p.fim, 2)], "t_camera": round(vista.t_max, 2)}))
 
         # 2) Produto deixado fora do fluxo (parado ao lado do leitor)
         inicio_compra = bips[0].t if bips else 0.0
@@ -188,8 +198,9 @@ class Comparador:
             divs.append(d)
 
         # 4) Correção pelo cliente nos casos de leitor: bip do mesmo produto depois do aviso
+        #    (na troca: o produto que a câmera viu é registrado do jeito certo)
         for d in divs:
-            if d.tipo in ("ITEM_SEM_BIP", "ITENS_JUNTOS") and d.produto_visto:
+            if d.tipo in ("ITEM_SEM_BIP", "ITENS_JUNTOS", "PRODUTO_DIFERENTE") and d.produto_visto:
                 prazo_fim = (pagamento_t if d.t_tela < pagamento_t else d.t_tela) + self.prazo
                 for i in list(livres):
                     b = bips[i]

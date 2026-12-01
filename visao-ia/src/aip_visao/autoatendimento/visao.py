@@ -54,6 +54,30 @@ def dentro_ret(p, r) -> bool:
     return r[0] <= p[0] <= r[2] and r[1] <= p[1] <= r[3]
 
 
+def carregar_maos(arquivo: Path) -> list[tuple[float, list[list[float]]]] | None:
+    """Caixas das mãos por quadro (detectar_maos.py, MediaPipe). None se não houver."""
+    if not arquivo.exists():
+        return None
+    return [(q["t"], [m["caixa"] for m in q["m"]]) for q in json.loads(arquivo.read_text(encoding="utf-8"))["quadros"]]
+
+
+def maos_em(maos: list[tuple[float, list]], t: float, janela: float = 0.2) -> list[list[float]] | None:
+    """Mãos vistas perto do instante t. None = o MediaPipe não achou mão ali
+    (ele perde a mão em borrão e oclusão): quem chama mantém a regra antiga."""
+    perto = [cx for tq, cxs in maos if abs(tq - t) <= janela for cx in cxs]
+    return perto or None
+
+
+def perto_da_mao(caixa, mao, folga: float = 0.25) -> bool:
+    """Produto segurado: a caixa do produto encosta na caixa da mão alargada
+    em `folga` (fração do tamanho da mão para cada lado). Teste de 2026-12-01:
+    de 0 a 0,35 mantém as 2 latas juntas da compra 1 e tira o falso da
+    compra 4 (maçã parada); 0,5 já alcança a maçã parada. 0,25 fica no meio."""
+    fx, fy = (mao[2] - mao[0]) * folga, (mao[3] - mao[1]) * folga
+    m = [mao[0] - fx, mao[1] - fy, mao[2] + fx, mao[3] + fy]
+    return caixa[0] <= m[2] and m[0] <= caixa[2] and caixa[1] <= m[3] and m[1] <= caixa[3]
+
+
 def carregar_deteccoes(arquivo: Path) -> list[dict]:
     """Quadros do cache, só a passada normal (sem análise fina por trecho)."""
     d = json.loads(arquivo.read_text())
@@ -74,7 +98,10 @@ class Visao:
     def produtos_na_zona(self, dets, zona) -> list[dict]:
         return [x for x in dets if x["r"] in PRODUTOS and area(x["b"]) <= self.area_max and x["s"] >= self.conf and dentro_ret(centro(x["b"]), zona)]
 
-    def passagens(self, quadros: list[dict], zona, camera: str) -> list[PassagemCamera]:
+    def passagens(self, quadros: list[dict], zona, camera: str, maos=None) -> list[PassagemCamera]:
+        """`maos` (opcional, carregar_maos): para contar "produtos juntos", só vale
+        produto perto de uma mão (pegou e está passando). Objeto parado que o
+        detector perde e reencontra deixa de virar o 2º item."""
         dedup = []
         for q in quadros:
             ds = []
@@ -83,9 +110,13 @@ class Visao:
                     ds.append(x)
             dedup.append((q["t"], ds))
         tempos = [t for t, _ in dedup]
+        # "Em movimento" = mudou de lugar em ~1/3 s (calibrado a 3 quadros/s). Com
+        # detector mais rápido (10 q/s), compara com o quadro de ~1/3 s atrás e à frente.
+        dt = float(np.median(np.diff(tempos))) if len(tempos) > 1 else 1 / 3
+        k = max(1, round((1 / 3) / max(dt, 1e-3)))
 
         def vizinho(i, passo):
-            j = i + passo
+            j = i + passo * k
             return dedup[j][1] if 0 <= j < len(dedup) and abs(tempos[j] - tempos[i]) <= 0.5 else []
 
         def contem(a, b):
@@ -98,6 +129,11 @@ class Visao:
                 continue
             viz = vizinho(i, -1) + vizinho(i, 1)
             mov = [x for x in ds if all(iou(x["b"], y["b"]) < 0.8 for y in viz)]
+            if len(mov) >= 2 and maos is not None:
+                hs = maos_em(maos, t)
+                if hs is not None:
+                    seguros = [x for x in mov if any(perto_da_mao(x["b"], h) for h in hs)]
+                    mov = seguros if seguros else mov[:1]
             if len(mov) >= 2:  # produtos distintos: nem um dentro do outro, tamanhos parecidos
                 ok = [mov[0]]
                 for x in mov[1:]:
@@ -139,7 +175,10 @@ class Visao:
                     ativas.append(tr)
                     todas.append(tr)
             ativas = [tr for tr in ativas if t - tr["fim"] <= folga]
-        return [ItemParado(camera, tr["ini"], tr["fim"], [round(v, 4) for v in tr["caixa"]]) for tr in todas if tr["hits"] >= self.parado_min]
+        # parado_min_deteccoes foi calibrado a 3 quadros/s: vale em segundos (20 = ~6,7 s)
+        dt = float(np.median(np.diff([q["t"] for q in quadros]))) if len(quadros) > 1 else 1 / 3
+        minimo = self.parado_min * (1 / 3) / max(dt, 1e-3)
+        return [ItemParado(camera, tr["ini"], tr["fim"], [round(v, 4) for v in tr["caixa"]]) for tr in todas if tr["hits"] >= minimo]
 
 
 def ocupacao_cesto(video: Path, zona, referencia: np.ndarray, fps=3) -> list[tuple[float, float, list | None]]:

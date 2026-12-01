@@ -28,3 +28,18 @@ build-backend = "uv_build"
 casos = [
     "imageio-ffmpeg>=0.6.0",
 ]
+# Autoatendimento (Bonanza): detector rápido em OpenVINO, mãos (MediaPipe) e
+# conferência do produto bipado (DINOv2 + FAISS). Fora das dependências
+# principais para não pesar a imagem do motor de contagem de pessoas.
+autoatendimento = [
+    "openvino>=2026.5.0",
+    "mediapipe>=1.2.3",
+    "faiss-cpu>=1.16.0",
+    "transformers>=5.19.0",
+]
+# Só para treinar o detector (treinar_detector.py). Instalado sem trocar o
+# opencv-python pelo opencv-python-headless (os dois juntos quebram o cv2).
+treino = [
+    "rfdetr[train]>=1.11.2",
+    "nncf>=3.5.0",
+]
