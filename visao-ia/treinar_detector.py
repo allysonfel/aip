@@ -28,15 +28,24 @@ def main() -> None:
     base = Path(sys.argv[2]) if len(sys.argv) > 2 else BASE
     saida = Path(sys.argv[3]) if len(sys.argv) > 3 else SAIDA
     saida.mkdir(parents=True, exist_ok=True)
+    # Retoma do último checkpoint da pasta, se houver (o treino pode ser
+    # interrompido por falta de memória; cada época leva ~45 min em CPU).
+    ckpts = sorted(saida.glob("checkpoint_*.ckpt"), key=lambda p: p.stat().st_mtime)
+    retomar = str(ckpts[-1]) if ckpts else None
+    if retomar:
+        print(f"retomando de {ckpts[-1].name}", flush=True)
     modelo = RFDETRNano()  # parte dos pesos pré-treinados no COCO
     modelo.train(
         dataset_dir=str(base),
         output_dir=str(saida),
+        resume=retomar,
         epochs=epocas,
         batch_size=4,
         grad_accum_steps=2,
         lr=1e-4,
-        num_workers=2,
+        # 0 = sem processos extras de leitura: menos memória (o treino com 2 foi
+        # encerrado por falta de memória em 2026-12-01); custa pouco em CPU.
+        num_workers=0,
         checkpoint_interval=1,
         tensorboard=False,
         early_stopping=True,
