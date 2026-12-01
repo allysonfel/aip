@@ -25,7 +25,7 @@ import numpy as np
 import yaml
 
 from aip_visao.autoatendimento.comparador import Bip, Comparador, Divergencia, Passagem
-from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes, carregar_maos
+from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes, carregar_maos, ocupacao_leitor
 from aip_visao.config import RAIZ
 from aip_visao.prevencao.comportamento import ClienteIaImagem
 
@@ -148,6 +148,15 @@ def recortes_da_passagem(video: Path, quadros: list[dict], zona, ini: float, fim
     return [r for _, r in escolhidos]
 
 
+def ocupacao_da_camera(terminal: dict, papel: str, video: str):
+    """Ocupação da zona do leitor dessa câmera (None se a instalação não tiver a foto vazia)."""
+    cam = terminal["cameras"][papel]
+    vazio = cam.get("leitor_vazio")
+    if not vazio or "leitor" not in cam["zonas"]:
+        return None
+    return ocupacao_leitor(ORIGEM / f"{video}.mp4", cam["zonas"]["leitor"], ORIGEM / f"{vazio['video']}.mp4", float(vazio["t"]), cache=CACHE / f"{video}.ocupacao-leitor.json")
+
+
 def montar_catalogo(imp, compras: list[dict], video_excluido: str, regras: dict, terminal: dict, visao: Visao):
     """Catálogo do terminal aprendido sozinho com as compras HONESTAS de outras
     sessões: passagem com 1 produto e 1 bip = impressões daquele produto,
@@ -163,7 +172,7 @@ def montar_catalogo(imp, compras: list[dict], video_excluido: str, regras: dict,
         if not nome or nome == video_excluido or not (CACHE / f"{nome}.det.json").exists():
             continue
         quadros = carregar_deteccoes(CACHE / f"{nome}.det.json")
-        pcs = visao.passagens(quadros, zona, principal, maos=carregar_maos(CACHE / f"{nome}.maos.json"))
+        pcs = visao.passagens(quadros, zona, principal, maos=carregar_maos(CACHE / f"{nome}.maos.json"), ocupacao=ocupacao_da_camera(terminal, principal, nome))
         ps = [Passagem(p.ini, p.fim, p.itens, p.t_max, {principal: p}) for p in pcs]
         bips = [Bip(float(b["t"]), b["produto"], float(b["qtd"]), float(b["preco"])) for b in c["cupom"]]
         Comparador(regras).comparar(ps, bips, float(c["pagamento_t"]))  # só para casar bip com passagem
@@ -277,7 +286,7 @@ def processar(compra: dict, regras: dict, terminal: dict, compras: list[dict] | 
     por_cam = {}
     if principal in cams:
         c = cams[principal]
-        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['video']}.det.json"), c["zonas"]["leitor"], principal, maos=carregar_maos(CACHE / f"{c['video']}.maos.json"))
+        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['video']}.det.json"), c["zonas"]["leitor"], principal, maos=carregar_maos(CACHE / f"{c['video']}.maos.json"), ocupacao=ocupacao_da_camera(terminal, principal, c["video"]))
         por_cam[principal] = pcs
         perto = []
         if "leitor" in cams and principal != "leitor":

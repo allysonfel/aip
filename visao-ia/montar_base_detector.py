@@ -11,6 +11,12 @@ Mesmos limites do motor (config/autoatendimento/terminal.yaml): confiança do
 produto >= 0,28 e caixa <= 20% da imagem. Rótulos compostos com "basket" ou
 "bag" são o cesto ou a sacola, não produto: ficam de fora.
 
+Zona do leitor/balança (câmera de cima): produto parado pesando recebe nota
+baixa do Grounding DINO (0,25 a 0,29, medido em 2026-12-01); com o limite
+geral de 0,28 o detector aprendia a NÃO ver fruta na balança. Lá dentro vale
+LIMIAR_LEITOR (0,22), só para caixa pequena (até AREA_LEITOR_MAX da imagem),
+para não ensinar o corpo do leitor como produto.
+
 Separação honesta: o vídeo de TESTE (compra 4, serie-32658419) não entra no
 treino; ele mostra se o detector generaliza para um vídeo que nunca viu.
 
@@ -32,6 +38,8 @@ ORIGEM = RAIZ / "uploads" / "bonanza" / "intel"
 CACHE = RAIZ / "casos" / "varejo"
 SAIDA = RAIZ / "treino" / "base-detector"
 TESTE = {"serie-32658419"}
+LIMIAR_LEITOR = 0.22
+AREA_LEITOR_MAX = 0.08
 LADO_MAIOR = 640
 PRODUTO_TXT = ("grocery item", "bottle", "fruit", "package", "box")
 CATEGORIAS = [
@@ -41,7 +49,7 @@ CATEGORIAS = [
 ]
 
 
-def classe(texto: str, s: float, b: list[float], conf_produto: float, area_max: float) -> int | None:
+def classe(texto: str, s: float, b: list[float], conf_produto: float, area_max: float, zona_leitor=None) -> int | None:
     area = (b[2] - b[0]) * (b[3] - b[1])
     if texto == "hand":
         return 2 if s >= 0.30 and area <= area_max else None
@@ -49,6 +57,10 @@ def classe(texto: str, s: float, b: list[float], conf_produto: float, area_max: 
         return None
     if texto.startswith(PRODUTO_TXT) and s >= conf_produto and area <= area_max:
         return 1
+    if zona_leitor and texto.startswith(PRODUTO_TXT) and s >= LIMIAR_LEITOR and area <= AREA_LEITOR_MAX:
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        if zona_leitor[0] <= cx <= zona_leitor[2] and zona_leitor[1] <= cy <= zona_leitor[3]:
+            return 1
     return None
 
 
@@ -59,9 +71,9 @@ def iou(a, b) -> float:
     return inter / u if u > 0 else 0.0
 
 
-def rotulos(dets: list[dict], conf_produto: float, area_max: float) -> list[tuple[int, list[float]]]:
+def rotulos(dets: list[dict], conf_produto: float, area_max: float, zona_leitor=None) -> list[tuple[int, list[float]]]:
     """Caixas de produto e mão do quadro, sem duplicata (mesma classe, IoU > 0,6)."""
-    cand = sorted(((classe(x["r"], x["s"], x["b"], conf_produto, area_max), x["s"], x["b"]) for x in dets), key=lambda c: -c[1])
+    cand = sorted(((classe(x["r"], x["s"], x["b"], conf_produto, area_max, zona_leitor), x["s"], x["b"]) for x in dets), key=lambda c: -c[1])
     fica: list[tuple[int, list[float]]] = []
     for c, _, b in cand:
         if c is not None and all(c != c2 or iou(b, b2) <= 0.6 for c2, b2 in fica):
@@ -76,7 +88,11 @@ def parte(video: str, t: float) -> str:
 
 
 def main() -> None:
-    det = (yaml.safe_load((RAIZ / "config" / "autoatendimento" / "terminal.yaml").read_text(encoding="utf-8")) or {}).get("deteccao") or {}
+    terminal = yaml.safe_load((RAIZ / "config" / "autoatendimento" / "terminal.yaml").read_text(encoding="utf-8")) or {}
+    det = terminal.get("deteccao") or {}
+    # qual câmera é cada vídeo (compras.yaml) -> zona do leitor daquela câmera
+    compras = yaml.safe_load((RAIZ / "config" / "autoatendimento" / "compras.yaml").read_text(encoding="utf-8"))["compras"]
+    papel_do_video = {v: papel for c in compras for papel, v in c["cameras"].items()}
     conf_produto, area_max = float(det.get("produto_confianca", 0.28)), float(det.get("produto_area_max", 0.2))
     if SAIDA.exists():
         shutil.rmtree(SAIDA)
@@ -90,6 +106,7 @@ def main() -> None:
         if not mp4.exists():
             continue
         quadros = json.loads(arq.read_text())["quadros"]
+        zona_leitor = (terminal["cameras"].get(papel_do_video.get(video, ""), {}).get("zonas") or {}).get("leitor")
         cap = cv2.VideoCapture(str(mp4))
         for q in quadros:
             cap.set(cv2.CAP_PROP_POS_MSEC, q["t"] * 1000)
@@ -106,7 +123,7 @@ def main() -> None:
             (SAIDA / p / nome).write_bytes(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tobytes())
             coco[p]["images"].append({"id": iid, "file_name": nome, "width": w, "height": h})
             contagem[p]["quadros"] += 1
-            for c, b in rotulos(q["d"], conf_produto, area_max):
+            for c, b in rotulos(q["d"], conf_produto, area_max, zona_leitor):
                 x, y, bw, bh = b[0] * w, b[1] * h, (b[2] - b[0]) * w, (b[3] - b[1]) * h
                 coco[p]["annotations"].append({"id": len(coco[p]["annotations"]), "image_id": iid, "category_id": c, "bbox": [round(x, 1), round(y, 1), round(bw, 1), round(bh, 1)], "area": round(bw * bh, 1), "iscrowd": 0})
                 contagem[p]["produto" if c == 1 else "mao"] += 1

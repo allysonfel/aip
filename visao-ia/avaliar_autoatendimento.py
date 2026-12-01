@@ -10,7 +10,7 @@ Para cada compra com gabarito (passagens_reais em compras.yaml):
 O vídeo não mostra o bip: quem diferencia um registro certo de um fake-scan é
 o PDV. Por isso o teste troca o cupom e mantém o vídeo.
 
-Uso (de visao-ia/): PYTHONPATH="src;." .venv/Scripts/python.exe avaliar_autoatendimento.py [--sem-maos] [--cache pasta]
+Uso (de visao-ia/): PYTHONPATH="src;." .venv/Scripts/python.exe avaliar_autoatendimento.py [--sem-maos] [--sem-balanca] [--cache pasta]
 Grava o resultado em public/bonanza/autoatendimento/avaliacao.json.
 """
 
@@ -25,7 +25,7 @@ import sys
 
 from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes, carregar_maos
 from aip_visao.prevencao.comportamento import ClienteIaImagem
-from processar_autoatendimento import CACHE as CACHE_PADRAO, CONFIG, ORIGEM, PAINEL, confirmar_juntos
+from processar_autoatendimento import CACHE as CACHE_PADRAO, CONFIG, ORIGEM, PAINEL, confirmar_juntos, ocupacao_da_camera
 from pathlib import Path
 
 # --cache pasta: avalia outro detector (ex.: casos/varejo-rapido); as mãos vêm sempre de casos/varejo
@@ -55,7 +55,8 @@ def main() -> None:
             continue
         zona = terminal["cameras"][principal]["zonas"]["leitor"]
         maos = None if "--sem-maos" in sys.argv else carregar_maos(CACHE_PADRAO / f"{c['cameras'][principal]}.maos.json")
-        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['cameras'][principal]}.det.json"), zona, principal, maos=maos)
+        ocup = None if "--sem-balanca" in sys.argv else ocupacao_da_camera(terminal, principal, c["cameras"][principal])
+        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['cameras'][principal]}.det.json"), zona, principal, maos=maos, ocupacao=ocup)
         passagens = lambda: [Passagem(p.ini, p.fim, p.itens, p.t_max, {principal: p}) for p in pcs]
         achadas = [r for r in reais if any(sobrepoe(r[0], r[1], p.ini, p.fim) for p in pcs)]
         a_mais = [p for p in pcs if not any(sobrepoe(r[0], r[1], p.ini, p.fim) for r in reais)]

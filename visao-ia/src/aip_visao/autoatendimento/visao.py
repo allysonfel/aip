@@ -94,14 +94,24 @@ class Visao:
         # Sumiço breve do produto (mão na frente, detector falhou alguns quadros)
         # não divide a passagem.
         self.oclusao_max = float(deteccao.get("passagem_oclusao_max_s", 2.5))
+        # Balança ocupada: % mínimo da zona do leitor diferente da foto vazia
+        self.ocupado_min = float(deteccao.get("leitor_ocupado_min", 12))
 
     def produtos_na_zona(self, dets, zona) -> list[dict]:
         return [x for x in dets if x["r"] in PRODUTOS and area(x["b"]) <= self.area_max and x["s"] >= self.conf and dentro_ret(centro(x["b"]), zona)]
 
-    def passagens(self, quadros: list[dict], zona, camera: str, maos=None) -> list[PassagemCamera]:
+    def _balanca_ocupada(self, ocupacao, ini: float, fim: float) -> bool:
+        """A zona do leitor/balança ficou ocupada o tempo todo entre ini e fim?
+        (produto parado na balança: o detector pode perdê-lo, a pesagem continua)."""
+        vals = [p for t, p in ocupacao if ini <= t <= fim]
+        return bool(vals) and min(vals) >= self.ocupado_min
+
+    def passagens(self, quadros: list[dict], zona, camera: str, maos=None, ocupacao=None) -> list[PassagemCamera]:
         """`maos` (opcional, carregar_maos): para contar "produtos juntos", só vale
         produto perto de uma mão (pegou e está passando). Objeto parado que o
-        detector perde e reencontra deixa de virar o 2º item."""
+        detector perde e reencontra deixa de virar o 2º item.
+        `ocupacao` (opcional, ocupacao_leitor): sumiço do produto mais longo que
+        passagem_oclusao_max_s não parte a passagem se a balança ficou ocupada."""
         dedup = []
         for q in quadros:
             ds = []
@@ -140,7 +150,7 @@ class Visao:
                     if all(not contem(x["b"], y["b"]) and max(area(x["b"]), area(y["b"])) / max(1e-6, min(area(x["b"]), area(y["b"]))) < 2.5 for y in ok):
                         ok.append(x)
                 mov = ok
-            if grupos and t - grupos[-1]["fim"] <= self.oclusao_max:
+            if grupos and (t - grupos[-1]["fim"] <= self.oclusao_max or (ocupacao and self._balanca_ocupada(ocupacao, grupos[-1]["fim"], t))):
                 g = grupos[-1]
             else:
                 g = {"ini": t, "fim": t, "max": 0, "t_max": t, "caixas": [x["b"] for x in ds]}
@@ -182,10 +192,11 @@ class Visao:
 
 
 def ocupacao_cesto(video: Path, zona, referencia: np.ndarray, fps=3) -> list[tuple[float, float, list | None]]:
-    """% do fundo do cesto diferente da imagem do cesto vazio (instalação).
-    Devolve [(t, %, caixa da maior mancha)]. Compara em LAB com desfoque, para
-    luz e pequenas diferenças de posição pesarem pouco."""
-    W, H = 540, 960
+    """% do fundo do cesto (ou de qualquer zona) diferente da imagem dela vazia
+    (instalação). Devolve [(t, %, caixa da maior mancha)]. Compara em LAB com
+    desfoque, para luz e pequenas diferenças de posição pesarem pouco."""
+    retrato = referencia.shape[0] > referencia.shape[1]
+    W, H = (540, 960) if retrato else (960, 540)
     cap = cv2.VideoCapture(str(video))
     x0, y0, x1, y1 = int(zona[0] * W), int(zona[1] * H), int(zona[2] * W), int(zona[3] * H)
     lab = lambda img: cv2.GaussianBlur(cv2.cvtColor(cv2.resize(img, (W, H))[y0:y1, x0:x1], cv2.COLOR_BGR2LAB), (7, 7), 0).astype(int)
@@ -209,3 +220,21 @@ def ocupacao_cesto(video: Path, zona, referencia: np.ndarray, fps=3) -> list[tup
         out.append((round(float(t), 2), float(m.mean()) * 100, caixa))
     cap.release()
     return out
+
+
+def ocupacao_leitor(video: Path, zona, video_vazio: Path, t_vazio: float, cache: Path | None = None, fps: float = 2) -> list[tuple[float, float]]:
+    """Ocupação da zona do leitor/balança ao longo do vídeo, contra a foto dela
+    vazia tirada na instalação (`leitor_vazio` em terminal.yaml). Guarda em
+    `cache` (json) porque não depende do detector."""
+    if cache is not None and cache.exists():
+        return [tuple(x) for x in json.loads(cache.read_text())]
+    cap = cv2.VideoCapture(str(video_vazio))
+    cap.set(cv2.CAP_PROP_POS_MSEC, t_vazio * 1000)
+    ok, ref = cap.read()
+    cap.release()
+    if not ok:
+        return []
+    serie = [(t, round(p, 1)) for t, p, _ in ocupacao_cesto(video, zona, ref, fps=fps)]
+    if cache is not None:
+        cache.write_text(json.dumps(serie))
+    return serie
