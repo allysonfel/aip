@@ -163,3 +163,40 @@ compras:
       - { produto: Chocolate ao leite 87 g, qtd: 1, preco: 8.99, divergencia: PRODUTO_DIFERENTE }
     esperado:
       - { tipo: PRODUTO_DIFERENTE, t: 58.5, texto: "chocolate passa pelo leitor (58 a 59 s) e o cupom registra banana a quilo" }
+
+  - id: compra-6
+    nome: Terminal 5 · compra das 17:48
+    terminal: Autoatendimento 5
+    instalacao: terminal-2
+    resumo: Compra normal em outro terminal, outro ângulo de câmera. Tudo registrado. O certo é nenhum aviso.
+    cupom_simulado: Cupom montado a partir da conferência manual do vídeo, com cada produto registrado ao sair do leitor.
+    credito: Vídeo Pexels 34225457 (câmera de cima do terminal), mesmo modelo de terminal da série encenada pela Intel
+    cameras: { sacola: serie-34225457 }
+    pagamento_t: 105.0
+    cupom:
+      - { t: 5.8, produto: Pão de forma, qtd: 1, preco: 8.49 }
+      # duas latas iguais passam juntas e as duas são registradas
+      - { t: 16.8, produto: Feijão em conserva, qtd: 2, preco: 5.99 }
+      - { t: 27.3, produto: Banana prata (kg), qtd: 1.08, preco: 7.49 }
+      - { t: 37.3, produto: Chocolate ao leite 87 g, qtd: 1, preco: 8.99 }
+      - { t: 53.3, produto: Maçã gala (kg), qtd: 0.22, preco: 12.9 }
+      - { t: 63.3, produto: Maçã red (kg), qtd: 0.21, preco: 13.9 }
+      - { t: 72.8, produto: Maçã gala (kg), qtd: 0.2, preco: 12.9 }
+      - { t: 80.3, produto: Azeite extra virgem 500 ml, qtd: 1, preco: 39.9 }
+      - { t: 87.3, produto: Refrigerante 2 L, qtd: 1, preco: 10.99 }
+      - { t: 93.3, produto: Salgadinho 96 g, qtd: 1, preco: 9.49 }
+      - { t: 103.8, produto: Vodca 1 L, qtd: 1, preco: 69.9 }
+    faltou_no_cupom: []
+    esperado: []
+    passagens_reais:
+      - [5.0, 6.0, Pão de forma, 1]
+      - [16.0, 17.0, Feijão em conserva, 2]
+      - [21.5, 27.5, Banana prata (kg), 1]
+      - [35.0, 37.5, Chocolate ao leite 87 g, 1]
+      - [49.0, 53.5, Maçã gala (kg), 1]
+      - [58.0, 63.5, Maçã red (kg), 1]
+      - [68.0, 73.0, Maçã gala (kg), 1]
+      - [79.5, 80.5, Azeite extra virgem 500 ml, 1]
+      - [86.0, 87.5, Refrigerante 2 L, 1]
+      - [92.5, 93.5, Salgadinho 96 g, 1]
+      - [102.5, 104.0, Vodca 1 L, 1]

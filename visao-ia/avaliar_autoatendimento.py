@@ -25,7 +25,7 @@ import sys
 
 from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes, carregar_maos
 from aip_visao.prevencao.comportamento import ClienteIaImagem
-from processar_autoatendimento import CACHE as CACHE_PADRAO, CONFIG, ORIGEM, PAINEL, confirmar_juntos, ocupacao_da_camera
+from processar_autoatendimento import CACHE as CACHE_PADRAO, CONFIG, ORIGEM, PAINEL, confirmar_juntos, ocupacao_da_camera, terminal_da
 from pathlib import Path
 
 # --cache pasta: avalia outro detector (ex.: casos/varejo-rapido); as mãos vêm sempre de casos/varejo
@@ -53,6 +53,8 @@ def main() -> None:
         if not (CACHE / f"{c['cameras'][principal]}.det.json").exists():
             print(f"{c['id']}: detecção ainda não feita, pulando")
             continue
+        terminal = terminal_da(c)
+        visao = Visao(terminal.get("deteccao") or {})
         zona = terminal["cameras"][principal]["zonas"]["leitor"]
         maos = None if "--sem-maos" in sys.argv else carregar_maos(CACHE_PADRAO / f"{c['cameras'][principal]}.maos.json")
         ocup = None if "--sem-balanca" in sys.argv else ocupacao_da_camera(terminal, principal, c["cameras"][principal])

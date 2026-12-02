@@ -96,9 +96,22 @@ class Visao:
         self.oclusao_max = float(deteccao.get("passagem_oclusao_max_s", 2.5))
         # Balança ocupada: % mínimo da zona do leitor diferente da foto vazia
         self.ocupado_min = float(deteccao.get("leitor_ocupado_min", 12))
+        # Caixa que cobre esta fração da zona do leitor ou mais = o equipamento.
+        # Teste de 2026-12-01 (4 vídeos): 0,6 perdia o salgadinho perto da câmera;
+        # 0,9 deu 38 de 40 com 0 aviso errado. A caixa do equipamento no
+        # Autoatendimento 2 cobre ~95% da zona: folga pequena, recalibrar no piloto.
+        self.cobre_zona_max = float(deteccao.get("cobre_zona_max", 0.9))
 
     def produtos_na_zona(self, dets, zona) -> list[dict]:
-        return [x for x in dets if x["r"] in PRODUTOS and area(x["b"]) <= self.area_max and x["s"] >= self.conf and dentro_ret(centro(x["b"]), zona)]
+        # Caixa que cobre a maior parte da zona do leitor é o próprio equipamento
+        # (leitor + balança), não produto: o Grounding DINO às vezes o chama de
+        # "box/package". Visto no Autoatendimento 2 (2026-12-01): 196 de 316 quadros.
+        az = area(zona)
+        return [
+            x for x in dets
+            if x["r"] in PRODUTOS and area(x["b"]) <= self.area_max and x["s"] >= self.conf and dentro_ret(centro(x["b"]), zona)
+            and area([max(x["b"][0], zona[0]), max(x["b"][1], zona[1]), min(x["b"][2], zona[2]), min(x["b"][3], zona[3])]) < self.cobre_zona_max * az
+        ]
 
     def _balanca_ocupada(self, ocupacao, ini: float, fim: float) -> bool:
         """A zona do leitor/balança ficou ocupada o tempo todo entre ini e fim?

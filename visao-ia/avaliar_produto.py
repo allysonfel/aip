@@ -24,7 +24,7 @@ import yaml
 
 from aip_visao.autoatendimento.produto import Catalogo, Impressoes, familia
 from aip_visao.autoatendimento.visao import Visao, carregar_deteccoes
-from processar_autoatendimento import CACHE, CONFIG, ORIGEM, PAINEL, recortes_da_passagem
+from processar_autoatendimento import CACHE, CONFIG, ORIGEM, PAINEL, recortes_da_passagem, terminal_da
 
 FOLGA_S = 1.5
 MARGENS = [0.0, 0.02, 0.04, 0.05, 0.06, 0.08, 0.10]
@@ -47,6 +47,7 @@ def main() -> None:
         if not reais or principal not in c["cameras"]:
             continue
         nome = c["cameras"][principal]
+        zona = terminal_da(c)["cameras"][principal]["zonas"]["leitor"]
         quadros = carregar_deteccoes(cache / f"{nome}.det.json")
         lista = []
         for ini, fim, produto, _ in reais:
@@ -60,8 +61,9 @@ def main() -> None:
     resultado = {m: {"cupom_certo": 0, "avisos_errados": 0, "trocas": 0, "trocas_achadas": 0, "erros": []} for m in MARGENS}
     for cid, lista in passagens.items():
         cat = Catalogo(lista[0]["vetores"].shape[1] if lista else 768)
+        inst = {c["id"]: c.get("instalacao", "terminal") for c in compras}
         for outra, ps in passagens.items():
-            if outra != cid:
+            if outra != cid and inst[outra] == inst[cid]:  # catálogo do MESMO terminal
                 for p in ps:
                     cat.adicionar(p["produto"], p["vetores"])
         todos = sorted(set(cat.produtos))

@@ -148,6 +148,18 @@ def recortes_da_passagem(video: Path, quadros: list[dict], zona, ini: float, fim
     return [r for _, r in escolhidos]
 
 
+_TERMINAIS: dict[str, dict] = {}
+
+
+def terminal_da(compra: dict) -> dict:
+    """Instalação do terminal da compra (`instalacao` em compras.yaml, padrão
+    config/autoatendimento/terminal.yaml). Cada terminal tem as suas câmeras e zonas."""
+    nome = compra.get("instalacao", "terminal")
+    if nome not in _TERMINAIS:
+        _TERMINAIS[nome] = yaml.safe_load((CONFIG / f"{nome}.yaml").read_text(encoding="utf-8"))
+    return _TERMINAIS[nome]
+
+
 def ocupacao_da_camera(terminal: dict, papel: str, video: str):
     """Ocupação da zona do leitor dessa câmera (None se a instalação não tiver a foto vazia)."""
     cam = terminal["cameras"][papel]
@@ -157,7 +169,7 @@ def ocupacao_da_camera(terminal: dict, papel: str, video: str):
     return ocupacao_leitor(ORIGEM / f"{video}.mp4", cam["zonas"]["leitor"], ORIGEM / f"{vazio['video']}.mp4", float(vazio["t"]), cache=CACHE / f"{video}.ocupacao-leitor.json")
 
 
-def montar_catalogo(imp, compras: list[dict], video_excluido: str, regras: dict, terminal: dict, visao: Visao):
+def montar_catalogo(imp, compras: list[dict], video_excluido: str, regras: dict, terminal: dict, visao: Visao, instalacao: str = "terminal"):
     """Catálogo do terminal aprendido sozinho com as compras HONESTAS de outras
     sessões: passagem com 1 produto e 1 bip = impressões daquele produto,
     rotuladas pelo próprio PDV (sem conferência manual). No piloto, entram
@@ -165,12 +177,18 @@ def montar_catalogo(imp, compras: list[dict], video_excluido: str, regras: dict,
     from aip_visao.autoatendimento.produto import Catalogo
 
     principal = regras["ajustes"].get("camera_principal", "sacola")
-    zona = terminal["cameras"][principal]["zonas"]["leitor"]
     cat = None
     for c in compras:
         nome = c["cameras"].get(principal)
         if not nome or nome == video_excluido or not (CACHE / f"{nome}.det.json").exists():
             continue
+        # Só compras do MESMO terminal (mesma câmera e ângulo): o produto visto de
+        # outro ângulo vira outra "impressão" e gera aviso falso (2026-12-01:
+        # banana tomada por salgadinho no Autoatendimento 2 com catálogo do 1).
+        if c.get("instalacao", "terminal") != instalacao:
+            continue
+        terminal = terminal_da(c)  # zonas da instalação DESSA compra
+        zona = terminal["cameras"][principal]["zonas"]["leitor"]
         quadros = carregar_deteccoes(CACHE / f"{nome}.det.json")
         pcs = visao.passagens(quadros, zona, principal, maos=carregar_maos(CACHE / f"{nome}.maos.json"), ocupacao=ocupacao_da_camera(terminal, principal, nome))
         ps = [Passagem(p.ini, p.fim, p.itens, p.t_max, {principal: p}) for p in pcs]
@@ -327,7 +345,7 @@ def processar(compra: dict, regras: dict, terminal: dict, compras: list[dict] | 
     # Conferência do produto bipado (troca de etiqueta): catálogo das OUTRAS compras
     conferir = None
     if imp is not None and compras and principal in cams:
-        cat = montar_catalogo(imp, compras, cams[principal]["video"], regras, terminal, visao)
+        cat = montar_catalogo(imp, compras, cams[principal]["video"], regras, terminal, visao, compra.get("instalacao", "terminal"))
         margem = float(regras["ajustes"].get("conferencia_margem", 0.05))
         quadros_p = carregar_deteccoes(CACHE / f"{cams[principal]['video']}.det.json")
         zona_p = cams[principal]["zonas"]["leitor"]
@@ -402,7 +420,6 @@ def div_json(d: Divergencia) -> dict:
 
 def main() -> None:
     regras = yaml.safe_load((CONFIG / "regras.yaml").read_text(encoding="utf-8"))
-    terminal = yaml.safe_load((CONFIG / "terminal.yaml").read_text(encoding="utf-8"))
     compras = yaml.safe_load((CONFIG / "compras.yaml").read_text(encoding="utf-8"))["compras"]
     pedidas = sys.argv[1:]
     from aip_visao.autoatendimento.produto import Impressoes
@@ -411,7 +428,7 @@ def main() -> None:
     for c in compras:
         if not pedidas or c["id"] in pedidas:
             print(f"== {c['id']}")
-            processar(c, regras, terminal, compras, imp)
+            processar(c, regras, terminal_da(c), compras, imp)
     (PAINEL / "regras.json").write_text(json.dumps(regras, ensure_ascii=False), encoding="utf-8")
 
 

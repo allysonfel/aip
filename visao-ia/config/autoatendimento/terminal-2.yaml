@@ -1,0 +1,27 @@
+# Instalação do Autoatendimento 2: câmera única de cima, pegando cesto,
+# leitor/balança e o começo da área de sacolas (vídeo Pexels 34225457, mesmo
+# modelo de terminal e mesmo cliente da série da Intel, outro enquadramento).
+# Zonas em 0-1 da imagem [x1, y1, x2, y2]. Medidas sobre os quadros de 1 s,
+# 20 s, 50 s e 104 s (2026-12-01).
+
+terminal: Autoatendimento 2 (Pexels 34225457)
+cameras:
+  sacola:
+    nome: Câmera de cima
+    zonas:
+      cesto: [0.0, 0.48, 0.29, 1.0]
+      leitor: [0.30, 0.58, 0.70, 1.0]
+    # leitor e balança vazios aos 1 s
+    leitor_vazio: { video: serie-34225457, t: 1.0 }
+
+# Detecção: iguais para todas as câmeras e compras.
+deteccao:
+  produto_area_max: 0.2       # caixa maior que 20% da imagem não é produto (é o balcão, a sacola...)
+  produto_confianca: 0.28
+  parado_min_deteccoes: 20    # produto parado: visto em pelo menos 20 quadros (~7 s a 3 fps)
+  # sumiço breve do produto (mão na frente, detector falhou) não divide a passagem:
+  # até 2,5 s (7 quadros). Antes era 1,5 s e partiu as bananas da compra 3 em duas.
+  passagem_oclusao_max_s: 2.5
+  # balança ocupada: zona do leitor pelo menos 12% diferente da foto vazia
+  # (medido em 2026-12-01: vazia 1 a 6%, fruta parada pesando 16 a 46%)
+  leitor_ocupado_min: 12
