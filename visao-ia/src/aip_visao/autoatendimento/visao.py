@@ -178,6 +178,39 @@ class Visao:
             saida.append(PassagemCamera(camera, g["ini"], g["fim"], max(1, g["max"]), g["t_max"], caixa))
         return saida
 
+    @staticmethod
+    def passagens_por_mao(maos: dict | None, zona, camera: str, juntar_s: float = 0.5, min_s: float = 0.2) -> list[PassagemCamera]:
+        """Caixa com operador visto do alto e de lado: o produto na mão quase não é
+        detectado, mas a mão (MediaPipe) é. Cada entrada da mão na zona do leitor é
+        uma passagem (1 item). Entradas a menos de `juntar_s` viram uma só."""
+        if not maos:
+            return []
+        grupos: list[dict] = []
+        for q in maos.get("quadros", []):
+            dentro = []
+            for h in q.get("m", []):
+                b = h.get("caixa")
+                if b and zona[0] <= (b[0] + b[2]) / 2 <= zona[2] and zona[1] <= (b[1] + b[3]) / 2 <= zona[3]:
+                    dentro.append(b)
+            if not dentro:
+                continue
+            t = float(q["t"])
+            if grupos and t - grupos[-1]["fim"] <= juntar_s:
+                g = grupos[-1]
+            else:
+                g = {"ini": t, "fim": t, "caixas": []}
+                grupos.append(g)
+            g["fim"] = t
+            g["caixas"].extend(dentro)
+        saida = []
+        for g in grupos:
+            if g["fim"] - g["ini"] < min_s:
+                continue
+            cx = g["caixas"]
+            caixa = [round(min(c[0] for c in cx), 4), round(min(c[1] for c in cx), 4), round(max(c[2] for c in cx), 4), round(max(c[3] for c in cx), 4)]
+            saida.append(PassagemCamera(camera, g["ini"], g["fim"], 1, (g["ini"] + g["fim"]) / 2, caixa))
+        return saida
+
     def parados(self, quadros: list[dict], zona, camera: str, iou_min=0.3, folga=4.0) -> list[ItemParado]:
         ativas: list[dict] = []
         todas: list[dict] = []

@@ -1,0 +1,23 @@
+# Caixa com operadora (Pexels 36635591, licença livre): câmera de lado, um pouco à frente da operadora; leitor e área de passar os produtos na frente dela, à direita do monitor. Câmera na mão bem firme (mexe pouco).
+# Zonas em 0-1 da imagem [x1, y1, x2, y2], medidas num quadro com grade (2026-12-02).
+
+terminal: Caixa 5 (operadora)
+cameras:
+  sacola:
+    nome: Câmera do caixa 5
+    zonas:
+      leitor: [0.33, 0.45, 0.62, 0.75]
+      sacola: [0.60, 0.35, 0.76, 0.60]
+    leitor_vazio: { video: operador-36635591, t: 2.0 }
+
+# Detecção: iguais para todas as câmeras e compras.
+deteccao:
+  produto_area_max: 0.2       # caixa maior que 20% da imagem não é produto (é o balcão, a sacola...)
+  produto_confianca: 0.28
+  parado_min_deteccoes: 20    # produto parado: visto em pelo menos 20 quadros (~7 s a 3 fps)
+  # sumiço breve do produto (mão na frente, detector falhou) não divide a passagem:
+  # até 2,5 s (7 quadros). Antes era 1,5 s e partiu as bananas da compra 3 em duas.
+  passagem_oclusao_max_s: 2.5
+  # balança ocupada: zona do leitor pelo menos 12% diferente da foto vazia
+  # (medido em 2026-12-01: vazia 1 a 6%, fruta parada pesando 16 a 46%)
+  leitor_ocupado_min: 12

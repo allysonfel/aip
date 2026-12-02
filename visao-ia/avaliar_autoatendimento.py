@@ -42,6 +42,7 @@ def main() -> None:
     regras = yaml.safe_load((CONFIG / "regras.yaml").read_text(encoding="utf-8"))
     terminal = yaml.safe_load((CONFIG / "terminal.yaml").read_text(encoding="utf-8"))
     compras = yaml.safe_load((CONFIG / "compras.yaml").read_text(encoding="utf-8"))["compras"]
+    compras = [c for c in compras if c.get("tipo") != "operador"]  # caixa com operador tem seção própria
     visao = Visao(terminal.get("deteccao") or {})
     principal = regras["ajustes"].get("camera_principal", "sacola")
     ia = ClienteIaImagem({"modelo": "qwen/qwen3.8-27b", "max_tokens": 60, "tamanho_max_imagem": 320})

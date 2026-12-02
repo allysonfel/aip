@@ -304,7 +304,12 @@ def processar(compra: dict, regras: dict, terminal: dict, compras: list[dict] | 
     por_cam = {}
     if principal in cams:
         c = cams[principal]
-        pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['video']}.det.json"), c["zonas"]["leitor"], principal, maos=carregar_maos(CACHE / f"{c['video']}.maos.json"), ocupacao=ocupacao_da_camera(terminal, principal, c["video"]))
+        if (terminal.get("deteccao") or {}).get("passagem_por_mao"):
+            # caixa com operador visto do alto e de lado: passagem = mão entrando no leitor
+            det = terminal.get("deteccao") or {}
+            pcs = Visao.passagens_por_mao(json.loads((CACHE / f"{c['video']}.maos.json").read_text(encoding="utf-8")), c["zonas"]["leitor"], principal, juntar_s=float(det.get("passagem_mao_juntar_s", 0.5)))
+        else:
+            pcs = visao.passagens(carregar_deteccoes(CACHE / f"{c['video']}.det.json"), c["zonas"]["leitor"], principal, maos=carregar_maos(CACHE / f"{c['video']}.maos.json"), ocupacao=ocupacao_da_camera(terminal, principal, c["video"]))
         por_cam[principal] = pcs
         perto = []
         if "leitor" in cams and principal != "leitor":
@@ -356,7 +361,23 @@ def processar(compra: dict, regras: dict, terminal: dict, compras: list[dict] | 
             return cat.conferir(imp.vetores(rs), bip.produto, margem) if cat and rs else None
 
     bips = [Bip(float(b["t"]), b["produto"], float(b["qtd"]), float(b["preco"])) for b in compra["cupom"]]
-    divs = Comparador(regras).comparar(fundidas, bips, float(compra["pagamento_t"]), parados=parados, cesto=cesto, identificar=identificar, confirmar_juntos=lambda p: confirmar_juntos(ia, videos, p), conferir_produto=conferir)
+    # A instalação pode apertar a janela bip x passagem (caixa com operador: o bip sai na hora)
+    regras_cmp = {**regras, "ajustes": {**regras.get("ajustes", {}), **(terminal.get("comparacao") or {})}}
+    divs = Comparador(regras_cmp).comparar(fundidas, bips, float(compra["pagamento_t"]), parados=parados, cesto=cesto, identificar=identificar, confirmar_juntos=lambda p: confirmar_juntos(ia, videos, p), conferir_produto=conferir)
+    # Caixa com operador: não há tela de cliente para avisar. Toda divergência vai
+    # direto ao fiscal no momento em que acontece (o operador não "corrige" sozinho).
+    if compra.get("tipo") == "operador":
+        # Se depois do alerta entra no PDV um bip que não casou com nenhuma passagem
+        # (dentro do prazo), é o fiscal registrando o produto na tela: corrigido.
+        faltaram = {f["produto"] for f in compra.get("faltou_no_cupom") or []}
+        soltos = sorted((b for b in bips if b.produto in faltaram and not any(b is x for p in fundidas for x in p.bips)), key=lambda b: b.t)
+        prazo = float(regras["ajustes"].get("prazo_correcao_s", 30))
+        for d in sorted(divs, key=lambda d: d.t):
+            d.status, d.t_resolucao, d.bip_resolucao, d.t_fiscal = "fiscal", None, None, d.t_tela
+            b = next((b for b in soltos if d.t_tela <= b.t <= d.t_tela + prazo), None)
+            if b is not None:
+                soltos.remove(b)
+                d.status, d.t_resolucao, d.bip_resolucao, d.produto_visto = "corrigida_pelo_fiscal", b.t, b, b.produto
     # 3) Vídeos, clipes e evidências
     tamanhos = {papel: publicar(videos[papel], destino / f"camera-{papel}.mp4") for papel in cams}
     for papel in cams:  # imagem parada de cada câmera (tela de regras)
@@ -390,7 +411,7 @@ def processar(compra: dict, regras: dict, terminal: dict, compras: list[dict] | 
     extras = [d for d in divs if not any(d.tipo == e["tipo"] and abs(d.t - float(e["t"])) <= 3.0 for e in esperado)]
 
     dados = {
-        "compra": {**{k: compra[k] for k in ("id", "nome", "terminal", "credito", "pagamento_t")}, "resumo": compra.get("resumo", ""), "cupom_simulado": compra.get("cupom_simulado", "")},
+        "compra": {**{k: compra[k] for k in ("id", "nome", "terminal", "credito", "pagamento_t")}, "tipo": compra.get("tipo", "autoatendimento"), "resumo": compra.get("resumo", ""), "cupom_simulado": compra.get("cupom_simulado", "")},
         "cameras": [
             {"papel": papel, "nome": c["nome"], "video": f"/bonanza/autoatendimento/{cid}/camera-{papel}.mp4", "largura": tamanhos[papel][0], "altura": tamanhos[papel][1], "duracao": tamanhos[papel][2],
              "zonas": [{"id": z, "poli": ret_para_poli(r)} for z, r in c["zonas"].items()], "arquivo": c["video"]}

@@ -1,0 +1,25 @@
+# Balcão de caixa de loja de conveniência (vídeo público do YouTube mj8zoGEdhhM):
+# câmera de segurança no teto, vista de cima. Operador embaixo à direita,
+# clientes em cima. Registro na tela (sem leitor de código de barras visível).
+# Zonas do gabarito do Faísca, conferidas no quadro (2026-12-02).
+
+terminal: Caixa 9 (balcão)
+cameras:
+  sacola:
+    nome: Câmera do balcão
+    zonas:
+      leitor: [0.63, 0.20, 0.90, 0.55]
+      balcao: [0.45, 0.14, 0.63, 0.45]
+    leitor_vazio: { video: operador-conveniencia, t: 17.5 }
+
+# Detecção: iguais para todas as câmeras e compras.
+deteccao:
+  produto_area_max: 0.2       # caixa maior que 20% da imagem não é produto (é o balcão, a sacola...)
+  produto_confianca: 0.28
+  parado_min_deteccoes: 20    # produto parado: visto em pelo menos 20 quadros (~7 s a 3 fps)
+  # sumiço breve do produto (mão na frente, detector falhou) não divide a passagem:
+  # até 2,5 s (7 quadros). Antes era 1,5 s e partiu as bananas da compra 3 em duas.
+  passagem_oclusao_max_s: 2.5
+  # balança ocupada: zona do leitor pelo menos 12% diferente da foto vazia
+  # (medido em 2026-12-01: vazia 1 a 6%, fruta parada pesando 16 a 46%)
+  leitor_ocupado_min: 12

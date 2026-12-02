@@ -200,3 +200,113 @@ compras:
       - [86.0, 87.5, Refrigerante 2 L, 1]
       - [92.5, 93.5, Salgadinho 96 g, 1]
       - [102.5, 104.0, Vodca 1 L, 1]
+
+  # ---- Caixa com operador (seção própria no painel; não entra nos números do autoatendimento) ----
+  - id: caixa-1
+    tipo: operador
+    nome: Caixa 3 · venda das 16:42
+    terminal: Caixa 3 (operadora)
+    instalacao: terminal-operador
+    resumo: "A operadora passa as bananas, que registram. O pacote de papel passa pelo leitor e não entra no cupom (o golpe do operador amigo do cliente). Sem aviso na tela: o alerta vai direto ao fiscal, que registra o pacote na tela do caixa."
+    cupom_simulado: Cupom do PDV simulado a partir da conferência manual do vídeo, com o pacote fora do cupom até o fiscal registrar na tela.
+    credito: Pexels 39240101, caixa com operadora, câmera fixa
+    cameras: { sacola: operador-39240101 }
+    pagamento_t: 9.5
+    cupom:
+      - { t: 2.3, produto: Banana prata (kg), qtd: 1.15, preco: 7.49 }
+      # pacote de papel (pão da padaria) passa pelo leitor de 3,5 a 6,0 s e não registra;
+      # depois do alerta, o fiscal registra o pacote na tela do caixa (6,5 a 9,5 s)
+      - { t: 9.0, produto: Pão da padaria (pacote), qtd: 1, preco: 12.9 }
+    faltou_no_cupom:
+      - { produto: Pão da padaria (pacote), qtd: 1, preco: 12.9, divergencia: ITEM_SEM_BIP }
+    esperado:
+      - { tipo: ITEM_SEM_BIP, t: 6.0, texto: "pacote de papel passa pelo leitor (3,5 a 6,0 s) e não está no cupom" }
+    passagens_reais:
+      - [0.0, 2.5, Banana prata (kg), 1]
+      - [3.5, 6.0, Pão da padaria (pacote), 1]
+
+  - id: caixa-2
+    tipo: operador
+    nome: Caixa 5 · venda das 17:10
+    terminal: Caixa 5 (operadora)
+    instalacao: terminal-operador-2
+    resumo: "A operadora passa os produtos do carrinho e os sacos de hortifrúti. Venda normal, tudo registrado: o certo é nenhum alerta."
+    cupom_simulado: Cupom do PDV simulado a partir da conferência manual do vídeo.
+    credito: Pexels 36635591, caixa com operadora
+    cameras: { sacola: operador-36635591 }
+    pagamento_t: 17.0
+    cupom:
+      - { t: 8.2, produto: Refrigerante 2 L, qtd: 1, preco: 10.99 }
+      - { t: 10.8, produto: Tomate (kg), qtd: 0.85, preco: 8.99 }
+      - { t: 12.2, produto: Leite 1 L, qtd: 1, preco: 5.49 }
+      - { t: 13.8, produto: Queijo fatiado (pacote), qtd: 1, preco: 15.9 }
+      - { t: 15.2, produto: Arroz 1 kg, qtd: 1, preco: 6.99 }
+      - { t: 16.7, produto: Biscoito, qtd: 1, preco: 4.49 }
+    faltou_no_cupom: []
+    esperado: []
+    passagens_reais:
+      - [6.5, 8.0, Refrigerante 2 L, 1]
+      - [9.5, 10.5, Tomate (kg), 1]
+      - [11.0, 12.0, Leite 1 L, 1]
+      - [12.5, 13.5, Queijo fatiado (pacote), 1]
+      - [14.0, 15.0, Arroz 1 kg, 1]
+      - [15.5, 16.5, Biscoito, 1]
+
+  - id: caixa-3
+    tipo: operador
+    nome: Caixa 7 · venda das 18:25
+    terminal: Caixa 7 (operadora)
+    instalacao: terminal-operador-3
+    resumo: "Câmera de segurança no alto do caixa. A operadora passa os produtos da esteira para o ensacamento; dois deles passam por cima do leitor sem registrar (o vídeo é a demonstração de fraude de leitura da ScanCam). Sem aviso na tela: o alerta vai direto ao fiscal."
+    cupom_simulado: Cupom do PDV simulado a partir da conferência manual do vídeo (4 quadros por segundo), com 2 produtos fora do cupom para demonstrar o alerta. O vídeo tem 2 cortes de edição (10,5 s e 15 s).
+    credito: Vídeo público da ScanCam no YouTube (_ulcC5tV9zs), trecho antes da ScanCam
+    cameras: { sacola: operador-scancam }
+    pagamento_t: 25.5
+    cupom:
+      - { t: 0.5, produto: Creme dental, qtd: 1, preco: 5.99 }
+      - { t: 2.4, produto: Esponja de limpeza, qtd: 1, preco: 3.99 }
+      # sabonete verde (4,3 a 5,6 s) passa por cima do leitor e não registra
+      - { t: 7.8, produto: Desodorante, qtd: 1, preco: 14.9 }
+      - { t: 9.6, produto: Leite 1 L, qtd: 1, preco: 5.49 }
+      - { t: 11.0, produto: Água sanitária 1 L, qtd: 1, preco: 6.49 }
+      - { t: 13.9, produto: Sabão em pó, qtd: 1, preco: 18.9 }
+      - { t: 17.3, produto: Molho de tomate, qtd: 1, preco: 4.79 }
+      # frasco azul (18,5 a 19,6 s) passa por cima do leitor e não registra
+      - { t: 21.1, produto: Lâmina de barbear, qtd: 1, preco: 12.9 }
+      - { t: 24.1, produto: Pilha AA, qtd: 1, preco: 11.9 }
+    faltou_no_cupom:
+      - { produto: Sabonete, qtd: 1, preco: 2.49, divergencia: ITEM_SEM_BIP }
+      - { produto: Amaciante, qtd: 1, preco: 16.9, divergencia: ITEM_SEM_BIP }
+    esperado:
+      - { tipo: ITEM_SEM_BIP, t: 5.6, texto: "sabonete verde passa por cima do leitor (4,3 a 5,6 s) e não está no cupom" }
+      - { tipo: ITEM_SEM_BIP, t: 19.6, texto: "frasco azul passa por cima do leitor (18,5 a 19,6 s) e não está no cupom" }
+    passagens_reais:
+      - [0.0, 0.6, Creme dental, 1]
+      - [1.8, 2.6, Esponja de limpeza, 1]
+      - [4.3, 5.6, Sabonete, 1]
+      - [7.0, 7.9, Desodorante, 1]
+      - [8.8, 9.8, Leite 1 L, 1]
+      - [10.3, 11.2, Água sanitária 1 L, 1]
+      - [12.8, 14.0, Sabão em pó, 1]
+      - [15.8, 17.5, Molho de tomate, 1]
+      - [18.5, 19.6, Amaciante, 1]
+      - [20.3, 21.3, Lâmina de barbear, 1]
+      - [23.0, 24.3, Pilha AA, 1]
+
+  - id: caixa-4
+    tipo: operador
+    nome: Caixa 9 · balcão · atendimentos das 07:40
+    terminal: Caixa 9 (balcão)
+    instalacao: terminal-operador-4
+    resumo: "Balcão de caixa visto de cima, 3 clientes seguidos (café, bebida e raspadinha). Venda normal, tudo registrado: o certo é nenhum alerta."
+    cupom_simulado: Cupom do PDV simulado a partir da conferência manual do vídeo (registro na tela, sem leitor de código de barras).
+    credito: Vídeo público do YouTube (mj8zoGEdhhM), câmera de segurança de balcão de caixa
+    cameras: { sacola: operador-conveniencia }
+    pagamento_t: 47.5
+    cupom:
+      - { t: 1.0, produto: Chiclete, qtd: 1, preco: 2.5 }
+      - { t: 9.5, produto: Café 300 ml, qtd: 1, preco: 6.9 }
+      - { t: 20.0, produto: Refrigerante lata, qtd: 1, preco: 5.49 }
+      - { t: 38.0, produto: Raspadinha, qtd: 2, preco: 5.0 }
+    faltou_no_cupom: []
+    esperado: []
