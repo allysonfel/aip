@@ -208,7 +208,17 @@ export function Encerramento({ titulo, texto, cta, href }: { titulo: string; tex
   return (
     <section className="secao border-t border-linha">
       <Reveal className="margem flex flex-col items-center text-center">
-        <h2 className="titulo-tela max-w-[56rem]">{titulo}</h2>
+        <h2 className="titulo-tela max-w-[56rem]">
+          {/* "\n" no texto marca onde o título pode quebrar: cada parte fica num bloco. */}
+          {titulo.includes("\n")
+            ? titulo.split("\n").map((parte, i) => (
+                <span key={i}>
+                  {i > 0 && " "}
+                  <span className="inline-block">{parte}</span>
+                </span>
+              ))
+            : titulo}
+        </h2>
         {texto && <p className="corpo mt-5">{texto}</p>}
         <div className="mt-9">
           <Botao href={href}>{cta}</Botao>
