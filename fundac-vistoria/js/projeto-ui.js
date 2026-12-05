@@ -477,6 +477,7 @@ export function instalarProjeto(ctx) {
         <button class="btn principal" type="button" data-acao="pj-exp" data-t="pdf">PDF com resumo, mapa e todos os pontos</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="csv">Planilha CSV</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="png">Imagem do mapa (PNG)</button>
+        <button class="btn" type="button" data-acao="pj-exp" data-t="vistoria">Mapa da vistoria com as câmeras novas (PNG)</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="tudo">Baixar os 3 arquivos (PDF, planilha e mapa)</button>
       </div>
       <p class="nota">Para trocar de cenário, use "Mínimo" e "Completo" na barra de cima.</p>`);
@@ -491,7 +492,22 @@ export function instalarProjeto(ctx) {
       llPx, mostrarCegos: S.camadas.cegos, mostrarCones: S.camadas.cones, mostrarFeirantes: S.camadas.feirantes,
     };
   }
+  /** Mapa da vistoria com as câmeras novas e as substituídas do cenário por cima. */
+  async function mapaVistoriaComNovas(cenario) {
+    const l = lista(cenario).filter((p) => P.tipoPJ(p.tipo).grupo === 'nova' || p.tipo === 'substituir');
+    const r = J.resumir([...S.pontos.values()], cenario);
+    const tipos = P.TIPOS_PJ.filter((t) => l.some((p) => p.tipo === t.id));
+    const nomeT = (t) => { const n = t.id === 'substituir' ? 'Substituir (câmera nova no portão)' : t.nome.replace('Nova – ', ''); return n[0].toUpperCase() + n.slice(1); };
+    return ctx.pngVistoriaComNovas({
+      novas: l.map((p) => ({ ll: llDe(p.plano), direcoes: p.direcoes || [], abertura: p.abertura, alcance: p.alcance, codigo: p.codigo, cor: P.tipoPJ(p.tipo).cor })),
+      titulo: `Vistoria + câmeras novas · Feira da Fundac, Caruaru · Cenário ${P.CENARIOS.find((c) => c.id === cenario).nome}`,
+      subtitulo: `${r.novas} novas + ${r.porTipo.substituir} substituídas nos portões · círculos: existentes · quadrados: novas · ${P.AVISO}`,
+      legendaNovas: tipos.map((t) => [t.cor, `${nomeT(t)} (${l.filter((p) => p.tipo === t.id).length})`]),
+      nomeArquivo: `fundac-vistoria-com-novas-${cenario}`,
+    });
+  }
   async function exportar(t, cenario) {
+    if (t === 'vistoria') return mapaVistoriaComNovas(cenario);
     const est = await estadoExport(cenario);
     if (t === 'csv') return exportarProjetoCSV(est);
     if (t === 'png') return exportarProjetoPNG(est);

@@ -100,7 +100,8 @@ export async function exportarPNG(est) {
   const zr = 19; // escala de desenho
   const k = 2 ** (zr - zt);
   const cantos = est.encaixe.map((c) => mundo(c, zr));
-  const margem = 70, topo = 96, base = 70;
+  const novas = est.novas || [];
+  const margem = 70, topo = 96, base = novas.length ? 116 : 70;
   const minx = Math.floor(Math.min(...cantos.map((c) => c[0])) - margem), maxx = Math.ceil(Math.max(...cantos.map((c) => c[0])) + margem);
   const miny = Math.floor(Math.min(...cantos.map((c) => c[1])) - margem), maxy = Math.ceil(Math.max(...cantos.map((c) => c[1])) + margem);
   const W = Math.ceil(maxx - minx), H = Math.ceil(maxy - miny) + topo + base;
@@ -188,26 +189,62 @@ export async function exportarPNG(est) {
     sombra(() => { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(p.codigo, x, y + 22); ctx.textAlign = 'left'; });
   }
 
+  // câmeras novas do projeto (por cima): quadrado colorido e cone tracejado
+  if (novas.length) {
+    for (const n of novas) {
+      const [x, y] = P(n.ll);
+      const r = raioPx(n.ll, Number(n.alcance) || 25);
+      ctx.save(); ctx.fillStyle = n.cor; ctx.strokeStyle = n.cor; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      for (const d of n.direcoes || []) {
+        const ab = Number(n.abertura) || 60;
+        const a0 = ((d - ab / 2 - 90) * Math.PI) / 180, a1 = ((d + ab / 2 - 90) * Math.PI) / 180;
+        ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a1); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 0.95; ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.font = '700 13px "Barlow Condensed", sans-serif';
+    for (const n of novas) {
+      const [x, y] = P(n.ll);
+      ctx.save(); ctx.shadowColor = n.cor; ctx.shadowBlur = 10;
+      ctx.fillStyle = n.cor; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(x - 9, y - 9, 18, 18, 3); ctx.fill(); ctx.restore();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.roundRect(x - 9, y - 9, 18, 18, 3); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x - 11.5, y - 11.5, 23, 23, 4); ctx.stroke();
+      sombra(() => { ctx.fillStyle = n.cor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n.codigo, x, y + 21); ctx.textAlign = 'left'; });
+    }
+  }
+
   // cabeçalho e legenda
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, topo); ctx.fillRect(0, H - base, W, base);
   const logo = await carregarImagem('img/aip-logo.png');
   if (logo) ctx.drawImage(logo, 24, 26, 150, 150 * (586 / 2238));
   ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
   ctx.font = '700 30px "Barlow Condensed", sans-serif';
-  ctx.fillText('Vistoria de câmeras · Feira da Fundac, Caruaru', 200, 48);
+  ctx.fillText(est.titulo || 'Vistoria de câmeras · Feira da Fundac, Caruaru', 200, 48);
   const cams = est.pontos.filter((p) => p.tipo === 'camera');
-  ctx.font = '500 17px Barlow, sans-serif'; ctx.fillStyle = '#bdbdbd';
-  ctx.fillText(`${new Date().toLocaleString('pt-BR')} · ${cams.length} câmeras · ${est.pontos.length - cams.length} outros pontos${est.erroMedio != null ? ` · conferência com erro médio de ${est.erroMedio.toFixed(1).replace('.', ',')} m` : ''}`, 200, 76);
+  ctx.font = est.subtitulo ? '700 18px Barlow, sans-serif' : '500 17px Barlow, sans-serif'; ctx.fillStyle = est.subtitulo ? '#5fd3ff' : '#bdbdbd';
+  ctx.fillText(est.subtitulo || `${new Date().toLocaleString('pt-BR')} · ${cams.length} câmeras · ${est.pontos.length - cams.length} outros pontos${est.erroMedio != null ? ` · conferência com erro médio de ${est.erroMedio.toFixed(1).replace('.', ',')} m` : ''}`, 200, 76);
   const leg = [['#22c55e', 'Funcionando'], ['#ff4d4d', 'Parada / sem sinal'], ['#9ca3af', 'Não sei'], [D.COR_NOVA, 'Nova sugerida']];
-  let lx = 24; const ly = H - base / 2;
+  if (novas.length) leg.pop(); // "Nova sugerida" da vistoria dá lugar às novas do projeto
+  let lx = 24; const ly = novas.length ? H - base + 30 : H - base / 2;
   ctx.font = '600 16px Barlow, sans-serif'; ctx.textBaseline = 'middle';
+  if (novas.length) { ctx.fillStyle = '#9a9a9a'; ctx.fillText('Existentes:', lx, ly); lx += 12 + ctx.measureText('Existentes:').width; }
   for (const [c, t] of leg) { ctx.beginPath(); ctx.arc(lx + 9, ly, 8, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(t, lx + 24, ly); lx += 34 + ctx.measureText(t).width; }
+  if (novas.length) {
+    let nx = 24; const ny = ly + 40;
+    ctx.fillStyle = '#9a9a9a'; ctx.fillText('Novas:', nx, ny); nx += 12 + ctx.measureText('Novas:').width;
+    for (const [c, t] of est.legendaNovas || []) {
+      ctx.fillStyle = c; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(nx + 1, ny - 8, 16, 16, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(t, nx + 24, ny); nx += 36 + ctx.measureText(t).width;
+    }
+  }
   ctx.fillStyle = '#9a9a9a'; ctx.font = '500 13px Barlow, sans-serif'; ctx.textAlign = 'right';
   ctx.fillText(est.provedor === 'mapbox' ? 'Satélite: © Mapbox © Maxar' : 'Satélite: Esri, Maxar, Earthstar Geographics', W - 20, ly);
   ctx.textAlign = 'left';
 
   const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
-  return new File([blob], `fundac-vistoria-mapa-${carimbo()}.png`, { type: 'image/png' });
+  return new File([blob], `${est.nomeArquivo || 'fundac-vistoria-mapa'}-${carimbo()}.png`, { type: 'image/png' });
 }
 
 // ------------------------------------------------------------------ compartilhar ou baixar

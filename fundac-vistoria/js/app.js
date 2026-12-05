@@ -1746,7 +1746,17 @@ function dadosParaProjeto() {
   });
   return { cams, feirantes };
 }
+/** Mapa da vistoria (todas as câmeras existentes) com as câmeras novas do projeto por cima. */
+async function pngVistoriaComNovas({ novas, titulo, subtitulo, legendaNovas, nomeArquivo }) {
+  const est = await estadoParaExportar();
+  const vivas = new Set([...E.vistorias.values()].filter((v) => !v.apagado).map((v) => v.id));
+  est.pontos = [...E.pontos.values()].filter((p) => !p.apagado && !p.substituidoPor && vivas.has(p.vistoriaId) && p.tipo === 'camera' && p.grupo !== 'Nova sugerida' && (p.gps || p.plano))
+    .map((p) => ({ ...p, _pos: posPonto(p), _plano: planoDoPonto(p) }));
+  est.camadas = { ...E.camadas, planta: true, cones: true, trajeto: false };
+  return exportarPNG({ ...est, novas, titulo, subtitulo, legendaNovas, nomeArquivo });
+}
 const projetoUI = instalarProjeto({
+  pngVistoriaComNovas,
   map, E, G, abrirFolha, fecharFolha, cabeca, acoesFolha, conteudo, toast, esc, planoParaLL, llParaPlano, db: dbProjeto, agendarSync, agoraISO, novoId, kv,
   dadosVistoria: dadosParaProjeto, compartilharOuBaixar, aplicarCamadas, folha, alturas: D.ALTURAS, ultimoPull: () => kv.get('ultimoPull'),
   estadoBase: async () => ({ encaixe: E.encaixe, planoParaLL, provedor: E.ajustes.provedor === 'mapbox' && E.ajustes.mapboxToken ? 'mapbox' : 'esri', mapboxToken: E.ajustes.mapboxToken, opacidade: E.opacidade }),
