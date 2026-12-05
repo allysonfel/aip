@@ -105,6 +105,10 @@ export const DOMES_ENXUTO = [
 // Câmeras existentes a reposicionar aprovadas pelo usuário (05/12/2026); as outras
 // viradas para parede ficam como estão, com nota para conferir em campo.
 export const REPOSICIONAR = ['ESC-07', 'ESC-03', 'P04-A', 'P05-B', 'P07-D', 'ESC-06', 'QC21-01', 'P06-H', 'QA10-01'];
+// Avenidas verticais (corredores largos norte-sul): borda oeste (Rua 01, entre os boxes
+// do muro e a Quadra A), entre as quadras (Ruas 10, 19 e 28) e borda leste (Corredor das lojas).
+export const AVENIDAS = ['R01', 'R10', 'R19', 'R28', 'RLJ'];
+export const MAX_COMPLEMENTO = 15;
 /** Distância mínima entre câmeras novas que olham para o mesmo lado (metros). */
 export const DIST_MIN_M = 25;
 

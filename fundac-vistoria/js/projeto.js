@@ -414,7 +414,8 @@ export function gerarProposta(M, { cams: cams0, feirantes: feirantes0, config, a
   const comp = [];
   const conflitoComp = (x, y, d) => [...novasPos, ...comp].find((q) => M.distM(x, y, q.x, q.y) < P.DIST_MIN_M
     && (q.dome || q.dirs.some((b) => difAng(d, b) < 30)) && M.linhaLivre(x, y, q.x, q.y));
-  for (const r of P.RUAS) {
+  const candComp = [];
+  for (const r of P.RUAS.filter((x) => P.AVENIDAS.includes(x.id))) { // só avenidas; ruas estreitas ficam para os feirantes
     const amos = M.porLinha.get(r.id) || [];
     for (let j = 0; j + 1 < tCam.length; j++) {
       const ya = Math.max(tCam[j], r.y0), yb = Math.min(tCam[j + 1], r.y1);
@@ -427,7 +428,15 @@ export function gerarProposta(M, { cams: cams0, feirantes: feirantes0, config, a
       const trecho = amos.filter((i) => M.amostras[i].y > ya + M.pxM(2) && M.amostras[i].y < yb - M.pxM(2));
       if (!trecho.length) continue;
       const jaCob = trecho.filter((i) => cov[i]).length / trecho.length;
-      if (jaCob >= 0.7) continue; // regra: só onde o trecho não está coberto
+      if (jaCob >= 0.5) continue; // regra: só onde o trecho não está coberto
+      candComp.push({ r, j, ya, yb, ym, jaCob });
+    }
+  }
+  // no máximo MAX_COMPLEMENTO pontos, começando pelos trechos menos cobertos
+  candComp.sort((a, b) => a.jaCob - b.jaCob);
+  for (const { r, j, ya, yb, ym, jaCob } of candComp) {
+    if (comp.length >= P.MAX_COMPLEMENTO) break;
+    {
       const e = M.encostar(r.x, ym, 3); const x = e.x, y = e.y;
       const dirs = [M.RUMO.norte, M.RUMO.sul].filter((d) => !conflitoComp(x, y, d));
       if (!dirs.length) continue;
