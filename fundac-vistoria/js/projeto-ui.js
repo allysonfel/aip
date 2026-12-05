@@ -9,8 +9,8 @@ export function instalarProjeto(ctx) {
   const { map, E, G, abrirFolha, fecharFolha, cabeca, acoesFolha, conteudo, toast, esc, planoParaLL, llParaPlano, db, agendarSync, agoraISO, novoId, kv, dadosVistoria, compartilharOuBaixar, estadoBase, aplicarCamadas, ultimoPull, folha } = ctx;
   const $ = (s) => document.querySelector(s);
   const S = {
-    ativo: false, cenario: 'minimo', pontos: new Map(), config: null, motor: null, motorChave: '', sel: null,
-    camadas: { ruas: true, pontos: true, cones: false, cegos: true }, modo: null, novoTipo: null, cob: null,
+    ativo: false, cenario: P.CENARIO_PADRAO, pontos: new Map(), config: null, motor: null, motorChave: '', sel: null,
+    camadas: { ruas: true, pontos: true, cones: false, cegos: true, feirantes: false }, modo: null, novoTipo: null, cob: null,
   };
   const CONFIG_ID = 'pj-config';
   const configPadrao = () => ({ id: CONFIG_ID, kind: 'config', veiculos: [...P.PORTOES_VEICULOS_PADRAO], estac: { norte: true, sul: true }, confirmado: { transversais: false, estac: false, veiculos: false } });
@@ -24,6 +24,7 @@ export function instalarProjeto(ctx) {
   const llDe = (plano) => planoParaLL(plano);
   const llPx = ([x, y]) => planoParaLL(P.uv(x, y));
   const doCenario = (p, c = S.cenario) => p.kind === 'ponto' && !p.apagado && (p.cenarios || []).includes(c);
+  const visivel = (p) => doCenario(p) && (p.tipo !== 'feirante_avaliar' || S.camadas.feirantes || S.sel === p.id);
   const lista = (c = S.cenario) => [...S.pontos.values()].filter((p) => doCenario(p, c));
 
   // ---------------------------------------------------------------- camadas no mapa
@@ -61,7 +62,7 @@ export function instalarProjeto(ctx) {
   function desenharPonto(p) {
     const ant = marc.get(p.id);
     if (ant) { ant.m.remove(); ant.cones.forEach((c) => c.remove()); ant.orig?.remove(); }
-    if (!doCenario(p)) { marc.delete(p.id); return; }
+    if (!visivel(p)) { marc.delete(p.id); return; }
     const ll = llDe(p.plano);
     const sel = S.sel === p.id;
     const m = L.marker(ll, { icon: iconePj(p), draggable: sel, zIndexOffset: sel ? 1600 : p.tipo === 'feirante_avaliar' ? 900 : 1100, autoPan: true, keyboard: false });
@@ -83,8 +84,8 @@ export function instalarProjeto(ctx) {
     marc.set(p.id, { m, cones, orig });
   }
   function redesenhar() {
-    for (const id of [...marc.keys()]) { const p = S.pontos.get(id); if (!p || !doCenario(p)) { const x = marc.get(id); x.m.remove(); x.cones.forEach((c) => c.remove()); x.orig?.remove(); marc.delete(id); } }
-    for (const p of S.pontos.values()) if (doCenario(p)) desenharPonto(p);
+    for (const id of [...marc.keys()]) { const p = S.pontos.get(id); if (!p || !visivel(p)) { const x = marc.get(id); x.m.remove(); x.cones.forEach((c) => c.remove()); x.orig?.remove(); marc.delete(id); } }
+    for (const p of S.pontos.values()) if (visivel(p)) desenharPonto(p);
     agendarCobertura();
     desenharBarra();
   }
@@ -131,9 +132,9 @@ export function instalarProjeto(ctx) {
   function desenharBarra() {
     if (!S.ativo) return;
     const r = J.resumir([...S.pontos.values()], S.cenario);
-    const pct = S.cob ? `${Math.round(S.cob.pctCorredores)}% dos corredores` : '';
-    barra.innerHTML = `<span class="rot-barra">Projeto</span>${P.CENARIOS.map((c) => `<button type="button" class="chip-v ${S.cenario === c.id ? 'ativo' : ''}" data-pj-c="${c.id}" aria-pressed="${S.cenario === c.id}">${c.nome}</button>`).join('')}
-      <span class="pj-info">${r.camerasNovasEquip} câmeras a comprar · ${pct}</span><button type="button" class="chip-v sair" data-pj-c="sair">Sair do projeto</button>`;
+    const chips = P.CENARIOS.length > 1 ? P.CENARIOS.map((c) => `<button type="button" class="chip-v ${S.cenario === c.id ? 'ativo' : ''}" data-pj-c="${c.id}" aria-pressed="${S.cenario === c.id}">${c.nome}</button>`).join('') : `<span class="chip-v ativo">${P.CENARIOS[0].nome}</span>`;
+    barra.innerHTML = `<span class="rot-barra">Projeto</span>${chips}
+      <span class="pj-info">${J.textoResumo(r)}</span><button type="button" class="chip-v sair" data-pj-c="sair">Sair do projeto</button>`;
   }
   barra.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-pj-c]'); if (!b) return;
@@ -149,7 +150,8 @@ export function instalarProjeto(ctx) {
   async function entrar() {
     S.ativo = true; E.projetoAtivo = true;
     await kv.set('projetoAtivo', true);
-    S.cenario = (await kv.get('projetoCenario')) || 'minimo';
+    S.cenario = await kv.get('projetoCenario');
+    if (!P.CENARIOS.some((c) => c.id === S.cenario)) S.cenario = P.CENARIO_PADRAO;
     const cam = await kv.get('projetoCamadas'); if (cam) Object.assign(S.camadas, cam);
     fecharFolha();
     aplicarCamadas();
@@ -350,7 +352,7 @@ export function instalarProjeto(ctx) {
     let n = 1; while (usados.has(`${pre}-M${String(n).padStart(2, '0')}`)) n++;
     const p = {
       id: `pj-m-${novoId()}`.slice(0, 64), kind: 'ponto', auto: false, editado: true, tipo, codigo: `${pre}-M${String(n).padStart(2, '0')}`,
-      plano, local: M.localDe(...P.px(plano)), cenarios: S.cenario === 'minimo' ? ['minimo', 'completo'] : ['completo'],
+      plano, local: M.localDe(...P.px(plano)), cenarios: [S.cenario],
       direcoes: tipo === 'nova_dome' ? [] : tipo === 'nova_corredor' ? [M.RUMO.norte, M.RUMO.sul] : [M.RUMO.norte],
       abertura: eq.abertura, alcance: eq.alcance, altura: eq.altura || '', lente: eq.lente || '', fase: P.tipoPJ(tipo).fase, ia: tipo.startsWith('feirante') ? 'não' : 'sim',
       acao: '', obs: '', criadoEm: agoraISO(),
@@ -452,7 +454,7 @@ export function instalarProjeto(ctx) {
   function telaCamadas() {
     const ch = (k, rot) => `<label class="chave">${rot}<input type="checkbox" data-pj-camada="${k}" ${S.camadas[k] ? 'checked' : ''}></label>`;
     abrirFolha(`${cabeca('Camadas do projeto')}
-      ${ch('pontos', 'Pontos do projeto')}${ch('cones', 'Cobertura estimada (cone de cada câmera)')}${ch('cegos', 'Trechos sem cobertura (vermelho)')}${ch('ruas', 'Ruas e transversais')}
+      ${ch('pontos', 'Pontos do projeto')}${ch('feirantes', 'Esquinas para avaliar câmera de feirante')}${ch('cones', 'Cobertura estimada (cone de cada câmera)')}${ch('cegos', 'Trechos da malha sem cobertura (vermelho)')}${ch('ruas', 'Ruas e transversais')}
       <h3>Legenda</h3>${legendaHTML()}
       <p class="sub" style="margin-top:10px">Linha tracejada: da posição antiga para a nova (reposicionar e substituir). Ruas em azul, transversais em amarelo (contínuas: corredores que precisam de cobertura própria).</p>`);
   }
@@ -462,6 +464,7 @@ export function instalarProjeto(ctx) {
     await kv.set('projetoCamadas', S.camadas);
     aplicar();
     if (el.dataset.pjCamada === 'cegos') atualizarCobertura();
+    if (el.dataset.pjCamada === 'feirantes') redesenhar();
   });
   const legendaHTML = () => `<div class="pj-legenda">${P.TIPOS_PJ.map((t) => `<span><span class="pj-pino ${t.forma} pj-lista-ico pj-mini-ico" style="--c:${t.cor}"><span class="pj-f">${t.icone}</span></span>${esc(t.nome)}</span>`).join('')}<span><i class="pj-cego"></i>Sem cobertura</span></div>`;
 
@@ -474,7 +477,7 @@ export function instalarProjeto(ctx) {
         <button class="btn principal" type="button" data-acao="pj-exp" data-t="pdf">PDF com resumo, mapa e todos os pontos</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="csv">Planilha CSV</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="png">Imagem do mapa (PNG)</button>
-        <button class="btn" type="button" data-acao="pj-exp" data-t="tudo">Baixar os 6 arquivos (os dois cenários)</button>
+        <button class="btn" type="button" data-acao="pj-exp" data-t="tudo">Baixar os 3 arquivos (PDF, planilha e mapa)</button>
       </div>
       <p class="nota">Para trocar de cenário, use "Mínimo" e "Completo" na barra de cima.</p>`);
   }
@@ -485,7 +488,7 @@ export function instalarProjeto(ctx) {
       ...(await estadoBase()), cenario, cenarioNome: P.CENARIOS.find((c) => c.id === cenario).nome, cenarioDesc: P.CENARIOS.find((c) => c.id === cenario).desc,
       pontos, resumo: J.resumir([...S.pontos.values()], cenario), cob: J.cobertura(M, [...S.pontos.values()], cenario, S.config),
       ruas: P.RUAS.map((r) => ({ a: llPx([r.x, r.y0]), b: llPx([r.x, r.y1]), larga: r.larga })), transversais: P.TRANSVERSAIS.map((t) => ({ a: llPx([t.x0, t.y]), b: llPx([t.x1, t.y]), exige: t.exige })),
-      llPx, mostrarCegos: true,
+      llPx, mostrarCegos: S.camadas.cegos, mostrarCones: S.camadas.cones, mostrarFeirantes: S.camadas.feirantes,
     };
   }
   async function exportar(t, cenario) {

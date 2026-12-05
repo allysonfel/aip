@@ -71,6 +71,10 @@ export const ESTACIONAMENTOS = [
       { nome: 'Passagem de pedestres do Portão 10 para o pátio', pos: [1196, 1665], olhaPara: [0, 1] },
       { nome: 'Passagem de pedestres do Portão 09 para o pátio', pos: [1660, 1665], olhaPara: [0, 1] },
     ],
+    perimetro: [
+      { nome: 'Canto sudoeste do pátio, olhando ao longo da cerca sul', pos: [1052, 1793], olhaPara: [1, -0.15] },
+      { nome: 'Canto sudeste do pátio, olhando ao longo da cerca sul', pos: [1753, 1793], olhaPara: [-1, -0.15] },
+    ],
   }),
 ];
 
@@ -80,6 +84,19 @@ export const DENTRO_PORTAO = {
   '01': [0, 1], '02': [0, 1], '03': [0, 1], '04': [0, 1], '05': [0, 1], '06': [-0.5, 0.87],
   '07': [-1, 0], '08': [-0.7, -0.7], '09': [0, -1], '10': [0, -1], '11': [1, 0], '12': [1, 0],
 };
+// Cenário enxuto: só 6 domes (praças, ADM, Camelódromo e 2 cruzamentos grandes
+// de avenida na metade norte, onde a malha tem mais vão entre transversais).
+export const DOMES_ENXUTO = [
+  { codigo: 'D-BA', pos: [958, 857], local: 'Bloco A (praça)', alcance: 22, oque: 'praça do Bloco A' },
+  { codigo: 'D-BB', pos: [1840, 854], local: 'Bloco B (praça)', alcance: 22, oque: 'praça do Bloco B' },
+  { codigo: 'D-ADM', pos: [819, 1052], local: 'Frente da ADM Feira (Transversal 9)', alcance: 15, oque: 'em volta da ADM' },
+  { codigo: 'D-CAM', pos: [1353, 1052], local: 'Canto noroeste do Camelódromo (Rua 22 × Transversal 9)', alcance: 15, oque: 'em volta do Camelódromo' },
+  { codigo: 'D-X1', pos: [778, 466], local: 'Rua 10 × Transversal 4', alcance: 15, oque: 'cruzamento grande de avenida' },
+  { codigo: 'D-X2', pos: [1642, 466], local: 'Rua 28 × Transversal 4', alcance: 15, oque: 'cruzamento grande de avenida' },
+];
+/** Distância mínima entre câmeras novas que olham para o mesmo lado (metros). */
+export const DIST_MIN_M = 25;
+
 // Portões com passagem de veículos (proposta inicial; o usuário confirma no app).
 export const PORTOES_VEICULOS_PADRAO = ['09', '10', '11'];
 
@@ -107,7 +124,7 @@ export const TIPOS_PJ = [
   { id: 'recuperar', nome: 'Recuperar', curto: 'Recuperar', cor: '#ef4444', forma: 'circulo', fase: 1, grupo: 'existente', icone: ic(`<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5Z" ${S}/><path d="M7 17l-1.5 1.5" ${S}/>`) },
   { id: 'feirante_aproveitar', nome: 'Feirante – aproveitar', curto: 'Feirante aproveitar', cor: '#a855f7', forma: 'losango', fase: 4, grupo: 'feirante', icone: ic(`<path d="M6 12.5l4 4L18 8" ${S}/>`) },
   { id: 'feirante_avaliar', nome: 'Feirante – avaliar', curto: 'Feirante avaliar', cor: '#e9d5ff', forma: 'losango', fase: 4, grupo: 'feirante', icone: ic('<text x="12" y="17.5" text-anchor="middle" font-size="16" font-weight="800" font-family="Barlow, sans-serif" fill="#000">?</text>') },
-  { id: 'nova_corredor', nome: 'Nova – corredor (lente dupla)', curto: 'Nova corredor', cor: '#5fd3ff', forma: 'quadrado', fase: 4, grupo: 'nova', icone: ic(`<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" ${S}/>`) },
+  { id: 'nova_corredor', nome: 'Nova – transversal (lente longa)', curto: 'Nova transversal', cor: '#5fd3ff', forma: 'quadrado', fase: 3, grupo: 'nova', icone: ic(`<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" ${S}/>`) },
   { id: 'nova_dome', nome: 'Nova – dome 360°', curto: 'Nova dome 360°', cor: '#3b82f6', forma: 'quadrado', fase: 3, grupo: 'nova', icone: ic(`<circle cx="12" cy="12" r="7.5" ${S}/><circle cx="12" cy="12" r="2.2" fill="#000"/>`) },
   { id: 'nova_portao', nome: 'Nova – portão', curto: 'Nova portão', cor: '#ffffff', forma: 'quadrado', fase: 1, grupo: 'nova', icone: ic(`<path d="M5 20V6h14v14M9 20v-9h6v9" ${S}/>`) },
   { id: 'nova_placa', nome: 'Nova – leitura de placa', curto: 'Nova leitura de placa', cor: '#f472b6', forma: 'quadrado', fase: 2, grupo: 'nova', icone: ic('<rect x="3" y="7" width="18" height="10" rx="2" fill="none" stroke="#000" stroke-width="2.2"/><text x="12" y="15.3" text-anchor="middle" font-size="7.5" font-weight="800" font-family="Barlow, sans-serif" fill="#000">ABC</text>') },
@@ -117,19 +134,19 @@ export const tipoPJ = (id) => TIPOS_PJ.find((t) => t.id === id) || TIPOS_PJ[0];
 
 export const FASES = [
   { n: 1, nome: 'Recuperar as paradas e substituir as câmeras dos 12 portões' },
-  { n: 2, nome: 'Estacionamento e leitura de placas' },
-  { n: 3, nome: 'Reposicionar as existentes e instalar os domes nos cruzamentos e praças' },
-  { n: 4, nome: 'Corredores (câmeras novas + feirantes aproveitadas)' },
+  { n: 2, nome: 'Estacionamento: leitura de placa, domes e perímetro' },
+  { n: 3, nome: 'Transversais principais (lente longa), domes e reposicionamento' },
+  { n: 4, nome: 'Corredores internos: avaliar e integrar câmeras dos feirantes' },
 ];
 
 export const CENARIOS = [
-  { id: 'minimo', nome: 'Mínimo', desc: 'O menor número de câmeras novas com pouco ponto cego: portões substituídos, estacionamento, uma lente dupla no meio de cada rua, domes nos cruzamentos principais e reposicionamentos.' },
-  { id: 'completo', nome: 'Completo', desc: 'Sem ponto cego: tudo do mínimo e mais lente dupla nos cruzamentos de rua com transversal até cobrir todos os corredores.' },
+  { id: 'enxuto', nome: 'Enxuto', malha: true, desc: 'Cobre a malha da feira, não cada corredor: portões substituídos, câmeras de lente longa ao longo das transversais principais (uma a cada 50–60 m), 6 domes (Blocos A e B, ADM, Camelódromo e 2 cruzamentos grandes) e estacionamento. Os corredores internos ficam para as câmeras dos feirantes, avaliadas em campo.' },
 ];
+export const CENARIO_PADRAO = 'enxuto';
 
 // Padrões de equipamento por tipo (o que vai na planilha do instalador).
 export const EQUIP = {
-  corredor: { lente: 'IP 4 MP, lente 6–8 mm (identifica pessoa a 25–30 m)', altura: '3 m', alcance: 27, abertura: 40 },
+  corredor: { lente: 'IP 4 MP, lente longa 6–8 mm (identifica pessoa a 25–30 m)', altura: '3,5–4 m', alcance: 30, abertura: 35 },
   dome: { lente: 'Dome 360° (olho de peixe) IP 4 MP', altura: '3,5–4 m', alcance: 15, abertura: 360 },
   domeEst: { lente: 'Dome 360° (olho de peixe) IP 4 MP', altura: 'poste de 6–8 m', alcance: 20, abertura: 360 },
   saida: { lente: 'IP 4 MP, lente 4 mm', altura: '2,5–3 m', alcance: 15, abertura: 70 },

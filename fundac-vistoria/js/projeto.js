@@ -192,7 +192,7 @@ export function gerarProposta(M, { cams: cams0, feirantes: feirantes0, config, a
   const novos = (lista, alvo = cov) => lista.reduce((n, i) => n + (alvo[i] ? 0 : 1), 0);
   const ponto = (o) => {
     const { x, y, ...resto } = o;
-    const p = { kind: 'ponto', auto: true, editado: false, cenarios: ['minimo', 'completo'], direcoes: [], ia: 'sim', obs: '', altura: '', lente: '', fase: P.tipoPJ(o.tipo).fase, ...resto, plano: P.uv(x, y) };
+    const p = { kind: 'ponto', auto: true, editado: false, cenarios: P.CENARIOS.map((c) => c.id), direcoes: [], ia: 'sim', obs: '', altura: '', lente: '', fase: P.tipoPJ(o.tipo).fase, ...resto, plano: P.uv(x, y) };
     p.id = o.origemId && ['existente_ok', 'reposicionar', 'recuperar', 'feirante_aproveitar', 'feirante_avaliar'].includes(o.tipo) ? `pj-ex-${o.origemId}`.replace(/[^A-Za-z0-9-]/g, '').slice(0, 64) : idDoCodigo(p.codigo);
     if (!p.local) p.local = M.localDe(x, y);
     pontos.push(p);
@@ -203,6 +203,13 @@ export function gerarProposta(M, { cams: cams0, feirantes: feirantes0, config, a
   const textoM = (n) => `${Math.round(n)} m`;
   const alturaNome = (id) => (alturas.find((a) => a.id === id) || {}).nome || '';
   const estOk = (id) => !config.estac || config.estac[id] !== false;
+
+  // regra: nenhuma câmera nova a menos de 25 m de outra que olhe para o mesmo lado
+  const novasPos = [];
+  const difAng = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  const conflito = (x, y, dirs, dome) => novasPos.find((q) => M.distM(x, y, q.x, q.y) < P.DIST_MIN_M
+    && (dome ? q.dome : !q.dome && dirs.some((a) => q.dirs.some((b) => difAng(a, b) < 30))));
+  const registrar = (k) => { const p = pontos[k]; const [x, y] = P.px(p.plano); novasPos.push({ x, y, dirs: p.direcoes || [], dome: (p.abertura || 0) >= 360, codigo: p.codigo }); };
 
   // ------------------------------------------------ 1. portões: 24 câmeras substituídas
   const usadas = new Set();
@@ -219,23 +226,25 @@ export function gerarProposta(M, { cams: cams0, feirantes: feirantes0, config, a
     const aviso = 'Câmera IP 4 MP, inclinação máxima de 15–20° para baixo. Linha de contagem no vão do portão.';
     const sx = g.x + w[0] * mPx(5), sy = g.y + w[1] * mPx(5);
     let k = ponto({
-      tipo: 'substituir', codigo: `P${g.n}-SAI`, x: sx, y: sy, local: `Portão ${g.n} (dentro da feira, a 5 m do portão)`, direcoes: [dentroR], abertura: P.EQUIP.saida.abertura, alcance: P.EQUIP.saida.alcance,
+      tipo: 'substituir', codigo: `P${g.n}-S`, x: sx, y: sy, local: `Portão ${g.n} (dentro da feira, a 5 m do portão)`, direcoes: [dentroR], abertura: P.EQUIP.saida.abertura, alcance: P.EQUIP.saida.alcance,
       acao: 'Substituir por câmera nova "saída": dentro da feira, a 4–6 m do portão, virada para o corredor que leva ao portão (pega de frente quem sai).',
       altura: P.EQUIP.saida.altura, lente: P.EQUIP.saida.lente, obs: `${descVelha(velhas[0])} ${aviso}${g.aprox ? ' Posição do Portão 03 aproximada na planta.' : ''}`, origemId: velhas[0] ? velhas[0].id : null, origemPlano: velhas[0] ? P.uv(velhas[0].x, velhas[0].y) : null,
     });
-    marcar(M.cobertas(camDe(pontos[k])), k);
+    marcar(M.cobertas(camDe(pontos[k])), k); registrar(k);
     const ex = g.x + w[0] * mPx(1), ey = g.y + w[1] * mPx(1);
     k = ponto({
-      tipo: 'substituir', codigo: `P${g.n}-ENT`, x: ex, y: ey, local: `Portão ${g.n} (no vão)`, direcoes: [foraR], abertura: P.EQUIP.entrada.abertura, alcance: P.EQUIP.entrada.alcance,
+      tipo: 'substituir', codigo: `P${g.n}-E`, x: ex, y: ey, local: `Portão ${g.n} (no vão)`, direcoes: [foraR], abertura: P.EQUIP.entrada.abertura, alcance: P.EQUIP.entrada.alcance,
       acao: 'Substituir por câmera nova "entrada": no portão, enquadrando só o vão de passagem (pega de frente quem entra e o veículo parado na frente), não a calçada toda.',
       altura: P.EQUIP.entrada.altura, lente: P.EQUIP.entrada.lente, obs: `${descVelha(velhas[1])} ${aviso}`, origemId: velhas[1] ? velhas[1].id : null, origemPlano: velhas[1] ? P.uv(velhas[1].x, velhas[1].y) : null,
     });
-    marcar(M.cobertas(camDe(pontos[k])), k);
-    if ((config.veiculos || []).includes(g.n) && !entradasEstac.has(g.n)) {
+    marcar(M.cobertas(camDe(pontos[k])), k); registrar(k);
+    // portão que dá no estacionamento: a leitura de placa fica na entrada do estacionamento
+    const juntoEstac = P.ESTACIONAMENTOS.some((e) => estOk(e.id) && M.distM(g.x, g.y, Math.max(e.r[0], Math.min(g.x, e.r[2])), Math.max(e.r[1], Math.min(g.y, e.r[3]))) < 40);
+    if ((config.veiculos || []).includes(g.n) && !entradasEstac.has(g.n) && !juntoEstac) {
       const lado = [-w[1], w[0]];
       const lx = g.x + w[0] * mPx(2) + lado[0] * mPx(1.5), ly = g.y + w[1] * mPx(2) + lado[1] * mPx(1.5);
       ponto({
-        tipo: 'nova_placa', codigo: `LPR-P${g.n}`, x: lx, y: ly, local: `Portão ${g.n}`, direcoes: [(foraR + 12) % 360], abertura: P.EQUIP.placa.abertura, alcance: P.EQUIP.placa.alcance,
+        tipo: 'nova_placa', codigo: `L-P${g.n}`, x: lx, y: ly, local: `Portão ${g.n}`, direcoes: [(foraR + 12) % 360], abertura: P.EQUIP.placa.abertura, alcance: P.EQUIP.placa.alcance,
         acao: 'Instalar leitura de placa dos veículos que entram e saem pelo portão.', altura: P.EQUIP.placa.altura, lente: P.EQUIP.placa.lente,
         obs: 'Ângulo baixo e de frente para a placa. Portão marcado como de passagem de veículos (confirmar).',
       });
@@ -276,210 +285,140 @@ export function gerarProposta(M, { cams: cams0, feirantes: feirantes0, config, a
     avaliadas.push({ c, cam, vis, util: vis.length * 1.5 });
   }
   avaliadas.sort((a, b) => b.util - a.util);
-  const aceitasPos = [];
   for (const a of avaliadas) {
     const { c, cam, vis } = a;
-    const vizinhas = avaliadas.filter((o) => o !== a && M.distM(o.c.x, o.c.y, c.x, c.y) <= 5);
-    const ganho = novos(vis) * 1.5;
-    let motivo = null;
-    if (c.direcao == null) motivo = null; // sem direção registrada: fica, com aviso
-    else if (a.util < 6) motivo = `Virada para parede, box ou calçada: cobre só ${textoM(a.util)} de corredor.`;
-    else if (ganho < Math.max(6, a.util * 0.4)) {
-      const conta = new Map();
-      for (const i of vis) if (cov[i] && dono[i] >= 0) conta.set(dono[i], (conta.get(dono[i]) || 0) + 1);
-      const top = [...conta.entries()].sort((x, y) => y[1] - x[1])[0];
-      motivo = `Aponta para trecho já coberto${top ? ` por ${pontos[top[0]].codigo}` : ''} (só ${textoM(ganho)} novos de ${textoM(a.util)}).`;
-    } else if (vizinhas.length >= 2 && aceitasPos.filter((q) => M.distM(q.x, q.y, c.x, c.y) <= 5).length >= 2) {
-      motivo = `Amontoada no mesmo ponto com ${vizinhas.map((v) => v.c.codigo).join(', ')}.`;
-    }
+    // enxuto: só muda de direção quem está virada para parede, box ou calçada
+    const motivo = c.direcao != null && a.util < 6 ? `Virada para parede, box ou calçada: cobre só ${textoM(a.util)} de corredor.` : null;
     if (motivo) { repos.push({ ...a, motivo }); continue; }
     const k = ponto({
       tipo: 'existente_ok', codigo: c.codigo, x: c.x, y: c.y, direcoes: cam.direcoes, abertura: cam.abertura, alcance: cam.alcance, origemId: c.id,
       acao: 'Manter como está.', altura: alturaNome(c.altura), lente: 'Câmera existente', ia: c.prioridadeIA === 'sim' ? 'sim' : 'não', fase: null,
       obs: (c.direcao == null ? 'Direção não registrada na vistoria: conferir para onde aponta.' : `Cobre cerca de ${textoM(a.util)} de corredor ou área útil.`) + notaAjuste(c),
     });
-    aceitasPos.push({ x: c.x, y: c.y });
     marcar(vis, k);
   }
 
-  // ------------------------------------------------ 4. domes (cruzamentos, praças, ADM, Camelódromo)
-  const domesFeitos = [];
-  let nd = 0;
-  for (const d of P.DOMES) {
+  // ------------------------------------------------ 4. domes 360° (só 6)
+  for (const d of P.DOMES_ENXUTO) {
     const [x, y] = d.pos;
-    if (M.portoes.some((g) => M.distM(x, y, g.x, g.y) < 12)) continue;
-    if (domesFeitos.some((q) => M.distM(x, y, q[0], q[1]) < 12)) continue;
-    domesFeitos.push([x, y]);
-    nd++;
-    const onde = d.local === 'cruzamento' ? 'cruzamento de avenida' : d.local === 'adm' ? 'em volta da ADM' : d.local === 'camelodromo' ? 'em volta do Camelódromo' : 'praça';
+    if (conflito(x, y, [], true)) continue;
     const k = ponto({
-      tipo: 'nova_dome', codigo: `DM-${pad2(nd)}`, x, y, direcoes: [], abertura: 360, alcance: d.alcance, fase: 3,
-      acao: `Instalar dome 360° (${onde}).`, altura: P.EQUIP.dome.altura, lente: P.EQUIP.dome.lente,
+      tipo: 'nova_dome', codigo: d.codigo, x, y, local: d.local, direcoes: [], abertura: 360, alcance: d.alcance, fase: 3,
+      acao: `Instalar dome 360° (${d.oque}).`, altura: P.EQUIP.dome.altura, lente: P.EQUIP.dome.lente,
     });
-    marcar(M.cobertas(camDe(pontos[k])), k);
+    marcar(M.cobertas(camDe(pontos[k])), k); registrar(k);
   }
 
-  // ------------------------------------------------ 5. estacionamentos
+  // ------------------------------------------------ 5. estacionamentos: placa, domes em poste alto e perímetro
   for (const e of P.ESTACIONAMENTOS) {
     if (!estOk(e.id)) continue;
-    let ne = 0;
+    const pre = e.sigla; // EN ou ES
     e.entradas.forEach((en, j) => {
       const dir = M.rumoPx(...en.olhaPara);
       const k = ponto({
-        tipo: 'nova_placa', codigo: `LPR-${e.sigla}-${j + 1}`, x: en.pos[0], y: en.pos[1], local: e.nome, direcoes: [dir], abertura: P.EQUIP.placa.abertura, alcance: P.EQUIP.placa.alcance, fase: 2,
+        tipo: 'nova_placa', codigo: `${pre}-L${j + 1}`, x: en.pos[0], y: en.pos[1], local: e.nome, direcoes: [dir], abertura: P.EQUIP.placa.abertura, alcance: P.EQUIP.placa.alcance, fase: 2,
         acao: `Instalar leitura de placa: ${en.nome.toLowerCase()}.`, altura: P.EQUIP.placa.altura, lente: P.EQUIP.placa.lente,
         obs: `${en.portao ? `Serve também ao Portão ${en.portao}. ` : ''}Posição proposta: confirmar por onde os veículos entram e saem.`,
       });
-      marcar(M.cobertas(camDe(pontos[k])), k);
+      marcar(M.cobertas(camDe(pontos[k])), k); // leitura de placa: função própria, fora da regra dos 25 m
     });
     e.domes.forEach(([x, y], j) => {
+      if (conflito(x, y, [], true)) return;
       const k = ponto({
-        tipo: 'nova_dome', codigo: `DM-${e.sigla}-${j + 1}`, x, y, local: e.nome, direcoes: [], abertura: 360, alcance: P.EQUIP.domeEst.alcance, fase: 2,
+        tipo: 'nova_dome', codigo: `${pre}-D${j + 1}`, x, y, local: e.nome, direcoes: [], abertura: 360, alcance: P.EQUIP.domeEst.alcance, fase: 2,
         acao: 'Instalar dome 360° em poste alto cobrindo o pátio.', altura: P.EQUIP.domeEst.altura, lente: P.EQUIP.domeEst.lente,
       });
-      marcar(M.cobertas(camDe(pontos[k])), k);
+      marcar(M.cobertas(camDe(pontos[k])), k); registrar(k);
     });
-    e.pedestres.forEach((pd) => {
-      ne++;
+    let nc = 0;
+    [...e.pedestres.map((x) => ({ ...x, acesso: true })), ...(e.perimetro || [])].forEach((pd) => {
+      const dir = M.rumoPx(...pd.olhaPara);
+      if (conflito(pd.pos[0], pd.pos[1], [dir], false)) return;
       const k = ponto({
-        tipo: 'nova_estacionamento', codigo: `EST-${e.sigla}-${pad2(ne)}`, x: pd.pos[0], y: pd.pos[1], local: e.nome, direcoes: [M.rumoPx(...pd.olhaPara)], abertura: P.EQUIP.est.abertura, alcance: P.EQUIP.est.alcance, fase: 2,
-        acao: `Instalar câmera no perímetro: ${pd.nome.toLowerCase()}.`, altura: P.EQUIP.est.altura, lente: P.EQUIP.est.lente, obs: 'Posição do acesso a confirmar em campo.',
+        tipo: 'nova_estacionamento', codigo: `${pre}-C${++nc}`, x: pd.pos[0], y: pd.pos[1], local: e.nome, direcoes: [dir], abertura: P.EQUIP.est.abertura, alcance: P.EQUIP.est.alcance, fase: 2,
+        acao: `Instalar câmera no perímetro: ${pd.nome.toLowerCase()}.`, altura: P.EQUIP.est.altura, lente: P.EQUIP.est.lente, obs: pd.acesso ? 'Posição do acesso a confirmar em campo.' : 'Posição a confirmar em campo.',
       });
-      marcar(M.cobertas(camDe(pontos[k])), k);
+      marcar(M.cobertas(camDe(pontos[k])), k); registrar(k);
     });
-    // sem ponto cego entre as fileiras: completa pela borda do pátio
-    const alvo = M.amostras.filter((s) => s.area === e.id).map((s) => s.i);
-    const cands = [];
-    const [x0, y0, x1, y1] = e.r, ins = mPx(1), st = mPx(4);
-    for (let x = x0 + ins; x <= x1 - ins; x += st) { cands.push([x, y0 + ins]); cands.push([x, y1 - ins]); }
-    for (let y = y0 + ins; y <= y1 - ins; y += st) { cands.push([x0 + ins, y]); cands.push([x1 - ins, y]); }
-    for (let rodada = 0; rodada < 8; rodada++) {
-      const faltam = alvo.filter((i) => !cov[i]);
-      if (faltam.length <= alvo.length * 0.02) break;
-      let melhor = null;
-      const faltaSet = new Set(faltam);
-      for (const [x, y] of cands) {
-        const vis = M.vistoDe(x, y, P.EQUIP.est.alcance);
-        for (let b = 0; b < 360; b += 15) {
-          let g = 0;
-          for (const v of vis) if (faltaSet.has(v.i) && M.naDirecao(v.b, [b], P.EQUIP.est.abertura)) g++;
-          if (!melhor || g > melhor.g) melhor = { x, y, b, g };
-        }
-      }
-      if (!melhor || melhor.g < 4) break;
-      ne++;
+  }
+
+  // ------------------------------------------------ 6. transversais principais: lente longa a cada 50–60 m
+  for (const t of P.TRANSVERSAIS.filter((x) => x.exige)) {
+    const L = M.distM(t.x0, t.y, t.x1, t.y);
+    const n = Math.max(1, Math.ceil(L / 60));
+    const passoPx = (t.x1 - t.x0) / n;
+    const xsRua = P.RUAS.filter((r) => t.y >= r.y0 - 15 && t.y <= r.y1 + 15).map((r) => r.x);
+    for (let i = 0; i < n; i++) {
+      let x = t.x0 + passoPx * (i + 0.5);
+      // monta no cruzamento mais perto (até 5 m), onde há estrutura para o aparelho
+      const xr = xsRua.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a), x);
+      if (M.distM(xr, t.y, x, t.y) <= 5) x = xr;
+      const e = M.encostar(x, t.y, 4); x = e.x; const y = e.y;
+      const ateOeste = M.distM(x, y, t.x0, t.y), ateLeste = M.distM(x, y, t.x1, t.y);
+      let dirs = [];
+      if (ateLeste >= 12) dirs.push(M.RUMO.leste);
+      if (ateOeste >= 12) dirs.push(M.RUMO.oeste);
+      const bloqueadas = dirs.filter((d) => conflito(x, y, [d], false));
+      dirs = dirs.filter((d) => !bloqueadas.includes(d));
+      if (!dirs.length) continue;
+      const dupla = dirs.length === 2;
+      const daT = t.nome.startsWith('Corredor') ? `do ${t.nome.toLowerCase()}` : `da ${t.nome}`;
+      const quem = bloqueadas.map((d) => conflito(x, y, [d], false)?.codigo).filter(Boolean);
       const k = ponto({
-        tipo: 'nova_estacionamento', codigo: `EST-${e.sigla}-${pad2(ne)}`, x: melhor.x, y: melhor.y, local: e.nome, direcoes: [melhor.b], abertura: P.EQUIP.est.abertura, alcance: P.EQUIP.est.alcance, fase: 2,
-        acao: 'Instalar câmera para fechar o ponto cego entre as fileiras de carros.', altura: P.EQUIP.est.altura, lente: P.EQUIP.est.lente,
+        tipo: 'nova_corredor', codigo: `${t.id}-${i + 1}`, x, y, direcoes: dirs, abertura: P.EQUIP.corredor.abertura, alcance: P.EQUIP.corredor.alcance, fase: 3,
+        acao: dupla ? `Instalar aparelho de lente dupla olhando ao longo ${daT}, uma lente para cada sentido.` : `Instalar câmera de lente longa olhando ao longo ${daT} (${cardeal(dirs[0])}).`,
+        altura: P.EQUIP.corredor.altura, lente: dupla ? `Aparelho de lente dupla: ${P.EQUIP.corredor.lente}` : P.EQUIP.corredor.lente,
+        obs: `Uma a cada ${Math.round(L / n)} m ao longo da transversal.${quem.length ? ` Sem a lente do outro sentido: ${quem.join(', ')} já olha para lá a menos de ${P.DIST_MIN_M} m.` : ''}`,
       });
-      marcar(M.cobertas(camDe(pontos[k])), k);
+      marcar(M.cobertas(camDe(pontos[k])), k); registrar(k);
     }
   }
 
-  // ------------------------------------------------ 6. reposicionar (posição e direção novas)
-  const ocupados = [];
+  // ------------------------------------------------ 7. reposicionar: só mudar a direção, no mesmo lugar
   for (const r of repos) {
     const { c } = r;
-    const cands = [{ x: c.x, y: c.y, onde: null }];
-    for (const z of M.cruzamentos) { const d = M.distM(z.x, z.y, c.x, c.y); if (d <= 40 && d > 3) cands.push({ x: z.x, y: z.y, onde: z }); }
     let melhor = null;
-    for (const cd of cands) {
-      if (ocupados.some((o) => M.distM(o.x, o.y, cd.x, cd.y) < 3)) continue;
-      const vis = M.vistoDe(cd.x, cd.y, c.alcance || 25);
-      const mover = M.distM(cd.x, cd.y, c.x, c.y);
-      for (const b of M.RUMOS8) {
-        let g = 0;
-        for (const v of vis) if (!cov[v.i] && M.naDirecao(v.b, [b], c.abertura || 70)) g++;
-        const nota = g * 1.5 - 0.15 * mover;
-        if (!melhor || nota > melhor.nota) melhor = { ...cd, b, g, nota, mover };
-      }
+    const vis = M.vistoDe(c.x, c.y, c.alcance || 25);
+    for (const b of M.RUMOS8) {
+      let util = 0, g = 0;
+      for (const v of vis) if (M.naDirecao(v.b, [b], c.abertura || 70)) { util++; if (!cov[v.i]) g++; }
+      const nota = util + g * 0.5;
+      if (!melhor || nota > melhor.nota) melhor = { b, util, g, nota };
     }
-    // sem trecho descoberto por perto: não inventa mudança; sugere levar para um ponto cego
-    const semGanho = !melhor || melhor.g * 1.5 < 3;
-    if (semGanho) melhor = { x: c.x, y: c.y, b: c.direcao ?? melhor?.b ?? 0, g: 0, mover: 0 };
-    ocupados.push({ x: melhor.x, y: melhor.y });
-    const muda = melhor.mover > 3;
+    // só vale mudar se a virada ganhar pelo menos 15 m de corredor; senão fica, com nota para conferir
+    if (!melhor || melhor.util * 1.5 < 15) {
+      const k = ponto({
+        tipo: 'existente_ok', codigo: c.codigo, x: c.x, y: c.y, direcoes: c.direcao != null ? [c.direcao] : [], abertura: c.abertura || 70, alcance: c.alcance || 25, origemId: c.id,
+        acao: 'Manter. Conferir em campo para onde aponta.', altura: alturaNome(c.altura), lente: 'Câmera existente', ia: c.prioridadeIA === 'sim' ? 'sim' : 'não', fase: null,
+        obs: `Pela posição do GPS parece ${r.motivo.replace('Virada para', 'virada para').replace(/:.*$/, '')}, mas virar não ajudaria muito. Conferir no local.`,
+      });
+      marcar(M.cobertas(camDe(pontos[k])), k);
+      continue;
+    }
+    const semGanho = false;
     const k = ponto({
-      tipo: 'reposicionar', codigo: c.codigo, x: melhor.x, y: melhor.y, direcoes: [melhor.b], abertura: c.abertura || 70, alcance: c.alcance || 25, origemId: c.id,
-      origemPlano: muda ? P.uv(c.x, c.y) : null, direcaoAntes: c.direcao,
-      acao: semGanho ? 'Remanejar: não há trecho sem cobertura num raio de 40 m. Levar para um ponto cego (em vermelho no mapa) ou guardar como reserva.' : muda ? `Mudar de lugar (cerca de ${textoM(melhor.mover)}) para ${M.localDe(melhor.x, melhor.y)} e virar para ${textoRumo(melhor.b)}.` : `Virar de ${textoRumo(c.direcao ?? 0)} para ${textoRumo(melhor.b)}.`,
+      tipo: 'reposicionar', codigo: c.codigo, x: c.x, y: c.y, direcoes: [semGanho ? (c.direcao ?? 0) : melhor.b], abertura: c.abertura || 70, alcance: c.alcance || 25, origemId: c.id,
+      direcaoAntes: c.direcao,
+      acao: semGanho ? 'Remanejar: daqui ela não pega corredor em nenhuma direção. Levar para um ponto cego da malha ou guardar como reserva.' : `Virar de ${textoRumo(c.direcao ?? 0)} para ${textoRumo(melhor.b)} (no mesmo lugar).`,
       altura: '2,5–3 m', lente: 'Câmera existente', ia: c.prioridadeIA === 'sim' ? 'sim' : 'não', fase: 3,
-      obs: semGanho ? r.motivo : `${r.motivo} Na nova posição cobre cerca de ${textoM(melhor.g * 1.5)} sem cobertura.`,
+      obs: semGanho ? r.motivo : `${r.motivo} Virada, passa a cobrir cerca de ${textoM(melhor.util * 1.5)}.`,
     });
     marcar(M.cobertas(camDe(pontos[k])), k);
   }
 
-  // ------------------------------------------------ 7. corredores: cenário mínimo (lente dupla no meio de cada rua)
-  const R = P.EQUIP.corredor.alcance;
-  const usadosCruz = new Set();
-  const lenteDupla = (z, linhaRua, cenarios, motivo) => {
-    const ehRua = linhaRua;
-    const codigo = ehRua ? `CR-${z.r.id}-${z.t.id}` : `CR-${z.t.id}-${z.r.id}`;
-    const dirs = ehRua ? [M.RUMO.norte, M.RUMO.sul] : [M.RUMO.leste, M.RUMO.oeste];
-    usadosCruz.add(codigo);
-    return ponto({
-      tipo: 'nova_corredor', codigo, x: z.x, y: z.y, cenarios, direcoes: dirs, abertura: P.EQUIP.corredor.abertura, alcance: R, fase: 4,
-      acao: `Instalar aparelho de lente dupla no cruzamento, uma lente para cada lado da ${ehRua ? z.r.nome : z.t.nome}.`,
-      altura: P.EQUIP.corredor.altura, lente: P.EQUIP.corredor.lente, obs: motivo,
-    });
-  };
-  const covMin = cov.slice();
-  for (const r of P.RUAS) {
-    const zs = M.cruzamentos.filter((z) => z.r === r);
-    if (!zs.length) continue;
-    const meio = (r.y0 + r.y1) / 2;
-    const z = zs.reduce((a, b) => (Math.abs(b.y - meio) < Math.abs(a.y - meio) ? b : a));
-    const trecho = (M.porLinha.get(r.id) || []).filter((i) => M.distM(r.x, M.amostras[i].y, z.x, z.y) <= R);
-    const jaCoberto = trecho.length ? trecho.filter((i) => covMin[i]).length / trecho.length : 1;
-    if (jaCoberto >= 0.8) continue; // regra: não colocar onde já há câmera boa cobrindo o mesmo trecho
-    const k = lenteDupla(z, true, ['minimo', 'completo'], 'Meio da rua (cenário mínimo).');
-    marcar(M.cobertas(camDe(pontos[k])), k, covMin, null);
-  }
-
-  // ------------------------------------------------ 8. corredores: cenário completo (sem ponto cego)
-  const covC = covMin.slice();
-  const cobrirLinha = (idLinha, ehRua) => {
-    const ordem = (M.porLinha.get(idLinha) || []).slice().sort((a, b) => (ehRua ? M.amostras[a].y - M.amostras[b].y : M.amostras[a].x - M.amostras[b].x));
-    const coord = (i) => (ehRua ? M.amostras[i].y : M.amostras[i].x);
-    const cands = M.cruzamentos.filter((z) => (ehRua ? z.r.id === idLinha : z.t.id === idLinha)).map((z) => ({ z, c: ehRua ? z.y : z.x })).sort((a, b) => a.c - b.c);
-    if (!cands.length) return;
-    const Rpx = M.pxM(R) * 0.92;
-    const pular = new Set();
-    for (let guarda = 0; guarda < 80; guarda++) {
-      const u = ordem.find((i) => !covC[i] && !pular.has(i));
-      if (u == null) return;
-      const su = coord(u);
-      const okc = cands.filter((q) => q.c <= su + Rpx && q.c >= su - Rpx);
-      const pega = okc.length ? okc[okc.length - 1] : cands.reduce((a, b) => (Math.abs(b.c - su) < Math.abs(a.c - su) ? b : a));
-      const codigo = ehRua ? `CR-${pega.z.r.id}-${pega.z.t.id}` : `CR-${pega.z.t.id}-${pega.z.r.id}`;
-      if (usadosCruz.has(codigo)) { pular.add(u); continue; }
-      const k = lenteDupla(pega.z, ehRua, ['completo'], 'Cruzamento adicional para não deixar ponto cego (cenário completo).');
-      const cob = M.cobertas(camDe(pontos[k]));
-      if (!cob.includes(u)) pular.add(u);
-      marcar(cob, k, covC, null);
-    }
-  };
-  for (const r of P.RUAS) cobrirLinha(r.id, true);
-  for (const t of P.TRANSVERSAIS) if (t.exige) cobrirLinha(t.id, false);
-
-  // ------------------------------------------------ 9. esquinas sem cobertura: feirante a avaliar
+  // ------------------------------------------------ 8. corredores internos: feirante a avaliar (camada opcional)
   const cadastrados = feirantes.filter((f) => f.status !== 'descartar');
-  const esquinas = new Map();
-  for (const [cen, cv] of [['minimo', covMin], ['completo', covC]]) {
-    for (const z of M.cruzamentos) {
-      if (z.s < 0 || cv[z.s]) continue;
-      if (cadastrados.some((f) => M.distM(f.x, f.y, z.x, z.y) <= 8)) continue;
-      const codigo = `FA-${z.r.id}-${z.t.id}`;
-      if (esquinas.has(codigo)) { esquinas.get(codigo).cenarios.push(cen); continue; }
-      const p = { z, cenarios: [cen] };
-      esquinas.set(codigo, p);
-    }
-  }
-  for (const [codigo, { z, cenarios }] of esquinas) {
-    ponto({
-      tipo: 'feirante_avaliar', codigo, x: z.x + M.pxM(1.2), y: z.y + M.pxM(1.2), cenarios, direcoes: [], abertura: P.EQUIP.feirante.abertura, alcance: P.EQUIP.feirante.alcance, fase: 4, ia: 'não',
-      acao: 'Procurar câmera de feirante nesta esquina e avaliar.', lente: P.EQUIP.feirante.lente,
-      obs: 'Esquina sem cobertura da AIP. Só passa para "aproveitar" se for IP, tiver RTSP ou ONVIF, no mínimo 2 MP, pegar o corredor e o dono autorizar.',
+  for (const r of P.RUAS) {
+    const zs = M.cruzamentos.filter((z) => z.r === r && !z.t.exige).sort((a, b) => a.y - b.y);
+    zs.forEach((z, j) => {
+      if (j % 2) return; // uma esquina sim, outra não (cerca de 25 m)
+      if (z.s < 0 || cov[z.s]) return;
+      if (cadastrados.some((f) => M.distM(f.x, f.y, z.x, z.y) <= 8)) return;
+      ponto({
+        tipo: 'feirante_avaliar', codigo: `FA-${z.r.id}-${z.t.id}`, x: z.x + M.pxM(1.2), y: z.y + M.pxM(1.2), direcoes: [], abertura: P.EQUIP.feirante.abertura, alcance: P.EQUIP.feirante.alcance, fase: 4, ia: 'não',
+        acao: 'Procurar câmera de feirante nesta esquina e avaliar.', lente: P.EQUIP.feirante.lente,
+        obs: 'Corredor interno: fica para câmera de feirante. Só passa para "aproveitar" se for IP, tiver RTSP ou ONVIF, no mínimo 2 MP, pegar o corredor e o dono autorizar.',
+      });
     });
   }
   return pontos;
@@ -499,7 +438,10 @@ export function cobertura(M, pontos, cenario, config = {}) {
   const estOk = (id) => !config.estac || config.estac[id] !== false;
   const conta = { corredores: [0, 0], areas: [0, 0] };
   const lacunas = [];
+  const malha = !!P.CENARIOS.find((c) => c.id === cenario)?.malha;
+  const principais = new Set(P.TRANSVERSAIS.filter((t) => t.exige).map((t) => t.id));
   for (const [linha, lista] of M.porLinha) {
+    if (malha && !principais.has(linha)) continue; // corredores internos ficam para os feirantes
     const ord = lista.slice().sort((a, b) => (linha.startsWith('T') ? M.amostras[a].x - M.amostras[b].x : M.amostras[a].y - M.amostras[b].y));
     let atual = null;
     for (const i of ord) {
@@ -526,6 +468,9 @@ export function cobertura(M, pontos, cenario, config = {}) {
     pctAreas: conta.areas[1] ? (100 * conta.areas[0]) / conta.areas[1] : 0,
   };
 }
+
+/** Resumo de uma linha: novas, substituir, recuperar e reposicionar. */
+export const textoResumo = (r) => `${r.novas} novas · ${r.porTipo.substituir} substituir · ${r.porTipo.recuperar} recuperar · ${r.porTipo.reposicionar} reposicionar`;
 
 /** Quantidades por tipo e por fase de um cenário. */
 export function resumir(pontos, cenario) {

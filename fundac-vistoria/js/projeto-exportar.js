@@ -13,7 +13,7 @@ const pct = (v) => `${Math.round(v)}%`;
 
 function linhaResumo(est) {
   const r = est.resumo.porTipo;
-  return `${est.resumo.camerasNovasEquip} câmeras novas (${est.resumo.novas} em pontos novos + ${r.substituir} substituídas) · ${r.reposicionar} reposicionar · ${r.recuperar} recuperar · ${r.feirante_avaliar} feirantes a avaliar · corredores cobertos: ${pct(est.cob.pctCorredores)}`;
+  return `${est.resumo.novas} novas · ${r.substituir} substituir · ${r.recuperar} recuperar · ${r.reposicionar} reposicionar`;
 }
 
 // ------------------------------------------------------------------ mapa (canvas)
@@ -41,7 +41,9 @@ async function desenharMarcador(ctx, t, x, y, r) {
   ctx.restore();
 }
 
-export async function desenharMapaProjeto(est) {
+export async function desenharMapaProjeto(est0) {
+  // o mapa mostra só as camadas ligadas no app (feirante a avaliar e cones são opcionais)
+  const est = { ...est0, pontos: est0.pontos.filter((p) => p.tipo !== 'feirante_avaliar' || est0.mostrarFeirantes) };
   const zt = est.provedor === 'mapbox' ? 19 : 18;
   const zr = 20;
   const k = 2 ** (zr - zt);
@@ -97,13 +99,13 @@ export async function desenharMapaProjeto(est) {
       else { ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], 4, 0, Math.PI * 2); ctx.fill(); }
     }
   }
-  // cones
+  // cones (camada opcional) e linha da posição antiga
   for (const p of est.pontos) {
     const t = P.tipoPJ(p.tipo);
     const [x, y] = Pt(p._ll);
     const r = (Number(p.alcance) || 25) * metroPx(p._ll);
     ctx.save(); ctx.fillStyle = t.cor; ctx.strokeStyle = t.cor; ctx.lineWidth = 1.2;
-    if ((p.abertura || 0) >= 360) { ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.7; ctx.stroke(); }
+    if (!est.mostrarCones) { /* sem cones */ } else if ((p.abertura || 0) >= 360) { ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.7; ctx.stroke(); }
     else for (const d of p.direcoes || []) {
       const ab = Number(p.abertura) || 60;
       const a0 = ((d - ab / 2 - 90) * Math.PI) / 180, a1 = ((d + ab / 2 - 90) * Math.PI) / 180;
@@ -119,11 +121,11 @@ export async function desenharMapaProjeto(est) {
   // marcadores (feirantes a avaliar por baixo)
   const ordem = [...est.pontos].sort((a, b) => (a.tipo === 'feirante_avaliar' ? 0 : 1) - (b.tipo === 'feirante_avaliar' ? 0 : 1));
   for (const p of ordem) { const [x, y] = Pt(p._ll); await desenharMarcador(ctx, P.tipoPJ(p.tipo), x, y, p.tipo === 'feirante_avaliar' ? 6.5 : 10); }
-  ctx.font = '700 13px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.font = '600 11px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (const p of ordem) {
     if (p.tipo === 'feirante_avaliar') continue;
     const [x, y] = Pt(p._ll);
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(p.codigo, x, y + 13); ctx.fillStyle = '#fff'; ctx.fillText(p.codigo, x, y + 13);
+    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(p.codigo, x, y + 12); ctx.fillStyle = '#fff'; ctx.fillText(p.codigo, x, y + 12);
   }
   ctx.textAlign = 'left';
   ctx.restore(); // fim do recorte da área do mapa
@@ -135,8 +137,8 @@ export async function desenharMapaProjeto(est) {
   ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
   ctx.font = '700 38px "Barlow Condensed", sans-serif';
   ctx.fillText(`Projeto de cobertura · Feira da Fundac, Caruaru · Cenário ${est.cenarioNome}`, 230, 58);
-  ctx.font = '500 20px Barlow, sans-serif'; ctx.fillStyle = '#cfcfcf';
-  ctx.fillText(`${agoraBR()} · ${linhaResumo(est)}`, 230, 92);
+  ctx.font = '700 26px Barlow, sans-serif'; ctx.fillStyle = '#5fd3ff';
+  ctx.fillText(linhaResumo(est), 230, 94);
   // aviso
   ctx.font = '700 22px Barlow, sans-serif';
   const av = P.AVISO, wav = ctx.measureText(av).width + 36;
@@ -146,7 +148,8 @@ export async function desenharMapaProjeto(est) {
   const cont = est.resumo.porTipo;
   ctx.font = '600 19px Barlow, sans-serif'; ctx.textBaseline = 'middle';
   let lx = 28, ly = H - base + 32;
-  const itens = P.TIPOS_PJ.map((t) => ({ t, txt: `${t.nome} (${cont[t.id] || 0})` }));
+  const mostrados = new Set(est.pontos.map((p) => p.tipo));
+  const itens = P.TIPOS_PJ.filter((t) => mostrados.has(t.id)).map((t) => ({ t, txt: `${t.nome} (${cont[t.id] || 0})` }));
   for (const { t, txt } of itens) {
     const w = 34 + ctx.measureText(txt).width + 26;
     if (lx + w > W - 20) { lx = 28; ly += 38; }
@@ -154,9 +157,9 @@ export async function desenharMapaProjeto(est) {
     ctx.fillStyle = '#fff'; ctx.fillText(txt, lx + 30, ly + 1);
     lx += w;
   }
-  if (lx + 260 > W - 20) { lx = 28; ly += 38; }
+  if (lx + 330 > W - 20) { lx = 28; ly += 38; }
   ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 24, ly); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.fillText('Trecho sem cobertura', lx + 34, ly + 1);
+  ctx.fillStyle = '#fff'; ctx.fillText('Trecho da malha sem cobertura', lx + 34, ly + 1);
   ctx.fillStyle = '#9a9a9a'; ctx.font = '500 15px Barlow, sans-serif'; ctx.textAlign = 'right';
   ctx.fillText(`Ruas em azul, transversais em amarelo. ${est.provedor === 'mapbox' ? 'Satélite: © Mapbox © Maxar' : 'Satélite: Esri, Maxar, Earthstar Geographics'}`, W - 24, H - 18);
   ctx.textAlign = 'left';
