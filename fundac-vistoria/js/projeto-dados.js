@@ -32,11 +32,15 @@ export const RUAS = [
 // T00 é o corredor junto ao muro norte; T11 fecha as Quadras A e B; T14 é o
 // corredor sul das Quadras C e D. `exige`: corredor de circulação que precisa
 // de cobertura própria (os outros vãos são passagens curtas entre duas ruas).
+// Transversais com câmera (lente longa): nenhuma rua fica a mais de ~40 m de uma.
+// T3 e T6 são as intermediárias da metade de cima; T6 passa ao lado das praças
+// (Blocos A e B), T9 entre as praças e a ADM/Camelódromo, T11 ao sul deles.
+const COM_CAMERA = [0, 3, 6, 9, 11, 14];
 const YS = [185, 280, 372, 466, 560, 654, 750, 845, 945, 1050, 1160, 1265, 1365, 1465, 1575];
-const NOMES_T = { 0: 'Corredor norte', 9: 'Transversal 9 (central)', 11: 'Transversal 11 (fim das Quadras A e B)', 14: 'Corredor sul' };
+const NOMES_T = { 0: 'Corredor norte', 6: 'Transversal 6 (ao lado das praças)', 9: 'Transversal 9 (central)', 11: 'Transversal 11 (fim das Quadras A e B)', 14: 'Corredor sul' };
 export const TRANSVERSAIS = YS.map((y, i) => ({
   id: `T${String(i).padStart(2, '0')}`, n: i, nome: NOMES_T[i] || `Transversal ${i}`, y,
-  x0: y > Y_SUL_OESTE + 10 ? 1195 : 300, x1: xLeste(y) - 18, exige: [0, 9, 11, 14].includes(i),
+  x0: y > Y_SUL_OESTE + 10 ? 1195 : 300, x1: xLeste(y) - 18, exige: COM_CAMERA.includes(i),
 }));
 
 // ------------------------------------------------------------------ áreas
@@ -54,7 +58,11 @@ export const ESTACIONAMENTOS = [
   ret('norte', 'Estacionamento norte (Portão 11 / ADM)', [255, 1295, 1185, 1385], {
     sigla: 'EN',
     entradas: [{ nome: 'Entrada e saída de veículos pelo Portão 11', pos: [340, 1352], olhaPara: [-1, 0.25], portao: '11' }],
-    domes: [[560, 1340], [930, 1340]],
+    pistas: [{ nome: 'pista central do estacionamento norte', y: 1340, x0: 255, x1: 1185 }],
+    perimetro: [
+      { nome: 'Cerca sul do estacionamento norte (lado oeste), olhando para o norte', pos: [480, 1380], olhaPara: [0, -1] },
+      { nome: 'Cerca sul do estacionamento norte (lado leste), olhando para o norte', pos: [960, 1380], olhaPara: [0, -1] },
+    ],
     pedestres: [
       { nome: 'Acesso de pedestres junto ao muro oeste (V-3)', pos: [300, 1300], olhaPara: [1, 0.35] },
       { nome: 'Acesso de pedestres ao lado da ADM', pos: [819, 1300], olhaPara: [-1, 0.35] },
@@ -66,14 +74,14 @@ export const ESTACIONAMENTOS = [
       { nome: 'Acesso de veículos a oeste do pátio', pos: [1080, 1725], olhaPara: [-1, 0] },
       { nome: 'Acesso de veículos a leste do pátio', pos: [1725, 1725], olhaPara: [1, 0] },
     ],
-    domes: [[1280, 1730], [1520, 1730]],
+    pistas: [{ nome: 'pista central do pátio sul', y: 1730, x0: 1045, x1: 1760 }],
     pedestres: [
       { nome: 'Passagem de pedestres do Portão 10 para o pátio', pos: [1196, 1665], olhaPara: [0, 1] },
       { nome: 'Passagem de pedestres do Portão 09 para o pátio', pos: [1660, 1665], olhaPara: [0, 1] },
     ],
     perimetro: [
-      { nome: 'Canto sudoeste do pátio, olhando ao longo da cerca sul', pos: [1052, 1793], olhaPara: [1, -0.15] },
-      { nome: 'Canto sudeste do pátio, olhando ao longo da cerca sul', pos: [1753, 1793], olhaPara: [-1, -0.15] },
+      { nome: 'Cerca sul do pátio (lado oeste), olhando para o norte', pos: [1150, 1795], olhaPara: [0, -1] },
+      { nome: 'Cerca sul do pátio (lado leste), olhando para o norte', pos: [1650, 1795], olhaPara: [0, -1] },
     ],
   }),
 ];
@@ -94,6 +102,9 @@ export const DOMES_ENXUTO = [
   { codigo: 'D-X1', pos: [778, 466], local: 'Rua 10 × Transversal 4', alcance: 15, oque: 'cruzamento grande de avenida' },
   { codigo: 'D-X2', pos: [1642, 466], local: 'Rua 28 × Transversal 4', alcance: 15, oque: 'cruzamento grande de avenida' },
 ];
+// Câmeras existentes a reposicionar aprovadas pelo usuário (05/12/2026); as outras
+// viradas para parede ficam como estão, com nota para conferir em campo.
+export const REPOSICIONAR = ['ESC-07', 'ESC-03', 'P04-A', 'P05-B', 'P07-D', 'ESC-06', 'QC21-01', 'P06-H', 'QA10-01'];
 /** Distância mínima entre câmeras novas que olham para o mesmo lado (metros). */
 export const DIST_MIN_M = 25;
 
