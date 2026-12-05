@@ -1,6 +1,8 @@
 import * as D from './dados.js';
 import * as G from './geo.js';
-import { kv, pontos as dbPontos, fotos as dbFotos, trajeto as dbTrajeto, vistorias as dbVist, novoId, pedirArmazenamentoPersistente } from './db.js';
+import { kv, pontos as dbPontos, fotos as dbFotos, trajeto as dbTrajeto, vistorias as dbVist, projeto as dbProjeto, novoId, pedirArmazenamentoPersistente } from './db.js';
+import * as PJ from './projeto-dados.js';
+import { instalarProjeto } from './projeto-ui.js';
 import { iniciarSync, agendarSync, sincronizar, baixarFoto, entrar, quemSou, statusSync } from './sync.js';
 import { exportarCSV, exportarJSON, exportarPNG, importarArquivo, compartilharOuBaixar } from './exportar.js';
 import { baixarMapaOffline, contarTiles, urlTile, ATRIB_ESRI, ATRIB_MAPBOX } from './offline.js';
@@ -188,7 +190,12 @@ function corPino(p) {
 }
 const bordaGrupo = (g) => (D.GRUPOS.find((x) => x.id === g) || D.GRUPOS[0]).borda;
 
+const COR_FEIRANTE = '#a855f7';
+const ICONE_FEIRANTE = '<svg viewBox="0 0 24 24"><path d="M4 8h11v8H4zM15 11l5-3v8l-5-3" fill="none" stroke="#000" stroke-width="2.3" stroke-linejoin="round"/></svg>';
 function iconePonto(p) {
+  if (p.tipo === 'feirante') {
+    return L.divIcon({ className: '', iconSize: null, html: `<div class="marco feirante" style="background:${COR_FEIRANTE};${E.selecionado === p.id ? 'box-shadow:0 0 0 3px #5fd3ff,0 0 16px #5fd3ff' : ''}">${ICONE_FEIRANTE}<span class="cod">${esc(p.codigo || '')}</span>${seloDia(p)}</div>` });
+  }
   if (p.tipo === 'camera') {
     return L.divIcon({ className: '', iconSize: null, html: `<div class="pino ${E.selecionado === p.id ? 'selecionado' : ''}" style="background:${corPino(p)};border-color:${bordaGrupo(p.grupo)}"><span class="cod">${esc(p.codigo)}</span>${seloDia(p)}</div>` });
   }
@@ -215,7 +222,7 @@ function desenharPonto(p) {
   const antigo = marcadores.get(p.id);
   if (antigo) { antigo.m.remove(); antigo.cone?.remove(); }
   const pos = posPonto(p);
-  const grupo = p.tipo === 'camera' ? grupoPontos : grupoOutros;
+  const grupo = p.tipo === 'camera' || p.tipo === 'feirante' ? grupoPontos : grupoOutros;
   const m = L.marker(pos, { icon: iconePonto(p), draggable: E.selecionado === p.id, zIndexOffset: E.selecionado === p.id ? 1500 : 1000, autoPan: true });
   m.on('click', () => { if (!E.modo) abrirFicha(p.id); });
   m.on('dragend', () => {
@@ -228,8 +235,9 @@ function desenharPonto(p) {
   });
   m.addTo(grupo);
   let cone = null;
-  if (p.tipo === 'camera' && p.direcao != null) {
-    cone = L.polygon(conePontos(p, pos), { pane: 'cones', color: corPino(p), weight: 1.5, fillColor: corPino(p), fillOpacity: 0.22, interactive: false });
+  if ((p.tipo === 'camera' || p.tipo === 'feirante') && p.direcao != null) {
+    const cor = p.tipo === 'feirante' ? COR_FEIRANTE : corPino(p);
+    cone = L.polygon(conePontos(p, pos), { pane: 'cones', color: cor, weight: 1.5, fillColor: cor, fillOpacity: 0.22, interactive: false });
     cone.addTo(grupoCones);
   }
   marcadores.set(p.id, { m, cone });
@@ -260,10 +268,11 @@ function aplicarCamadas() {
   const tog = (layer, on) => (on ? layer.addTo(map) : map.removeLayer(layer));
   tog(camadaPlanta, c.planta);
   tog(grupoDigital, c.digital);
-  tog(grupoPontos, c.cameras);
-  tog(grupoCones, c.cones && c.cameras);
-  tog(grupoOutros, c.outros);
-  tog(linhaTrajeto, c.trajeto);
+  const pj = !!E.projetoAtivo; // no projeto de cobertura, a vistoria sai de cena
+  tog(grupoPontos, c.cameras && !pj);
+  tog(grupoCones, c.cones && c.cameras && !pj);
+  tog(grupoOutros, c.outros && !pj);
+  tog(linhaTrajeto, c.trajeto && !pj);
 }
 
 // ------------------------------------------------------------------ GPS
@@ -476,6 +485,7 @@ function telaInicio() {
         <button class="opc" type="button" data-acao="continuar" data-id="${v.id}">${atual ? 'Aberta' : 'Continuar'}</button>
       </div>`;
     }).join('') : `<p class="vazio">${st.status === 'login' ? 'Entre no sistema para ver as vistorias já salvas.' : 'Nenhuma vistoria ainda. Toque em "Nova vistoria".'}</p>`}
+    <div class="btns"><button class="btn" type="button" data-acao="projeto">Projeto de cobertura (reestruturar as câmeras)</button></div>
     <div class="btns"><button class="btn" type="button" data-acao="ajustar-planta">Ajustar planta no satélite</button>
       <button class="btn" type="button" data-acao="tela-offline">Baixar mapa para usar sem internet</button></div>
     <p class="nota">Tudo é salvo na hora neste aparelho e enviado ao sistema quando houver internet. Abrindo o mesmo link em outro aparelho, com o seu login, você vê e continua as mesmas vistorias.</p>`, { cheia: true });
@@ -737,13 +747,26 @@ async function criarOutro(origem, ll, gps) {
   abrirFicha(p.id);
 }
 
+async function criarFeirante(origem, ll, gps) {
+  if (!exigirVistoria()) return;
+  const usados = new Set([...E.pontos.values()].filter((x) => x.tipo === 'feirante' && !x.apagado).map((x) => x.codigo));
+  let n = 1; while (usados.has(`FEI-${String(n).padStart(2, '0')}`)) n++;
+  const p = {
+    id: novoId(), vistoriaId: E.vid, tipo: 'feirante', origem, criadoEm: agoraISO(), atualizadoEm: agoraISO(), gps: gps || null, plano: origem === 'mapa' ? llParaPlano(ll) : null, manual: false,
+    codigo: `FEI-${String(n).padStart(2, '0')}`, box: '', nomeFeirante: '', marcaModelo: '', tipoCamF: 'não sei', acesso: 'não sei', resolucao: 'não sei', corredor: null, autoriza: 'não perguntado',
+    direcao: null, abertura: 'media', alcance: 15, fotos: [], obs: '',
+  };
+  await salvarPonto(p);
+  abrirFicha(p.id);
+}
+
 async function marcarPeloGps(tipo) {
   if (!exigirVistoria()) return;
   if (!(await garantirGps())) return;
   const res = await telaMedicao('Marcando pela sua posição', 'Fique parado embaixo da câmera por 5 segundos.', 5);
   if (!res) { toast('Sem leitura de GPS. Marque no mapa.'); return; }
   const gps = { lat: res.lat, lng: res.lng, acc: res.acc, n: res.n };
-  const criar = () => (tipo === 'camera' ? criarCamera('gps', corrigir([res.lat, res.lng]), gps) : criarOutro('gps', corrigir([res.lat, res.lng]), gps));
+  const criar = () => (tipo === 'camera' ? criarCamera('gps', corrigir([res.lat, res.lng]), gps) : tipo === 'feirante' ? criarFeirante('gps', corrigir([res.lat, res.lng]), gps) : criarOutro('gps', corrigir([res.lat, res.lng]), gps));
   if (res.acc > 15) {
     abrirFolha(`${cabeca('GPS impreciso')}<p>A precisão agora é de ±${Math.round(res.acc)} m (pior que 15 m). Para ficar no lugar certo, marque tocando no mapa.</p><div class="btns"><button class="btn principal" type="button" data-acao="ir-marcar-mapa">Marcar no mapa</button><button class="btn" type="button" data-acao="usar-assim">Usar assim mesmo</button></div>`);
     acoesFolha['ir-marcar-mapa'] = () => { fecharFolha(); entrarModoMarcar(tipo); };
@@ -756,9 +779,9 @@ async function marcarPeloGps(tipo) {
 
 function entrarModoMarcar(tipo) {
   if (!exigirVistoria()) return;
-  E.modo = tipo === 'camera' ? 'marcar-camera' : 'marcar-outro';
+  E.modo = tipo === 'camera' ? 'marcar-camera' : tipo === 'feirante' ? 'marcar-feirante' : 'marcar-outro';
   const b = $('#modoMapa');
-  b.innerHTML = `<span>Toque no lugar exato ${tipo === 'camera' ? 'da câmera' : 'do ponto'}</span><button type="button" id="cancelarModo">Cancelar</button>`;
+  b.innerHTML = `<span>Toque no lugar exato ${tipo === 'camera' ? 'da câmera' : tipo === 'feirante' ? 'da câmera do feirante' : 'do ponto'}</span><button type="button" id="cancelarModo">Cancelar</button>`;
   b.hidden = false;
   $('#cancelarModo').onclick = sairModo;
   map.getContainer().style.cursor = 'crosshair';
@@ -771,11 +794,11 @@ function sairModo() {
   map.getContainer().classList.remove('marcando');
 }
 map.on('click', (e) => {
-  if (E.modo === 'marcar-camera' || E.modo === 'marcar-outro') {
+  if (E.modo === 'marcar-camera' || E.modo === 'marcar-outro' || E.modo === 'marcar-feirante') {
     const ll = [e.latlng.lat, e.latlng.lng];
     const t = E.modo;
     sairModo();
-    if (t === 'marcar-camera') criarCamera('mapa', ll); else criarOutro('mapa', ll);
+    if (t === 'marcar-camera') criarCamera('mapa', ll); else if (t === 'marcar-feirante') criarFeirante('mapa', ll); else criarOutro('mapa', ll);
   }
 });
 
@@ -790,7 +813,7 @@ function abrirFicha(id) {
   const p = E.pontos.get(id);
   if (!p) return;
   selecionar(id);
-  if (p.tipo === 'camera') renderFichaCamera(p); else renderFichaOutro(p);
+  if (p.tipo === 'camera') renderFichaCamera(p); else if (p.tipo === 'feirante') renderFichaFeirante(p); else renderFichaOutro(p);
 }
 const opcs = (campo, lista, valor, extra = (x) => '') => `<div class="opcs">${lista.map((x) => {
   const id = typeof x === 'string' ? x : x.id, nome = typeof x === 'string' ? x : x.nome;
@@ -924,8 +947,41 @@ function renderFichaOutro(p, manterRolagem = false) {
   conteudo.scrollTop = rol;
   preencherFotos();
 }
+/** Câmera de feirante: ficha própria; o app calcula se ela entra como "aproveitar" no projeto. */
+function renderFichaFeirante(p, manterRolagem = false) {
+  const rol = manterRolagem ? conteudo.scrollTop : 0;
+  const av = PJ.avaliarFeirante(p);
+  const selo = av.status === 'aproveitar' ? '<p class="selo-feirante ok">Entra no projeto como <b>Feirante – aproveitar</b>.</p>'
+    : av.status === 'descartar' ? `<p class="selo-feirante nao">Não dá para aproveitar: ${esc(av.falhas.join(', '))}.</p>`
+      : `<p class="selo-feirante talvez">Fica como <b>Feirante – avaliar</b>. Falta confirmar: ${esc(av.faltam.join(', '))}.</p>`;
+  const txt = (id, rot, campo, ph = '') => `<div class="campo"><label for="${id}">${rot}</label><input class="txt" id="${id}" data-input="${campo}" value="${esc(p[campo] || '')}" placeholder="${ph}"></div>`;
+  abrirFolha(`${cabeca(`Câmera de feirante ${esc(p.codigo || '')}`, `${p.origem === 'gps' ? `Marcada pelo GPS (±${Math.round(p.gps?.acc || 0)} m)` : 'Marcada no mapa'}${p.manual ? ' · ajustada à mão' : ''} · ${horaBR(p.criadoEm)}`)}
+    ${selo}
+    <div class="linha2">${txt('fBox', 'Box / número', 'box', 'ex.: 1234')}${txt('fCodF', 'Código', 'codigo')}</div>
+    ${txt('fNomeF', 'Nome do feirante', 'nomeFeirante')}
+    ${txt('fMarca', 'Marca / modelo', 'marcaModelo', 'ex.: Intelbras VIP 1230')}
+    <div class="campo"><span class="rot">Tipo da câmera</span>${opcs('tipoCamF', PJ.FEIRANTE.tipos, p.tipoCamF)}</div>
+    <div class="campo"><span class="rot">Acesso RTSP ou ONVIF</span>${opcs('acesso', PJ.FEIRANTE.acesso, p.acesso)}</div>
+    <div class="campo"><span class="rot">Resolução</span>${opcs('resolucao', PJ.FEIRANTE.resolucoes, p.resolucao)}</div>
+    <div class="campo"><span class="rot">Aponta para o corredor?</span>${opcs('corredor', PJ.FEIRANTE.corredor, p.corredor)}</div>
+    <div class="campo"><span class="rot">O dono autoriza integrar?</span>${opcs('autoriza', PJ.FEIRANTE.autoriza, p.autoriza)}</div>
+    <div class="campo"><span class="rot">Direção (opcional)</span>
+      <div class="dial-caixa">${svgDial(p)}<div class="dial-info"><span class="graus">${p.direcao != null ? `${Math.round(p.direcao)}°` : '—'}</span>
+        <button class="btn" type="button" data-acao="apontar">Apontar o celular</button></div></div></div>
+    ${blocoFotos(p)}
+    <div class="campo"><label for="fObs">Observações</label><textarea class="txt" id="fObs" data-input="obs" placeholder="Pode ditar pelo microfone do teclado.">${esc(p.obs)}</textarea></div>
+    <p class="nota">Entra como "aproveitar" só se for IP, tiver RTSP ou ONVIF, no mínimo 2 MP, pegar o corredor e o dono autorizar.</p>
+    <div class="btns">
+      <button class="btn principal" type="button" data-acao="fechar">Pronto</button>
+      <button class="btn" type="button" data-acao="centralizar">Mostrar no mapa (dá para arrastar o pino)</button>
+      <button class="btn perigo" type="button" data-acao="excluir">Excluir esta câmera</button>
+    </div>`, { cheia: true, aoFechar: () => selecionar(null) });
+  conteudo.scrollTop = rol;
+  ligarDial(p);
+  preencherFotos();
+}
 const pontoAtual = () => E.pontos.get(E.selecionado);
-function rerender() { const p = pontoAtual(); if (!p) return; if (p.tipo === 'camera') renderFichaCamera(p, true); else renderFichaOutro(p, true); }
+function rerender() { const p = pontoAtual(); if (!p) return; if (p.tipo === 'camera') renderFichaCamera(p, true); else if (p.tipo === 'feirante') renderFichaFeirante(p, true); else renderFichaOutro(p, true); }
 
 acoesFolha.campo = async (b) => {
   const p = pontoAtual(); if (!p) return;
@@ -950,6 +1006,7 @@ conteudo.addEventListener('input', (e) => {
     return;
   }
   if (c === 'codigo') { p.codigo = el.value.trim().toUpperCase(); p.codigoManual = true; }
+  else if (c === 'box' || c === 'nomeFeirante' || c === 'marcaModelo') p[c] = el.value;
   else if (c === 'rua') { p.rua = parseInt(el.value, 10) || null; if (!p.codigoManual) p.codigo = sugerirCodigo(p); }
   else if (c === 'alcance') { p.alcance = Math.max(2, Math.min(200, parseInt(el.value, 10) || 25)); }
   else if (c === 'obs') p.obs = el.value;
@@ -981,7 +1038,7 @@ acoesFolha.centralizar = () => {
 };
 acoesFolha.excluir = async () => {
   const p = pontoAtual();
-  if (!confirm(`Excluir ${p.tipo === 'camera' ? `a câmera ${p.codigo}` : 'este ponto'}? As fotos também serão apagadas.`)) return;
+  if (!confirm(`Excluir ${p.tipo === 'camera' || p.tipo === 'feirante' ? `a câmera ${p.codigo}` : 'este ponto'}? As fotos também serão apagadas.`)) return;
   for (const f of p.fotos) await dbFotos.apagar(f);
   // "túmulo": avisa os outros aparelhos e o sistema que este ponto foi excluído
   const tumulo = { id: p.id, vistoriaId: p.vistoriaId, tipo: p.tipo, apagado: true, atualizadoEm: agoraISO() };
@@ -1103,6 +1160,7 @@ function desenharLista() {
   }).sort((a, z) => (a.tipo === z.tipo ? (a.codigo || a.criadoEm).localeCompare(z.codigo || z.criadoEm, 'pt-BR', { numeric: true }) : a.tipo === 'camera' ? -1 : 1));
   alvo.innerHTML = itens.length ? `<p class="sub" style="margin-top:12px">${itens.length} ${itens.length === 1 ? 'item' : 'itens'}</p>` + itens.map((p) => {
     if (p.tipo === 'camera') return `<button class="item" type="button" data-acao="ir-ponto" data-id="${p.id}"><span class="bola" style="background:${corPino(p)};border-color:${bordaGrupo(p.grupo)}"></span><span class="txt"><b>${esc(p.codigo)}</b><span>${esc(p.grupo)} · ${esc(p.local)}${p.rua ? `, rua ${p.rua}` : ''} · ${esc(p.situacao)}${p.prioridadeIA === 'sim' ? ' · prioridade IA' : ''}</span></span></button>`;
+    if (p.tipo === 'feirante') { const av = PJ.avaliarFeirante(p); return `<button class="item" type="button" data-acao="ir-ponto" data-id="${p.id}"><span class="bola" style="border-radius:5px;background:${COR_FEIRANTE}"></span><span class="txt"><b>${esc(p.codigo || 'Feirante')}</b><span>Câmera de feirante${p.box ? ` · box ${esc(p.box)}` : ''} · ${av.status === 'aproveitar' ? 'aproveitar' : av.status === 'descartar' ? 'não aproveitável' : 'avaliar'}</span></span></button>`; }
     const o = D.OUTROS.find((x) => x.id === p.categoria);
     return `<button class="item" type="button" data-acao="ir-ponto" data-id="${p.id}"><span class="bola" style="border-radius:5px;background:${o ? o.cor : '#777'}"></span><span class="txt"><b>${o ? esc(o.nome) : 'Outro ponto (sem tipo)'}</b><span>${esc(p.obs || horaBR(p.criadoEm))}</span></span></button>`;
   }).join('') : '<p class="vazio">Nada encontrado. Use "Câmera aqui" ou "Marcar no mapa" para começar.</p>';
@@ -1171,7 +1229,7 @@ function telaResumo() {
     <h3>Por situação</h3>${tab('Situação', conta(cams, (p) => p.situacao))}
     <h3>Por local</h3>${tab('Local', conta(cams, (p) => (p.rua ? `${p.local}, rua ${p.rua}` : p.local)))}
     <h3>Prioridade para IA</h3>${tab('Prioridade', conta(cams, (p) => p.prioridadeIA))}
-    <h3>Outros pontos</h3>${outros.length ? `<table class="tabela"><tr><th>Tipo</th><th>Pontos</th></tr>${conta(outros, (p) => D.OUTROS.find((x) => x.id === p.categoria)?.nome).map(([k, n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</table>` : '<p class="vazio">Nenhum.</p>'}
+    <h3>Outros pontos</h3>${outros.length ? `<table class="tabela"><tr><th>Tipo</th><th>Pontos</th></tr>${conta(outros, (p) => (p.tipo === 'feirante' ? 'Câmera de feirante' : D.OUTROS.find((x) => x.id === p.categoria)?.nome)).map(([k, n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</table>` : '<p class="vazio">Nenhum.</p>'}
     <p class="sub">Trajeto gravado: ${E.trajeto.length} pontos · Conferência: ${E.conf.pares.length} portão(ões)${E.erroMedio != null ? `, erro médio ${E.erroMedio.toFixed(1).replace('.', ',')} m` : ''}</p>`, { cheia: true });
 }
 
@@ -1187,7 +1245,7 @@ async function telaFotos() {
   urlsGaleria.splice(0).forEach((u) => URL.revokeObjectURL(u));
   const itens = visiveis().filter((p) => (p.fotos || []).length).sort((a, b) => (a.codigo || '').localeCompare(b.codigo || '', 'pt-BR', { numeric: true }));
   const total = itens.reduce((n, p) => n + p.fotos.length, 0);
-  const nomeOutro = (p) => (D.OUTROS.find((x) => x.id === p.categoria) || {}).nome || 'Outro ponto';
+  const nomeOutro = (p) => (p.tipo === 'feirante' ? p.codigo || 'Feirante' : (D.OUTROS.find((x) => x.id === p.categoria) || {}).nome || 'Outro ponto');
   abrirFolha(`${cabeca(`Fotos (${total})`, E.verTodas ? 'Todas as vistorias' : esc((V() && V().nome) || ''))}
     ${total ? `<div class="galeria">${itens.map((p) => p.fotos.map((fid, k) => `<button type="button" class="g-item" data-acao="abrir-foto-galeria" data-id="${p.id}" data-foto="${fid}">
       <img alt="Foto ${k + 1} de ${esc(p.codigo || nomeOutro(p))}" loading="lazy" data-src-foto="${fid}">
@@ -1458,6 +1516,7 @@ function telaMenu() {
   abrirFolha(`${cabeca('Menu')}
     <div class="menu-lista">
       <button class="btn principal" type="button" data-acao="m" data-t="inicio">Vistorias (nova, continuar, ver tudo junto)</button>
+      <button class="btn" type="button" data-acao="projeto">${E.projetoAtivo ? 'Sair do projeto de cobertura' : 'Projeto de cobertura (reestruturar as câmeras)'}</button>
       <button class="btn" type="button" data-acao="sync-agora">Sincronizar agora</button>
       ${V() ? `<button class="btn" type="button" data-acao="m" data-t="partida">Partida e portão de início · ${esc(V().nome)}</button>
       <button class="btn" type="button" data-acao="concluir">${V().status === 'concluida' ? 'Reabrir esta vistoria' : 'Concluir esta vistoria'}</button>` : ''}
@@ -1536,7 +1595,7 @@ function ligarSeguir(on) {
 $('#btnSeguir').onclick = async () => { if (!E.seguir && !(await garantirGps())) return; ligarSeguir(!E.seguir); if (E.seguir) fecharFolha(); };
 map.on('dragstart', () => { if (E.seguir) ligarSeguir(false); });
 $('#btnFeira').onclick = () => { ligarSeguir(false); map.fitBounds(L.latLngBounds(E.encaixe), { padding: [10, 10] }); };
-$('#btnCamadas').onclick = () => telaCamadas();
+$('#btnCamadas').onclick = () => (E.projetoAtivo ? projetoUI.telaCamadas() : telaCamadas());
 $('#btnBussola').onclick = async () => {
   if (E.bussolaAtiva) { toast(E.heading != null ? `Bússola ligada: ${Math.round(E.heading)}°` : 'Bússola ligada, aguardando o sensor.'); return; }
   const ok = await ativarBussola();
@@ -1547,10 +1606,14 @@ $('#chipGps').onclick = async () => { if (E.gps.estado !== 'ok') await garantirG
 $('#btnCameraAqui').onclick = () => marcarPeloGps('camera');
 $('#btnMarcarMapa').onclick = () => { fecharFolha(); entrarModoMarcar('camera'); };
 $('#btnOutroPonto').onclick = () => {
-  abrirFolha(`${cabeca('Outro ponto', 'Sem cobertura, monitoramento, energia, furto, aglomeração')}<div class="btns"><button class="btn principal" type="button" data-acao="outro-gps">Aqui (pelo GPS)</button><button class="btn" type="button" data-acao="outro-mapa">Marcar no mapa</button></div>`);
+  abrirFolha(`${cabeca('Outro ponto', 'Sem cobertura, monitoramento, energia, furto, aglomeração')}<div class="btns"><button class="btn principal" type="button" data-acao="outro-gps">Aqui (pelo GPS)</button><button class="btn" type="button" data-acao="outro-mapa">Marcar no mapa</button></div>
+    <h3>Câmera de feirante</h3><p class="sub">Câmera do box, para ver se dá para integrar à rede da AIP.</p>
+    <div class="btns dois"><button class="btn" type="button" data-acao="feirante-gps">Aqui (pelo GPS)</button><button class="btn" type="button" data-acao="feirante-mapa">Marcar no mapa</button></div>`);
 };
 acoesFolha['outro-gps'] = () => marcarPeloGps('outro');
 acoesFolha['outro-mapa'] = () => { fecharFolha(); entrarModoMarcar('outro'); };
+acoesFolha['feirante-gps'] = () => marcarPeloGps('feirante');
+acoesFolha['feirante-mapa'] = () => { fecharFolha(); entrarModoMarcar('feirante'); };
 $('#btnPortao').onclick = () => telaPortao();
 $('#btnLista').onclick = () => telaLista();
 $('#btnEsperado').onclick = () => telaEsperado();
@@ -1649,7 +1712,8 @@ acoesFolha['fazer-login'] = async (b) => {
   }
 };
 
-async function aoReceber({ vistorias, pontos, apagados, trajeto, encaixe }) {
+async function aoReceber({ vistorias, pontos, apagados, trajeto, encaixe, projeto }) {
+  if (projeto && projeto.length) projetoUI.receber(projeto);
   for (const v of vistorias) E.vistorias.set(v.id, v);
   for (const p of pontos) E.pontos.set(p.id, p);
   for (const id of apagados) { const p = await dbPontos.pegar(id); if (p) E.pontos.set(id, p); removerMarcador(id); if (E.selecionado === id) fecharFolha(); }
@@ -1665,6 +1729,29 @@ function aoEnviado({ vistorias, pontos }) {
   for (const { id, enviadoEm } of vistorias) { const v = E.vistorias.get(id); if (v && v.atualizadoEm === enviadoEm) v.enviadoEm = enviadoEm; }
   for (const { id, enviadoEm } of pontos) { const p = E.pontos.get(id); if (p && p.atualizadoEm === enviadoEm) p.enviadoEm = enviadoEm; }
 }
+
+// ------------------------------------------------------------------ projeto de cobertura
+/** Câmeras da vistoria (todas as vistorias, sem as juntadas) no formato do projeto. Só leitura. */
+function dadosParaProjeto() {
+  const vivas = new Set([...E.vistorias.values()].filter((v) => !v.apagado).map((v) => v.id));
+  const ativos = [...E.pontos.values()].filter((p) => !p.apagado && !p.substituidoPor && vivas.has(p.vistoriaId) && (p.gps || p.plano));
+  const xy = (p) => PJ.px(planoDoPonto(p));
+  const cams = ativos.filter((p) => p.tipo === 'camera' && p.grupo !== 'Nova sugerida').map((p) => {
+    const [x, y] = xy(p);
+    return { id: p.id, codigo: p.codigo, local: p.local, situacao: p.situacao, grupo: p.grupo, x, y, direcao: p.direcao, abertura: (D.ABERTURAS.find((a) => a.id === p.abertura) || D.ABERTURAS[1]).graus, alcance: Number(p.alcance) || 25, altura: p.altura, prioridadeIA: p.prioridadeIA, cobre: p.cobre || [] };
+  });
+  const feirantes = ativos.filter((p) => p.tipo === 'feirante').map((p) => {
+    const [x, y] = xy(p); const a = PJ.avaliarFeirante(p);
+    return { id: p.id, codigo: p.codigo, x, y, direcao: p.direcao, status: a.status, faltam: a.faltam, falhas: a.falhas, box: p.box, nome: p.nomeFeirante };
+  });
+  return { cams, feirantes };
+}
+const projetoUI = instalarProjeto({
+  map, E, G, abrirFolha, fecharFolha, cabeca, acoesFolha, conteudo, toast, esc, planoParaLL, llParaPlano, db: dbProjeto, agendarSync, agoraISO, novoId, kv,
+  dadosVistoria: dadosParaProjeto, compartilharOuBaixar, aplicarCamadas, folha, alturas: D.ALTURAS, ultimoPull: () => kv.get('ultimoPull'),
+  estadoBase: async () => ({ encaixe: E.encaixe, planoParaLL, provedor: E.ajustes.provedor === 'mapbox' && E.ajustes.mapboxToken ? 'mapbox' : 'esri', mapboxToken: E.ajustes.mapboxToken, opacidade: E.opacidade }),
+});
+acoesFolha.projeto = () => (E.projetoAtivo ? projetoUI.sair() : projetoUI.entrar());
 
 // ------------------------------------------------------------------ carregar
 async function carregar() {
@@ -1702,6 +1789,7 @@ async function carregar() {
   } catch { /* Safari antigo */ }
   if (V() && V().iniciada && V().status !== 'concluida' && !E.verTodas) { iniciarGps(); manterTelaLigada(); }
   else telaInicio();
+  await projetoUI.carregar();
   if (E._recuperada) toast(`${E._recuperada.n} pontos guardados neste celular foram reunidos em "${E._recuperada.nome}" e serão enviados ao sistema.`, 6000);
   E.usuario = (await quemSou()) || null;
   // vistoria recuperada sem "quem fez": usa o nome de quem está logado
@@ -1717,4 +1805,4 @@ if ('serviceWorker' in navigator) {
 }
 
 // para os testes automáticos
-window.__vistoria = { E, map, posPonto, planoParaLL, llParaPlano, corrigir, sincronizar, statusSync };
+window.__vistoria = { E, map, posPonto, planoParaLL, llParaPlano, corrigir, sincronizar, statusSync, projeto: projetoUI };

@@ -2,13 +2,13 @@
 // (funciona sem internet); quando há conexão, envia o que mudou e recebe o que
 // os outros aparelhos marcaram. Vale a versão mais nova de cada registro.
 // Nada é apagado do aparelho se ainda tiver alteração local não enviada.
-import { kv, vistorias as dbV, pontos as dbP, fotos as dbF, trajeto as dbT } from './db.js';
+import { kv, vistorias as dbV, pontos as dbP, fotos as dbF, trajeto as dbT, projeto as dbJ } from './db.js';
 
 let rodando = false, deNovo = false, timer = null, cb = null;
 const estado = { status: 'aguardando', pendentes: 0, ultimoOk: null, erro: null };
 const pendente = (x) => x.enviadoEm !== x.atualizadoEm;
 
-/** cb: { aoReceber({ vistorias, pontos, apagados, trajeto, encaixe }), aoEnviado({ vistorias, pontos }), aoStatus(estado) } */
+/** cb: { aoReceber({ vistorias, pontos, apagados, trajeto, encaixe, projeto }), aoEnviado({ vistorias, pontos }), aoStatus(estado) } */
 export function iniciarSync(callbacks) {
   cb = callbacks;
   window.addEventListener('online', () => sincronizar());
@@ -26,8 +26,8 @@ function atualizar(status, extra = {}) {
 }
 
 export async function contar() {
-  const [v, p, f, t, enc, encEnv] = await Promise.all([dbV.todos(), dbP.todos(), dbF.resumo(), dbT.todos(), kv.get('encaixeEm'), kv.get('encaixeEnviado')]);
-  return v.filter(pendente).length + p.filter(pendente).length + f.filter((x) => !x.enviada).length + (t.some((x) => !x.enviado) ? 1 : 0) + (enc && enc !== encEnv ? 1 : 0);
+  const [v, p, f, t, enc, encEnv, j] = await Promise.all([dbV.todos(), dbP.todos(), dbF.resumo(), dbT.todos(), kv.get('encaixeEm'), kv.get('encaixeEnviado'), dbJ.todos()]);
+  return v.filter(pendente).length + p.filter(pendente).length + j.filter(pendente).length + f.filter((x) => !x.enviada).length + (t.some((x) => !x.enviado) ? 1 : 0) + (enc && enc !== encEnv ? 1 : 0);
 }
 
 async function req(caminho, opcoes = {}) {
@@ -60,11 +60,12 @@ export async function sincronizar() {
     const vs = (await dbV.todos()).filter(pendente);
     const ps = (await dbP.todos()).filter(pendente);
     const ts = (await dbT.todos()).filter((t) => !t.enviado);
+    const js = (await dbJ.todos()).filter(pendente);
     const encEm = await kv.get('encaixeEm');
     const encaixe = encEm && encEm !== (await kv.get('encaixeEnviado')) ? { valor: await kv.get('encaixe'), em: encEm } : null;
     const limpa = ({ enviadoEm, _t, ...x }) => x;
-    for (let i = 0; i < Math.max(vs.length, ps.length, ts.length, encaixe ? 1 : 0); i += 200) {
-      const corpo = { vistorias: vs.slice(i, i + 200).map(limpa), pontos: ps.slice(i, i + 200).map(limpa), trajeto: ts.slice(i, i + 200).map(({ enviado, ...t }) => t), encaixe: i === 0 ? encaixe : null };
+    for (let i = 0; i < Math.max(vs.length, ps.length, ts.length, js.length, encaixe ? 1 : 0); i += 200) {
+      const corpo = { vistorias: vs.slice(i, i + 200).map(limpa), pontos: ps.slice(i, i + 200).map(limpa), projeto: js.slice(i, i + 200).map(limpa), trajeto: ts.slice(i, i + 200).map(({ enviado, ...t }) => t), encaixe: i === 0 ? encaixe : null };
       const r = await postJson('sync', corpo);
       const okV = new Set(r.aceitos.vistorias), okP = new Set(r.aceitos.pontos), okT = new Set(r.aceitos.trajeto);
       // marca como enviada a versão que foi (se mudou de novo nesse meio tempo, continua pendente)
@@ -79,6 +80,7 @@ export async function sincronizar() {
       };
       const ev = await marcar(dbV, corpo.vistorias, okV);
       const ep = await marcar(dbP, corpo.pontos, okP);
+      await marcar(dbJ, corpo.projeto, new Set(r.aceitos.projeto || []));
       for (const t of corpo.trajeto) if (okT.has(t.id)) await dbT.salvar({ ...t, enviado: true });
       if (corpo.encaixe) await kv.set('encaixeEnviado', corpo.encaixe.em);
       cb.aoEnviado({ vistorias: ev, pontos: ep });
@@ -102,6 +104,14 @@ export async function sincronizar() {
       await dbP.salvar(p);
       if (p.apagado) apagados.push(p.id); else recebidos.push(p);
     }
+    const projetoNovo = [];
+    for (const s of d.projeto || []) {
+      const l = await dbJ.pegar(s.id);
+      if (l && (l.atualizadoEm || '') >= s.atualizadoEm) continue;
+      const x = { ...s, enviadoEm: s.atualizadoEm };
+      await dbJ.salvar(x);
+      projetoNovo.push(x);
+    }
     const trajetoNovo = [];
     for (const t of d.trajeto || []) {
       if (await dbT.pegar(t.id)) continue;
@@ -117,7 +127,7 @@ export async function sincronizar() {
       encaixeNovo = d.encaixe.valor;
     }
     await kv.set('ultimoPull', d.agora);
-    if (recebidas.length || recebidos.length || apagados.length || trajetoNovo.length || encaixeNovo) await cb.aoReceber({ vistorias: recebidas, pontos: recebidos, apagados, trajeto: trajetoNovo, encaixe: encaixeNovo });
+    if (recebidas.length || recebidos.length || apagados.length || trajetoNovo.length || encaixeNovo || projetoNovo.length) await cb.aoReceber({ vistorias: recebidas, pontos: recebidos, apagados, trajeto: trajetoNovo, encaixe: encaixeNovo, projeto: projetoNovo });
     atualizar('ok', { ultimoOk: new Date().toISOString(), pendentes: await contar(), erro: null });
   } catch (e) {
     const n = await contar().catch(() => estado.pendentes);

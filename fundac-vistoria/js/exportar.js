@@ -48,16 +48,17 @@ export function exportarCSV(est) {
   const cab = ['vistoria', 'data da vistoria', 'código', 'tipo', 'grupo', 'local', 'rua', 'situação', 'tipo de câmera', 'direção (graus)', 'abertura', 'abertura (graus)', 'alcance (m)', 'altura', 'pega rosto', 'cobertura', 'prioridade IA', 'latitude', 'longitude', 'planta x (px)', 'planta y (px)', 'marcado por', 'ajustado à mão', 'precisão GPS (m)', 'fotos', 'observações', 'criado em', 'alterado em'];
   const linhas = est.pontos.map((p) => {
     const cam = p.tipo === 'camera';
+    const fei = p.tipo === 'feirante';
     const ab = D.ABERTURAS.find((a) => a.id === p.abertura);
     const outro = D.OUTROS.find((x) => x.id === p.categoria);
     const v = est.vistorias.get(p.vistoriaId);
     return [
       v ? v.nome : '', v && v.data ? v.data.split('-').reverse().join('/') : '',
-      cam ? p.codigo : '', cam ? 'câmera' : (outro ? outro.nome : 'outro ponto'), cam ? p.grupo : '', cam ? p.local : '', cam ? (p.rua ?? '') : '',
-      cam ? p.situacao : '', cam ? p.tipoCam : '', cam && p.direcao != null ? Math.round(p.direcao) : '', cam && ab ? ab.nome : '', cam && ab ? ab.graus : '', cam ? p.alcance : '',
+      cam || fei ? p.codigo : '', cam ? 'câmera' : fei ? 'câmera de feirante' : (outro ? outro.nome : 'outro ponto'), cam ? p.grupo : '', cam ? p.local : '', cam ? (p.rua ?? '') : '',
+      cam ? p.situacao : '', cam ? p.tipoCam : fei ? p.tipoCamF || '' : '', (cam || fei) && p.direcao != null ? Math.round(p.direcao) : '', cam && ab ? ab.nome : '', cam && ab ? ab.graus : '', cam ? p.alcance : '',
       cam ? (D.ALTURAS.find((a) => a.id === p.altura)?.nome || '') : '', cam ? p.rosto : '', cam ? (p.cobre || []).join(', ') : '', cam ? (p.prioridadeIA || '') : '',
       num(p._pos[0]), num(p._pos[1]), Math.round(p._plano[0] * D.PLANTA.largura), Math.round(p._plano[1] * D.PLANTA.altura),
-      p.origem === 'gps' ? 'GPS' : 'toque no mapa', p.manual ? 'sim' : 'não', p.gps ? Math.round(p.gps.acc) : '', (p.fotos || []).length, (p.obs || '').replace(/\s+/g, ' ').trim(),
+      p.origem === 'gps' ? 'GPS' : 'toque no mapa', p.manual ? 'sim' : 'não', p.gps ? Math.round(p.gps.acc) : '', (p.fotos || []).length, [fei ? [p.box && `box ${p.box}`, p.nomeFeirante, p.marcaModelo, p.acesso && `RTSP/ONVIF: ${p.acesso}`, p.resolucao, p.corredor && `pega o corredor: ${p.corredor}`, p.autoriza && `dono autoriza: ${p.autoriza}`].filter(Boolean).join(' · ') : '', (p.obs || '').replace(/\s+/g, ' ').trim()].filter(Boolean).join(' · '),
       dataBR(p.criadoEm), dataBR(p.atualizadoEm),
     ];
   });
@@ -67,13 +68,13 @@ export function exportarCSV(est) {
 }
 
 // ------------------------------------------------------------------ PNG do mapa
-function mundo([lat, lng], z) {
+export function mundo([lat, lng], z) {
   const n = 256 * 2 ** z;
   const s = Math.sin((lat * Math.PI) / 180);
   return [((lng + 180) / 360) * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
 }
-function carregarImagem(src) { return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
-function triangulo(ctx, img, s, d) {
+export function carregarImagem(src) { return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+export function triangulo(ctx, img, s, d) {
   const [[x0, y0], [x1, y1], [x2, y2]] = s, [[u0, v0], [u1, v1], [u2, v2]] = d;
   const det = x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1);
   if (!det) return;
@@ -172,7 +173,7 @@ export async function exportarPNG(est) {
     if (p.tipo === 'camera') continue;
     const [x, y] = P(p._pos);
     const o = D.OUTROS.find((q) => q.id === p.categoria);
-    ctx.fillStyle = o ? o.cor : '#888'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+    ctx.fillStyle = p.tipo === 'feirante' ? '#a855f7' : o ? o.cor : '#888'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.roundRect(x - 10, y - 10, 20, 20, 4); ctx.fill(); ctx.stroke();
   }
   // câmeras

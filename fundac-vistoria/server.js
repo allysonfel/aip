@@ -6,8 +6,8 @@
 //
 // API (prefixo /fundac-vistoria/api):
 //   POST login {login, senha} | POST logout | GET eu
-//   GET  sync?desde=ISO -> { agora, vistorias, pontos, trajeto, encaixe }
-//   POST sync { vistorias, pontos, trajeto, encaixe } -> { aceitos }
+//   GET  sync?desde=ISO -> { agora, vistorias, pontos, trajeto, encaixe, projeto }
+//   POST sync { vistorias, pontos, trajeto, encaixe, projeto } -> { aceitos }
 //   PUT  fotos/:id?ponto=&vistoria= (JPEG) | GET fotos/:id
 // Conflitos: vale a versão com `atualizadoEm` mais recente (por registro).
 // Apagar é um "túmulo" (apagado: true), para avisar os outros aparelhos.
@@ -35,6 +35,9 @@ async function prepararBanco() {
   await sql`CREATE TABLE IF NOT EXISTS pontos (id text PRIMARY KEY, vistoria_id text, dados jsonb NOT NULL, atualizado_em text NOT NULL, apagado boolean NOT NULL DEFAULT false, servidor_em timestamptz NOT NULL DEFAULT clock_timestamp())`;
   await sql`CREATE TABLE IF NOT EXISTS fotos (id text PRIMARY KEY, ponto_id text, vistoria_id text, mime text NOT NULL DEFAULT 'image/jpeg', tamanho int NOT NULL, bytes bytea NOT NULL, criado_em timestamptz NOT NULL DEFAULT now())`;
   await sql`CREATE TABLE IF NOT EXISTS trajeto (id text PRIMARY KEY, vistoria_id text, t bigint, lat double precision, lng double precision, acc real, servidor_em timestamptz NOT NULL DEFAULT clock_timestamp())`;
+  // projeto de cobertura: camada separada da vistoria (pontos propostos e ajustes)
+  await sql`CREATE TABLE IF NOT EXISTS projeto (id text PRIMARY KEY, dados jsonb NOT NULL, atualizado_em text NOT NULL, apagado boolean NOT NULL DEFAULT false, servidor_em timestamptz NOT NULL DEFAULT clock_timestamp())`;
+  await sql`CREATE INDEX IF NOT EXISTS projeto_servidor_em ON projeto (servidor_em)`;
   await sql`CREATE TABLE IF NOT EXISTS config (chave text PRIMARY KEY, valor jsonb, atualizado_em text NOT NULL, servidor_em timestamptz NOT NULL DEFAULT clock_timestamp())`;
   await sql`CREATE INDEX IF NOT EXISTS pontos_servidor_em ON pontos (servidor_em)`;
   await sql`CREATE INDEX IF NOT EXISTS vistorias_servidor_em ON vistorias (servidor_em)`;
@@ -150,18 +153,20 @@ async function api(req, res, rota, url, usuario) {
     const pts = await sql`SELECT id, vistoria_id, dados, atualizado_em, apagado FROM pontos WHERE servidor_em > ${d}::timestamptz`;
     const traj = await sql`SELECT id, vistoria_id, t, lat, lng, acc FROM trajeto WHERE servidor_em > ${d}::timestamptz ORDER BY t`;
     const [enc] = await sql`SELECT valor, atualizado_em FROM config WHERE chave = 'encaixe' AND servidor_em > ${d}::timestamptz`;
+    const proj = await sql`SELECT id, dados, atualizado_em, apagado FROM projeto WHERE servidor_em > ${d}::timestamptz`;
     return responder(res, 200, {
       agora: agora.t.toISOString(),
       vistorias: vist.map((v) => ({ ...v.dados, id: v.id, atualizadoEm: v.atualizado_em, apagado: v.apagado })),
       pontos: pts.map((p) => ({ ...p.dados, id: p.id, vistoriaId: p.vistoria_id, atualizadoEm: p.atualizado_em, apagado: p.apagado })),
       trajeto: traj.map((t) => ({ id: t.id, vistoriaId: t.vistoria_id, t: Number(t.t), lat: t.lat, lng: t.lng, acc: t.acc })),
       encaixe: enc ? { valor: enc.valor, em: enc.atualizado_em } : null,
+      projeto: proj.map((p) => ({ ...p.dados, id: p.id, atualizadoEm: p.atualizado_em, apagado: p.apagado })),
     });
   }
 
   if (rota === 'sync' && req.method === 'POST') {
     const c = await lerJson(req, 20e6);
-    const aceitos = { vistorias: [], pontos: [], trajeto: [] };
+    const aceitos = { vistorias: [], pontos: [], trajeto: [], projeto: [] };
     await sql.begin(async (tx) => {
       for (const v of Array.isArray(c.vistorias) ? c.vistorias : []) {
         if (!v || !idOk(v.id) || !textoOk(v.atualizadoEm)) continue;
@@ -178,6 +183,14 @@ async function api(req, res, rota, url, usuario) {
           ON CONFLICT (id) DO UPDATE SET vistoria_id = COALESCE(EXCLUDED.vistoria_id, pontos.vistoria_id), dados = EXCLUDED.dados, atualizado_em = EXCLUDED.atualizado_em, apagado = EXCLUDED.apagado, servidor_em = clock_timestamp()
           WHERE pontos.atualizado_em <= EXCLUDED.atualizado_em`;
         aceitos.pontos.push(id);
+      }
+      for (const p of Array.isArray(c.projeto) ? c.projeto : []) {
+        if (!p || !idOk(p.id) || !textoOk(p.atualizadoEm)) continue;
+        const { id, atualizadoEm, apagado = false, enviadoEm, _t, ...dados } = p;
+        await tx`INSERT INTO projeto (id, dados, atualizado_em, apagado) VALUES (${id}, ${tx.json(dados)}, ${atualizadoEm}, ${!!apagado})
+          ON CONFLICT (id) DO UPDATE SET dados = EXCLUDED.dados, atualizado_em = EXCLUDED.atualizado_em, apagado = EXCLUDED.apagado, servidor_em = clock_timestamp()
+          WHERE projeto.atualizado_em <= EXCLUDED.atualizado_em`;
+        aceitos.projeto.push(id);
       }
       for (const t of Array.isArray(c.trajeto) ? c.trajeto : []) {
         if (!t || !idOk(t.id) || typeof t.lat !== 'number' || typeof t.lng !== 'number') continue;

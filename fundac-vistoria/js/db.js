@@ -4,6 +4,7 @@
 //
 // Versão 2: vistorias por dia; trajeto com id (para sincronizar). A migração
 // da versão 1 preserva tudo o que já estava no aparelho.
+// Versão 3: loja "projeto" (projeto de cobertura, separado da vistoria).
 const NOME = 'fundac-vistoria';
 let dbp = null;
 
@@ -12,7 +13,7 @@ export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.n
 function abrir() {
   if (dbp) return dbp;
   dbp = new Promise((ok, erro) => {
-    const r = indexedDB.open(NOME, 2);
+    const r = indexedDB.open(NOME, 3);
     r.onupgradeneeded = (ev) => {
       const db = r.result;
       const t = r.transaction;
@@ -35,6 +36,7 @@ function abrir() {
           g.onsuccess = () => { const itens = g.result || []; db.deleteObjectStore('trajeto'); novo(itens); };
         } else novo([]);
       }
+      if (ev.oldVersion < 3) db.createObjectStore('projeto', { keyPath: 'id' });
     };
     r.onsuccess = () => ok(r.result);
     r.onerror = () => erro(r.error);
@@ -73,6 +75,7 @@ const loja = (nome) => ({
 
 export const vistorias = loja('vistorias');
 export const pontos = loja('pontos');
+export const projeto = loja('projeto');
 export const trajeto = {
   ...loja('trajeto'),
   add: (p) => tx('trajeto', 'readwrite', (s) => { s.put(p); }),
