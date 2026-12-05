@@ -506,7 +506,7 @@ export function instalarProjeto(ctx) {
     const tipos = P.TIPOS_PJ.filter((t) => l.some((p) => p.tipo === t.id));
     const nomeT = (t) => { const n = t.id === 'substituir' ? 'Substituir (câmera nova no portão)' : t.nome.replace('Nova – ', ''); return n[0].toUpperCase() + n.slice(1); };
     return ctx.pngVistoriaComNovas({
-      novas: l.map((p) => ({ ll: llDe(p.plano), direcoes: p.direcoes || [], abertura: p.abertura, alcance: p.alcance, codigo: p.codigo, cor: P.tipoPJ(p.tipo).cor, pequeno: p.tipo === 'complemento' })),
+      novas: l.map((p) => ({ ll: llDe(p.plano), direcoes: p.direcoes || [], abertura: p.abertura, alcance: p.alcance, codigo: p.codigo, cor: P.tipoPJ(p.tipo).cor, pequeno: p.tipo === 'complemento' && l.filter((q) => q.tipo === 'complemento').length > 40 })),
       titulo: `Vistoria + câmeras novas · Feira da Fundac, Caruaru · ${S.camadas.complemento ? 'Enxuto + Complemento' : 'Cenário Enxuto'}`,
       subtitulo: `Base: ${r.novas} câmeras novas (+${r.porTipo.substituir} substituídas nos portões)${S.camadas.complemento ? `   ·   Complemento: ${r.complemento} pontos (feirante ou nova)` : ''}`,
       notaLegenda: `Círculos: existentes · quadrados: novas · ${P.AVISO}`,
