@@ -133,7 +133,7 @@ export function instalarProjeto(ctx) {
     const r = J.resumir([...S.pontos.values()], S.cenario);
     const pct = S.cob ? `${Math.round(S.cob.pctCorredores)}% dos corredores` : '';
     barra.innerHTML = `<span class="rot-barra">Projeto</span>${P.CENARIOS.map((c) => `<button type="button" class="chip-v ${S.cenario === c.id ? 'ativo' : ''}" data-pj-c="${c.id}" aria-pressed="${S.cenario === c.id}">${c.nome}</button>`).join('')}
-      <span class="pj-info">${r.camerasNovasEquip} câmeras novas · ${pct}</span><button type="button" class="chip-v sair" data-pj-c="sair">Sair do projeto</button>`;
+      <span class="pj-info">${r.camerasNovasEquip} câmeras a comprar · ${pct}</span><button type="button" class="chip-v sair" data-pj-c="sair">Sair do projeto</button>`;
   }
   barra.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-pj-c]'); if (!b) return;
