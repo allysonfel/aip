@@ -244,17 +244,6 @@ export function gerarProposta(M, { cams: cams0, feirantes: feirantes0, config, a
       altura: P.EQUIP.entrada.altura, lente: P.EQUIP.entrada.lente, obs: `${descVelha(velhas[1])} ${aviso}`, origemId: velhas[1] ? velhas[1].id : null, origemPlano: velhas[1] ? P.uv(velhas[1].x, velhas[1].y) : null,
     });
     marcar(M.cobertas(camDe(pontos[k])), k); registrar(k);
-    // portão que dá no estacionamento: a leitura de placa fica na entrada do estacionamento
-    const juntoEstac = P.ESTACIONAMENTOS.some((e) => estOk(e.id) && M.distM(g.x, g.y, Math.max(e.r[0], Math.min(g.x, e.r[2])), Math.max(e.r[1], Math.min(g.y, e.r[3]))) < 40);
-    if ((config.veiculos || []).includes(g.n) && !entradasEstac.has(g.n) && !juntoEstac) {
-      const lado = [-w[1], w[0]];
-      const lx = g.x + w[0] * mPx(2) + lado[0] * mPx(1.5), ly = g.y + w[1] * mPx(2) + lado[1] * mPx(1.5);
-      ponto({
-        tipo: 'nova_placa', codigo: `L-P${g.n}`, x: lx, y: ly, local: `Portão ${g.n}`, direcoes: [(foraR + 12) % 360], abertura: P.EQUIP.placa.abertura, alcance: P.EQUIP.placa.alcance,
-        acao: 'Instalar leitura de placa dos veículos que entram e saem pelo portão.', altura: P.EQUIP.placa.altura, lente: P.EQUIP.placa.lente,
-        obs: 'Ângulo baixo e de frente para a placa. Portão marcado como de passagem de veículos (confirmar).',
-      });
-    }
   }
 
   // ------------------------------------------------ 2. câmeras de feirante já cadastradas
@@ -515,6 +504,56 @@ export function cobertura(M, pontos, cenario, config = {}) {
     pctCorredores: conta.corredores[1] ? (100 * conta.corredores[0]) / conta.corredores[1] : 0,
     pctAreas: conta.areas[1] ? (100 * conta.areas[0]) / conta.areas[1] : 0,
   };
+}
+
+// ===================================================================== visão (mapa de calor)
+/** Alcances de identificação e detecção (metros) conforme a lente. */
+export function alcancesVisao(p) {
+  if (p.tipo === 'nova_corredor' || p.tipo === 'complemento' || /longa/.test(p.lente || '')) return { idM: 25, detM: 50 };
+  if (p.tipo === 'nova_placa') return { idM: 12, detM: 20 };
+  return { idM: 10, detM: 30 }; // lente comum (2,8–6 mm)
+}
+/**
+ * O que as câmeras conseguem ver: raios a partir de cada câmera, parando no primeiro
+ * box/lona (modelo `bloqueado`). Grade de 1 m sobre a planta; conta quantas câmeras
+ * identificam e quantas detectam em cada célula. `pct*` são sobre a área aberta da feira
+ * (corredores, transversais e praças; sem bancas, prédios e estacionamento).
+ */
+export function mapaVisao(M, cams) {
+  const passo = M.pxM(1);
+  const x0 = 270, y0 = 150, x1 = 2320, y1 = 1640;
+  const w = Math.ceil((x1 - x0) / passo), h = Math.ceil((y1 - y0) / passo);
+  const id = new Uint8Array(w * h), det = new Uint8Array(w * h), marca = new Int32Array(w * h).fill(-1), marcaId = new Int32Array(w * h).fill(-1);
+  const celula = (x, y) => { const i = Math.floor((x - x0) / passo), j = Math.floor((y - y0) / passo); return i < 0 || j < 0 || i >= w || j >= h ? -1 : j * w + i; };
+  const dPx = M.pxM(0.4), livreAte = M.pxM(1.5);
+  cams.forEach((c, k) => {
+    const detPx = M.pxM(c.detM), idPx = M.pxM(c.idM);
+    const leques = c.abertura >= 360 ? [[0, 360]] : (c.direcoes || []).map((d) => [d - c.abertura / 2, d + c.abertura / 2]);
+    for (const [a0, a1] of leques) {
+      for (let a = a0; a <= a1; a += 0.5) {
+        const [vx, vy] = M.pxDoRumo(a);
+        for (let t = dPx; t <= detPx; t += dPx) {
+          const x = c.x + vx * t, y = c.y + vy * t;
+          if (t > livreAte && M.bloqueado(x, y)) break;
+          const n = celula(x, y); if (n < 0) break;
+          if (marca[n] !== k) { marca[n] = k; if (det[n] < 255) det[n]++; }
+          if (t <= idPx && marcaId[n] !== k) { marcaId[n] = k; if (id[n] < 255) id[n]++; }
+        }
+      }
+    }
+  });
+  // área da feira: aberta (não bloqueada) e dentro do contorno, sem estacionamento
+  let total = 0, nId = 0, nDet = 0;
+  const area = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = x0 + (i + 0.5) * passo, y = y0 + (j + 0.5) * passo;
+    if (y < 175 || x < 300 || x > P.xLeste(y) - 14 || y > (x < P.X_DIVISA ? P.Y_SUL_OESTE + 10 : P.Y_SUL_LESTE + 10)) continue;
+    if (M.bloqueado(x, y)) continue;
+    const n = j * w + i; area[n] = 1; total++;
+    if (id[n]) nId++;
+    if (det[n]) nDet++;
+  }
+  return { x0, y0, passo, w, h, id, det, area, pctId: (100 * nId) / total, pctDet: (100 * nDet) / total, areaM2: total };
 }
 
 /** Resumo de uma linha: novas, substituir, recuperar e reposicionar. */

@@ -1746,14 +1746,19 @@ function dadosParaProjeto() {
   });
   return { cams, feirantes };
 }
+/** Nomes dos lugares para os mapas do projeto (os mesmos do modo vistoria). */
+function rotulosLugares() {
+  const quero = ['Rua Rui Limeira Rosal', 'Quadra A', 'Quadra B', 'Quadra C', 'Quadra D', 'Bloco A', 'Bloco B', 'ADM Feira', 'Camelódromo', 'Estacionamento', 'Assaí'];
+  return D.ROTULOS.filter((r) => quero.includes(r.t)).map((r) => ({ t: r.t, uv: r.pos, grande: r.c === 'rua-nome', cor: r.c === 'rua-nome' ? '#5fd3ff' : '#fff' }));
+}
 /** Mapa da vistoria (todas as câmeras existentes) com as câmeras novas do projeto por cima. */
-async function pngVistoriaComNovas({ novas, titulo, subtitulo, legendaNovas, nomeArquivo, notaLegenda }) {
+async function pngVistoriaComNovas(opc) {
   const est = await estadoParaExportar();
   const vivas = new Set([...E.vistorias.values()].filter((v) => !v.apagado).map((v) => v.id));
   est.pontos = [...E.pontos.values()].filter((p) => !p.apagado && !p.substituidoPor && vivas.has(p.vistoriaId) && p.tipo === 'camera' && p.grupo !== 'Nova sugerida' && (p.gps || p.plano))
     .map((p) => ({ ...p, _pos: posPonto(p), _plano: planoDoPonto(p) }));
   est.camadas = { ...E.camadas, planta: true, cones: true, trajeto: false };
-  return exportarPNG({ ...est, novas, titulo, subtitulo, legendaNovas, nomeArquivo, notaLegenda });
+  return exportarPNG({ ...est, ...opc, rotulosLugares: rotulosLugares() });
 }
 const projetoUI = instalarProjeto({
   pngVistoriaComNovas,

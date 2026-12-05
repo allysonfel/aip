@@ -68,22 +68,7 @@ export const ESTACIONAMENTOS = [
       { nome: 'Acesso de pedestres ao lado da ADM', pos: [819, 1300], olhaPara: [-1, 0.35] },
     ],
   }),
-  ret('sul', 'Pátio sul (Portões 09 e 10)', [1045, 1660, 1760, 1800], {
-    sigla: 'ES',
-    entradas: [
-      { nome: 'Acesso de veículos a oeste do pátio', pos: [1080, 1725], olhaPara: [-1, 0] },
-      { nome: 'Acesso de veículos a leste do pátio', pos: [1725, 1725], olhaPara: [1, 0] },
-    ],
-    pistas: [{ nome: 'pista central do pátio sul', y: 1730, x0: 1045, x1: 1760 }],
-    pedestres: [
-      { nome: 'Passagem de pedestres do Portão 10 para o pátio', pos: [1196, 1665], olhaPara: [0, 1] },
-      { nome: 'Passagem de pedestres do Portão 09 para o pátio', pos: [1660, 1665], olhaPara: [0, 1] },
-    ],
-    perimetro: [
-      { nome: 'Cerca sul do pátio (lado oeste), olhando para o norte', pos: [1150, 1795], olhaPara: [0, -1] },
-      { nome: 'Cerca sul do pátio (lado leste), olhando para o norte', pos: [1650, 1795], olhaPara: [0, -1] },
-    ],
-  }),
+  // O pátio de veículos ao sul dos Portões 09 e 10 não faz parte da feira (decisão de 05/12/2026).
 ];
 
 // ------------------------------------------------------------------ portões

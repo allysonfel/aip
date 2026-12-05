@@ -10,7 +10,7 @@ export function instalarProjeto(ctx) {
   const $ = (s) => document.querySelector(s);
   const S = {
     ativo: false, cenario: P.CENARIO_PADRAO, pontos: new Map(), config: null, motor: null, motorChave: '', sel: null,
-    camadas: { ruas: true, pontos: true, cones: false, cegos: true, feirantes: false, complemento: false }, modo: null, novoTipo: null, cob: null,
+    camadas: { ruas: true, pontos: true, cones: false, cegos: true, feirantes: false, complemento: false, recuperadas: false }, modo: null, novoTipo: null, cob: null,
   };
   const CONFIG_ID = 'pj-config';
   const configPadrao = () => ({ id: CONFIG_ID, kind: 'config', veiculos: [...P.PORTOES_VEICULOS_PADRAO], estac: { norte: true, sul: true }, confirmado: { transversais: false, estac: false, veiculos: false } });
@@ -461,7 +461,7 @@ export function instalarProjeto(ctx) {
   function telaCamadas() {
     const ch = (k, rot) => `<label class="chave">${rot}<input type="checkbox" data-pj-camada="${k}" ${S.camadas[k] ? 'checked' : ''}></label>`;
     abrirFolha(`${cabeca('Camadas do projeto')}
-      ${ch('pontos', 'Pontos do projeto')}${ch('complemento', 'Complemento: miolo das ruas (feirante ou nova)')}${ch('feirantes', 'Esquinas para avaliar câmera de feirante')}${ch('cones', 'Cobertura estimada (cone de cada câmera)')}${ch('cegos', 'Trechos da malha sem cobertura (vermelho)')}${ch('ruas', 'Ruas e transversais')}
+      ${ch('pontos', 'Pontos do projeto')}${ch('complemento', 'Complemento: avenidas (feirante ou nova)')}${ch('recuperadas', 'Câmeras paradas recuperadas (entram no mapa de visão)')}${ch('feirantes', 'Esquinas para avaliar câmera de feirante')}${ch('cones', 'Cobertura estimada (cone de cada câmera)')}${ch('cegos', 'Trechos da malha sem cobertura (vermelho)')}${ch('ruas', 'Ruas e transversais')}
       <h3>Legenda</h3>${legendaHTML()}
       <p class="sub" style="margin-top:10px">Linha tracejada: da posição antiga para a nova (reposicionar e substituir). Ruas em azul, transversais em amarelo (contínuas: corredores que precisam de cobertura própria).</p>`);
   }
@@ -485,6 +485,8 @@ export function instalarProjeto(ctx) {
         <button class="btn" type="button" data-acao="pj-exp" data-t="csv">Planilha CSV</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="png">Imagem do mapa (PNG)</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="vistoria">Mapa da vistoria com as câmeras novas (PNG)</button>
+        <button class="btn" type="button" data-acao="pj-exp" data-t="visao">Mapa de visão: o que as câmeras veem (PNG)</button>
+        <p class="nota">Os mapas seguem as camadas ligadas: "+ Complemento" e "Câmeras paradas recuperadas" (em Camadas).</p>
         <button class="btn" type="button" data-acao="pj-exp" data-t="tudo">Baixar os 3 arquivos (PDF, planilha e mapa)</button>
       </div>
       <p class="nota">Para trocar de cenário, use "Mínimo" e "Completo" na barra de cima.</p>`);
@@ -499,23 +501,64 @@ export function instalarProjeto(ctx) {
       llPx, mostrarCegos: S.camadas.cegos, mostrarCones: S.camadas.cones, mostrarFeirantes: S.camadas.feirantes, mostrarComplemento: S.camadas.complemento,
     };
   }
-  /** Mapa da vistoria com as câmeras novas e as substituídas do cenário por cima. */
-  async function mapaVistoriaComNovas(cenario) {
-    const l = lista(cenario).filter((p) => P.tipoPJ(p.tipo).grupo === 'nova' || p.tipo === 'substituir' || (p.tipo === 'complemento' && S.camadas.complemento));
+  /**
+   * Mapa da vistoria com o projeto por cima, "como vai ficar": câmeras dos portões no lugar das
+   * antigas (sem marcação de substituir), reposicionadas na direção nova, novas em quadrados.
+   * Com `visao`, pinta o mapa de calor do que as câmeras veem (identificação e detecção).
+   */
+  async function mapaVistoriaComNovas(cenario, { visao = false } = {}) {
+    const comp = !!S.camadas.complemento, recup = !!S.camadas.recuperadas;
+    const l = lista(cenario).filter((p) => p.tipo !== 'complemento' || comp);
     const r = J.resumir([...S.pontos.values()], cenario);
-    const tipos = P.TIPOS_PJ.filter((t) => l.some((p) => p.tipo === t.id));
-    const nomeT = (t) => { const n = t.id === 'substituir' ? 'Substituir (câmera nova no portão)' : t.nome.replace('Nova – ', ''); return n[0].toUpperCase() + n.slice(1); };
+    const subst = l.filter((p) => p.tipo === 'substituir');
+    const novasL = l.filter((p) => P.tipoPJ(p.tipo).grupo === 'nova' || p.tipo === 'complemento');
+    const ocultarIds = new Set(subst.map((p) => p.origemId).filter(Boolean));
+    const direcaoNova = new Map(l.filter((p) => p.tipo === 'reposicionar' && p.origemId).map((p) => [p.origemId, (p.direcoes || [])[0]]));
+    const paradas = l.filter((p) => p.tipo === 'recuperar' && p.origemId).map((p) => p.origemId);
+    const cinzaIds = visao && !recup ? new Set(paradas) : null;
+    const tipos = P.TIPOS_PJ.filter((t) => novasL.some((p) => p.tipo === t.id));
+    const nomeT = (t) => { const n = t.nome.replace('Nova – ', ''); return n[0].toUpperCase() + n.slice(1); };
+    const muitos = (tipo) => novasL.filter((q) => q.tipo === tipo).length > 40;
+    const novas = [
+      ...subst.map((p) => ({ ll: llDe(p.plano), direcoes: p.direcoes || [], abertura: p.abertura, alcance: p.alcance, codigo: p.codigo, cor: '#22c55e', forma: 'circulo', pequeno: visao })),
+      ...novasL.map((p) => ({ ll: llDe(p.plano), direcoes: p.direcoes || [], abertura: p.abertura, alcance: p.alcance, codigo: p.codigo, cor: P.tipoPJ(p.tipo).cor, pequeno: visao || muitos(p.tipo) })),
+    ];
+    const nomeCen = comp ? 'Enxuto + Complemento' : 'Enxuto';
+    const base = `Base: ${r.novas} câmeras novas (+${r.porTipo.substituir} nos portões)${comp ? ` · Complemento: ${r.complemento} pontos (feirante ou nova)` : ''}`;
+    let vis = null, subtitulo = base;
+    if (visao) {
+      const M = motor();
+      const cams = l.filter((p) => p.tipo !== 'feirante_avaliar' && (p.tipo !== 'recuperar' || recup) && ((p.abertura || 0) >= 360 || (p.direcoes || []).length))
+        .map((p) => { const [x, y] = P.px(p.plano); return { x, y, direcoes: p.direcoes || [], abertura: Number(p.abertura) || 60, ...J.alcancesVisao(p) }; });
+      const m = J.mapaVisao(M, cams);
+      const cv = document.createElement('canvas'); cv.width = m.w; cv.height = m.h;
+      const c2 = cv.getContext('2d'); const im = c2.createImageData(m.w, m.h);
+      for (let n = 0; n < m.w * m.h; n++) {
+        const k = n * 4;
+        if (m.id[n]) { im.data[k] = 34; im.data[k + 1] = 220; im.data[k + 2] = 94; im.data[k + 3] = Math.round(255 * Math.min(0.9, 0.5 + 0.16 * (m.id[n] - 1))); }
+        else if (m.det[n]) { im.data[k] = 250; im.data[k + 1] = 204; im.data[k + 2] = 21; im.data[k + 3] = Math.round(255 * Math.min(0.75, 0.4 + 0.14 * (m.det[n] - 1))); }
+      }
+      c2.putImageData(im, 0, 0);
+      vis = { img: cv, x0: m.x0, y0: m.y0, passo: m.passo, w: m.w, h: m.h };
+      const pct = (v) => `${Math.round(v)}%`;
+      subtitulo = `Identificação: ${pct(m.pctId)} da área da feira · Detecção: ${pct(m.pctDet)} · ${base}`;
+    }
     return ctx.pngVistoriaComNovas({
-      novas: l.map((p) => ({ ll: llDe(p.plano), direcoes: p.direcoes || [], abertura: p.abertura, alcance: p.alcance, codigo: p.codigo, cor: P.tipoPJ(p.tipo).cor, pequeno: p.tipo === 'complemento' && l.filter((q) => q.tipo === 'complemento').length > 40 })),
-      titulo: `Vistoria + câmeras novas · Feira da Fundac, Caruaru · ${S.camadas.complemento ? 'Enxuto + Complemento' : 'Cenário Enxuto'}`,
-      subtitulo: `Base: ${r.novas} câmeras novas (+${r.porTipo.substituir} substituídas nos portões)${S.camadas.complemento ? `   ·   Complemento: ${r.complemento} pontos (feirante ou nova)` : ''}`,
-      notaLegenda: `Círculos: existentes · quadrados: novas · ${P.AVISO}`,
-      legendaNovas: tipos.map((t) => [t.cor, `${nomeT(t)} (${l.filter((p) => p.tipo === t.id).length})`]),
-      nomeArquivo: `fundac-vistoria-com-novas-${cenario}${S.camadas.complemento ? '-complemento' : ''}`,
+      novas, visao: vis, ocultarIds, direcaoNova, cinzaIds, semCones: visao, iconesPequenos: visao,
+      titulo: `Projeto de cobertura · Feira da Fundac, Caruaru · ${nomeCen}${visao ? ' · Visão' : ''}`,
+      subtitulo,
+      rotuloExistentes: visao ? 'Visão:' : 'Câmeras:',
+      legendaExistentes: visao
+        ? [['rgba(34,220,94,0.9)', 'Identificação (reconhece a pessoa)', 'faixa'], ['rgba(250,204,21,0.8)', 'Detecção (vê movimento)', 'faixa'], ['#22c55e', 'Câmera ativa'], ['#6b7280', recup ? 'Paradas recuperadas (ativas)' : 'Parada (desligada)']]
+        : [['#22c55e', 'Funcionando (inclui as novas dos portões)'], ['#ff4d4d', 'Parada / sem sinal (a recuperar)'], ['#9ca3af', 'Não sei']],
+      legendaNovas: tipos.map((t) => [t.cor, `${nomeT(t)} (${novasL.filter((p) => p.tipo === t.id).length})`]),
+      notaLegenda: visao ? `Identificação até ~25 m (lente longa) e ~10 m (lente comum); detecção até ~50 m e ~30 m. Bancas e lonas bloqueiam a visão. ${P.AVISO}` : `Círculos: câmeras como vão ficar · quadrados: novas · ${P.AVISO}`,
+      nomeArquivo: `fundac-projeto-${comp ? 'enxuto-complemento' : 'enxuto'}${visao ? '-visao' : ''}`,
     });
   }
   async function exportar(t, cenario) {
     if (t === 'vistoria') return mapaVistoriaComNovas(cenario);
+    if (t === 'visao') return mapaVistoriaComNovas(cenario, { visao: true });
     const est = await estadoExport(cenario);
     if (t === 'csv') return exportarProjetoCSV(est);
     if (t === 'png') return exportarProjetoPNG(est);
