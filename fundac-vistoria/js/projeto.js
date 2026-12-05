@@ -103,6 +103,12 @@ export function criarMotor(planoParaLL) {
     cacheVisto.set(chave, out);
     return out;
   }
+  /** Linha de visão livre (sem boxes no meio) entre dois pontos. */
+  function linhaLivre(x0, y0, x1, y1) {
+    const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy);
+    for (let t = pxM(1); t < d - pxM(1); t += 3) if (bloqueado(x0 + (dx * t) / d, y0 + (dy * t) / d)) return false;
+    return true;
+  }
   const naDirecao = (b, dirs, abertura) => {
     if (abertura >= 360 || !dirs || !dirs.length) return abertura >= 360;
     return dirs.some((dr) => Math.abs(((b - dr + 540) % 360) - 180) <= abertura / 2);
@@ -161,7 +167,7 @@ export function criarMotor(planoParaLL) {
   const RUMOS8 = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]].map(([a, b]) => rumoPx(a, b));
 
   return {
-    encostar, RUMOS8, escala, pxM, rumoPx, pxDoRumo, distM, RUMO, bloqueado, amostras, porLinha, N, vistoDe, cobertas, naDirecao, localDe, cruzamentos, portoes, passo, passoArea,
+    linhaLivre, emPraca, emPredio, encostar, RUMOS8, escala, pxM, rumoPx, pxDoRumo, distM, RUMO, bloqueado, amostras, porLinha, N, vistoDe, cobertas, naDirecao, localDe, cruzamentos, portoes, passo, passoArea,
   };
 }
 
@@ -401,7 +407,45 @@ export function gerarProposta(M, { cams: cams0, feirantes: feirantes0, config, a
     marcar(M.cobertas(camDe(pontos[k])), k);
   }
 
-  // ------------------------------------------------ 8. corredores internos: feirante a avaliar (camada opcional)
+  // ------------------------------------------------ 8. complemento: miolo das ruas entre transversais com câmera
+  // Um aparelho de lente dupla no meio de cada trecho de rua ainda descoberto; a definir em
+  // campo se é câmera de feirante (se houver uma que sirva) ou nova da AIP.
+  const tCam = P.TRANSVERSAIS.filter((t) => t.exige).map((t) => t.y).sort((a, b) => a - b);
+  const comp = [];
+  const conflitoComp = (x, y, d) => [...novasPos, ...comp].find((q) => M.distM(x, y, q.x, q.y) < P.DIST_MIN_M
+    && (q.dome || q.dirs.some((b) => difAng(d, b) < 30)) && M.linhaLivre(x, y, q.x, q.y));
+  for (const r of P.RUAS) {
+    const amos = M.porLinha.get(r.id) || [];
+    for (let j = 0; j + 1 < tCam.length; j++) {
+      const ya = Math.max(tCam[j], r.y0), yb = Math.min(tCam[j + 1], r.y1);
+      if (yb - ya < M.pxM(12)) continue; // trecho curto demais (ou fora da rua)
+      let ym = (ya + yb) / 2;
+      // meio do trecho em cima de uma transversal aberta: desce para o meio da quadra de boxes
+      const tPerto = P.TRANSVERSAIS.find((t) => Math.abs(t.y - ym) < M.pxM(3));
+      if (tPerto) { const prox = P.TRANSVERSAIS.filter((t) => t.y < tPerto.y).pop(); ym = prox ? (prox.y + tPerto.y) / 2 : ym; }
+      if (M.emPraca(r.x, ym) || M.emPredio(r.x, ym)) continue; // praça ou prédio: não é corredor
+      const trecho = amos.filter((i) => M.amostras[i].y > ya + M.pxM(2) && M.amostras[i].y < yb - M.pxM(2));
+      if (!trecho.length) continue;
+      const jaCob = trecho.filter((i) => cov[i]).length / trecho.length;
+      if (jaCob >= 0.7) continue; // regra: só onde o trecho não está coberto
+      const e = M.encostar(r.x, ym, 3); const x = e.x, y = e.y;
+      const dirs = [M.RUMO.norte, M.RUMO.sul].filter((d) => !conflitoComp(x, y, d));
+      if (!dirs.length) continue;
+      const tA = P.TRANSVERSAIS.find((t) => t.y === tCam[j]), tB = P.TRANSVERSAIS.find((t) => t.y === tCam[j + 1]);
+      const codigo = `C${r.id === 'RLJ' ? 'LJ' : String(r.n).padStart(2, '0')}-${tA.n}${tB.n}`;
+      const k = ponto({
+        tipo: 'complemento', codigo, x, y, local: `${r.nome}, entre ${tA.id === 'T00' ? 'o corredor norte' : `a Transversal ${tA.n}`} e ${tB.id === 'T14' ? 'o corredor sul' : `a Transversal ${tB.n}`}`,
+        direcoes: dirs, abertura: P.EQUIP.complemento.abertura, alcance: P.EQUIP.complemento.alcance, fase: 4,
+        acao: `Cobrir o miolo da ${r.nome} ${dirs.length === 2 ? 'nos dois sentidos' : `(${cardeal(dirs[0])})`}: usar câmera de feirante se houver uma que sirva; se não, instalar aparelho novo de lente dupla.`,
+        altura: P.EQUIP.complemento.altura, lente: P.EQUIP.complemento.lente,
+        obs: `Trecho de ${textoM(M.distM(r.x, ya, r.x, yb))}, ${Math.round(jaCob * 100)}% coberto hoje. Feirante só serve se for IP, tiver RTSP ou ONVIF, no mínimo 2 MP, pegar o corredor e o dono autorizar.`,
+      });
+      comp.push({ x, y, dirs, dome: false, codigo });
+      marcar(M.cobertas(camDe(pontos[k])), k);
+    }
+  }
+
+  // ------------------------------------------------ 9. corredores internos: feirante a avaliar (camada opcional)
   const cadastrados = feirantes.filter((f) => f.status !== 'descartar');
   for (const r of P.RUAS) {
     const zs = M.cruzamentos.filter((z) => z.r === r && !z.t.exige).sort((a, b) => a.y - b.y);
@@ -465,7 +509,7 @@ export function cobertura(M, pontos, cenario, config = {}) {
 }
 
 /** Resumo de uma linha: novas, substituir, recuperar e reposicionar. */
-export const textoResumo = (r) => `${r.novas} novas · ${r.porTipo.substituir} substituir · ${r.porTipo.recuperar} recuperar · ${r.porTipo.reposicionar} reposicionar`;
+export const textoResumo = (r, comComplemento = false) => `Base: ${r.novas} câmeras novas (+${r.porTipo.substituir} substituídas nos portões) · ${r.porTipo.recuperar} recuperar · ${r.porTipo.reposicionar} reposicionar${comComplemento ? ` · Complemento: ${r.complemento} pontos (feirante ou nova)` : ''}`;
 
 /** Quantidades por tipo e por fase de um cenário. */
 export function resumir(pontos, cenario) {
@@ -474,6 +518,6 @@ export function resumir(pontos, cenario) {
   const porFase = { 1: 0, 2: 0, 3: 0, 4: 0, '': 0 };
   for (const p of l) { porTipo[p.tipo] = (porTipo[p.tipo] || 0) + 1; porFase[p.fase || ''] = (porFase[p.fase || ''] || 0) + 1; }
   const novas = P.TIPOS_PJ.filter((t) => t.grupo === 'nova').reduce((n, t) => n + porTipo[t.id], 0);
-  return { total: l.length, porTipo, porFase, novas, camerasNovasEquip: novas + porTipo.substituir };
+  return { total: l.length, porTipo, porFase, novas, complemento: porTipo.complemento || 0, camerasNovasEquip: novas + porTipo.substituir };
 }
 

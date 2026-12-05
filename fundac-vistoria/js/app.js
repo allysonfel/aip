@@ -1747,13 +1747,13 @@ function dadosParaProjeto() {
   return { cams, feirantes };
 }
 /** Mapa da vistoria (todas as câmeras existentes) com as câmeras novas do projeto por cima. */
-async function pngVistoriaComNovas({ novas, titulo, subtitulo, legendaNovas, nomeArquivo }) {
+async function pngVistoriaComNovas({ novas, titulo, subtitulo, legendaNovas, nomeArquivo, notaLegenda }) {
   const est = await estadoParaExportar();
   const vivas = new Set([...E.vistorias.values()].filter((v) => !v.apagado).map((v) => v.id));
   est.pontos = [...E.pontos.values()].filter((p) => !p.apagado && !p.substituidoPor && vivas.has(p.vistoriaId) && p.tipo === 'camera' && p.grupo !== 'Nova sugerida' && (p.gps || p.plano))
     .map((p) => ({ ...p, _pos: posPonto(p), _plano: planoDoPonto(p) }));
   est.camadas = { ...E.camadas, planta: true, cones: true, trajeto: false };
-  return exportarPNG({ ...est, novas, titulo, subtitulo, legendaNovas, nomeArquivo });
+  return exportarPNG({ ...est, novas, titulo, subtitulo, legendaNovas, nomeArquivo, notaLegenda });
 }
 const projetoUI = instalarProjeto({
   pngVistoriaComNovas,

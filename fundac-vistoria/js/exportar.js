@@ -198,13 +198,18 @@ export async function exportarPNG(est) {
       for (const d of n.direcoes || []) {
         const ab = Number(n.abertura) || 60;
         const a0 = ((d - ab / 2 - 90) * Math.PI) / 180, a1 = ((d + ab / 2 - 90) * Math.PI) / 180;
-        ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a1); ctx.closePath(); ctx.fill();
-        ctx.globalAlpha = 0.95; ctx.stroke();
+        ctx.globalAlpha = n.pequeno ? 0.12 : 0.22; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a1); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = n.pequeno ? 0.5 : 0.95; ctx.stroke();
       }
       ctx.restore();
     }
     ctx.font = '700 13px "Barlow Condensed", sans-serif';
-    for (const n of novas) {
+    for (const n of novas.filter((q) => q.pequeno)) {
+      const [x, y] = P(n.ll);
+      ctx.fillStyle = n.cor; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(x - 5.5, y - 5.5, 11, 11, 2); ctx.fill(); ctx.stroke();
+    }
+    for (const n of novas.filter((q) => !q.pequeno)) {
       const [x, y] = P(n.ll);
       ctx.save(); ctx.shadowColor = n.cor; ctx.shadowBlur = 10;
       ctx.fillStyle = n.cor; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
@@ -240,7 +245,8 @@ export async function exportarPNG(est) {
     }
   }
   ctx.fillStyle = '#9a9a9a'; ctx.font = '500 13px Barlow, sans-serif'; ctx.textAlign = 'right';
-  ctx.fillText(est.provedor === 'mapbox' ? 'Satélite: © Mapbox © Maxar' : 'Satélite: Esri, Maxar, Earthstar Geographics', W - 20, ly);
+  if (est.notaLegenda) { ctx.fillStyle = '#fbbf24'; ctx.font = '600 14px Barlow, sans-serif'; ctx.fillText(est.notaLegenda, W - 20, ly); ctx.fillStyle = '#9a9a9a'; ctx.font = '500 13px Barlow, sans-serif'; }
+  ctx.fillText(est.provedor === 'mapbox' ? 'Satélite: © Mapbox © Maxar' : 'Satélite: Esri, Maxar, Earthstar Geographics', W - 20, est.notaLegenda ? H - 14 : ly);
   ctx.textAlign = 'left';
 
   const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));

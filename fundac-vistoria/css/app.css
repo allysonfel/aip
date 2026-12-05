@@ -305,3 +305,4 @@ textarea.txt.pj-curto { min-height: 64px; }
 .selo-feirante.ok { border-color: var(--ok); color: var(--ok); }
 .selo-feirante.talvez { border-color: var(--alerta); color: var(--alerta); }
 .selo-feirante.nao { border-color: var(--erro); color: var(--erro); }
+.chip-v.ativo.comp { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }

@@ -7,13 +7,13 @@ import { Pdf, quebrar } from './pdf.js';
 
 const carimbo = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
 const agoraBR = () => new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const nomeArq = (est, ext) => `fundac-projeto-${est.cenario}-${carimbo()}.${ext}`;
+const nomeArq = (est, ext) => `fundac-projeto-${est.cenario}${est.mostrarComplemento ? "-complemento" : ""}-${carimbo()}.${ext}`;
 const faseTxt = (f) => (f ? String(f) : '');
 const pct = (v) => `${Math.round(v)}%`;
 
 function linhaResumo(est) {
   const r = est.resumo.porTipo;
-  return `${est.resumo.novas} novas · ${r.substituir} substituir · ${r.recuperar} recuperar · ${r.reposicionar} reposicionar`;
+  return `Base: ${est.resumo.novas} câmeras novas (+${r.substituir} substituídas) · ${r.recuperar} recuperar · ${r.reposicionar} reposicionar${est.mostrarComplemento ? ` · Complemento: ${est.resumo.complemento} pontos (feirante ou nova)` : ''}`;
 }
 
 // ------------------------------------------------------------------ mapa (canvas)
@@ -43,7 +43,7 @@ async function desenharMarcador(ctx, t, x, y, r) {
 
 export async function desenharMapaProjeto(est0) {
   // o mapa mostra só as camadas ligadas no app (feirante a avaliar e cones são opcionais)
-  const est = { ...est0, pontos: est0.pontos.filter((p) => p.tipo !== 'feirante_avaliar' || est0.mostrarFeirantes) };
+  const est = { ...est0, pontos: est0.pontos.filter((p) => (p.tipo !== 'feirante_avaliar' || est0.mostrarFeirantes) && (p.tipo !== 'complemento' || est0.mostrarComplemento)) };
   const zt = est.provedor === 'mapbox' ? 19 : 18;
   const zr = 20;
   const k = 2 ** (zr - zt);
@@ -136,7 +136,7 @@ export async function desenharMapaProjeto(est0) {
   if (logo) ctx.drawImage(logo, 28, 30, 170, 170 * (586 / 2238));
   ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
   ctx.font = '700 38px "Barlow Condensed", sans-serif';
-  ctx.fillText(`Projeto de cobertura · Feira da Fundac, Caruaru · Cenário ${est.cenarioNome}`, 230, 58);
+  ctx.fillText(`Projeto de cobertura · Feira da Fundac, Caruaru · ${est.mostrarComplemento ? 'Enxuto + Complemento' : `Cenário ${est.cenarioNome}`}`, 230, 58);
   ctx.font = '700 26px Barlow, sans-serif'; ctx.fillStyle = '#5fd3ff';
   ctx.fillText(linhaResumo(est), 230, 94);
   // aviso

@@ -10,7 +10,7 @@ export function instalarProjeto(ctx) {
   const $ = (s) => document.querySelector(s);
   const S = {
     ativo: false, cenario: P.CENARIO_PADRAO, pontos: new Map(), config: null, motor: null, motorChave: '', sel: null,
-    camadas: { ruas: true, pontos: true, cones: false, cegos: true, feirantes: false }, modo: null, novoTipo: null, cob: null,
+    camadas: { ruas: true, pontos: true, cones: false, cegos: true, feirantes: false, complemento: false }, modo: null, novoTipo: null, cob: null,
   };
   const CONFIG_ID = 'pj-config';
   const configPadrao = () => ({ id: CONFIG_ID, kind: 'config', veiculos: [...P.PORTOES_VEICULOS_PADRAO], estac: { norte: true, sul: true }, confirmado: { transversais: false, estac: false, veiculos: false } });
@@ -24,7 +24,7 @@ export function instalarProjeto(ctx) {
   const llDe = (plano) => planoParaLL(plano);
   const llPx = ([x, y]) => planoParaLL(P.uv(x, y));
   const doCenario = (p, c = S.cenario) => p.kind === 'ponto' && !p.apagado && (p.cenarios || []).includes(c);
-  const visivel = (p) => doCenario(p) && (p.tipo !== 'feirante_avaliar' || S.camadas.feirantes || S.sel === p.id);
+  const visivel = (p) => doCenario(p) && (p.tipo !== 'feirante_avaliar' || S.camadas.feirantes || S.sel === p.id) && (p.tipo !== 'complemento' || S.camadas.complemento || S.sel === p.id);
   const lista = (c = S.cenario) => [...S.pontos.values()].filter((p) => doCenario(p, c));
 
   // ---------------------------------------------------------------- camadas no mapa
@@ -134,11 +134,18 @@ export function instalarProjeto(ctx) {
     const r = J.resumir([...S.pontos.values()], S.cenario);
     const chips = P.CENARIOS.length > 1 ? P.CENARIOS.map((c) => `<button type="button" class="chip-v ${S.cenario === c.id ? 'ativo' : ''}" data-pj-c="${c.id}" aria-pressed="${S.cenario === c.id}">${c.nome}</button>`).join('') : `<span class="chip-v ativo">${P.CENARIOS[0].nome}</span>`;
     barra.innerHTML = `<span class="rot-barra">Projeto</span>${chips}
-      <span class="pj-info">${J.textoResumo(r)}</span><button type="button" class="chip-v sair" data-pj-c="sair">Sair do projeto</button>`;
+      <button type="button" class="chip-v ${S.camadas.complemento ? 'ativo comp' : ''}" data-pj-c="complemento" aria-pressed="${!!S.camadas.complemento}">+ Complemento</button>
+      <span class="pj-info">${J.textoResumo(r, S.camadas.complemento)}</span><button type="button" class="chip-v sair" data-pj-c="sair">Sair do projeto</button>`;
   }
   barra.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-pj-c]'); if (!b) return;
     if (b.dataset.pjC === 'sair') return sair();
+    if (b.dataset.pjC === 'complemento') {
+      S.camadas.complemento = !S.camadas.complemento;
+      await kv.set('projetoCamadas', S.camadas);
+      redesenhar();
+      return toast(S.camadas.complemento ? 'Enxuto + Complemento' : 'Só o Enxuto');
+    }
     S.cenario = b.dataset.pjC;
     await kv.set('projetoCenario', S.cenario);
     if (S.sel && !doCenario(S.pontos.get(S.sel) || {})) { S.sel = null; fecharFolha(); }
@@ -454,7 +461,7 @@ export function instalarProjeto(ctx) {
   function telaCamadas() {
     const ch = (k, rot) => `<label class="chave">${rot}<input type="checkbox" data-pj-camada="${k}" ${S.camadas[k] ? 'checked' : ''}></label>`;
     abrirFolha(`${cabeca('Camadas do projeto')}
-      ${ch('pontos', 'Pontos do projeto')}${ch('feirantes', 'Esquinas para avaliar câmera de feirante')}${ch('cones', 'Cobertura estimada (cone de cada câmera)')}${ch('cegos', 'Trechos da malha sem cobertura (vermelho)')}${ch('ruas', 'Ruas e transversais')}
+      ${ch('pontos', 'Pontos do projeto')}${ch('complemento', 'Complemento: miolo das ruas (feirante ou nova)')}${ch('feirantes', 'Esquinas para avaliar câmera de feirante')}${ch('cones', 'Cobertura estimada (cone de cada câmera)')}${ch('cegos', 'Trechos da malha sem cobertura (vermelho)')}${ch('ruas', 'Ruas e transversais')}
       <h3>Legenda</h3>${legendaHTML()}
       <p class="sub" style="margin-top:10px">Linha tracejada: da posição antiga para a nova (reposicionar e substituir). Ruas em azul, transversais em amarelo (contínuas: corredores que precisam de cobertura própria).</p>`);
   }
@@ -464,7 +471,7 @@ export function instalarProjeto(ctx) {
     await kv.set('projetoCamadas', S.camadas);
     aplicar();
     if (el.dataset.pjCamada === 'cegos') atualizarCobertura();
-    if (el.dataset.pjCamada === 'feirantes') redesenhar();
+    if (el.dataset.pjCamada === 'feirantes' || el.dataset.pjCamada === 'complemento') redesenhar();
   });
   const legendaHTML = () => `<div class="pj-legenda">${P.TIPOS_PJ.map((t) => `<span><span class="pj-pino ${t.forma} pj-lista-ico pj-mini-ico" style="--c:${t.cor}"><span class="pj-f">${t.icone}</span></span>${esc(t.nome)}</span>`).join('')}<span><i class="pj-cego"></i>Sem cobertura</span></div>`;
 
@@ -489,21 +496,22 @@ export function instalarProjeto(ctx) {
       ...(await estadoBase()), cenario, cenarioNome: P.CENARIOS.find((c) => c.id === cenario).nome, cenarioDesc: P.CENARIOS.find((c) => c.id === cenario).desc,
       pontos, resumo: J.resumir([...S.pontos.values()], cenario), cob: J.cobertura(M, [...S.pontos.values()], cenario, S.config),
       ruas: P.RUAS.map((r) => ({ a: llPx([r.x, r.y0]), b: llPx([r.x, r.y1]), larga: r.larga })), transversais: P.TRANSVERSAIS.map((t) => ({ a: llPx([t.x0, t.y]), b: llPx([t.x1, t.y]), exige: t.exige })),
-      llPx, mostrarCegos: S.camadas.cegos, mostrarCones: S.camadas.cones, mostrarFeirantes: S.camadas.feirantes,
+      llPx, mostrarCegos: S.camadas.cegos, mostrarCones: S.camadas.cones, mostrarFeirantes: S.camadas.feirantes, mostrarComplemento: S.camadas.complemento,
     };
   }
   /** Mapa da vistoria com as câmeras novas e as substituídas do cenário por cima. */
   async function mapaVistoriaComNovas(cenario) {
-    const l = lista(cenario).filter((p) => P.tipoPJ(p.tipo).grupo === 'nova' || p.tipo === 'substituir');
+    const l = lista(cenario).filter((p) => P.tipoPJ(p.tipo).grupo === 'nova' || p.tipo === 'substituir' || (p.tipo === 'complemento' && S.camadas.complemento));
     const r = J.resumir([...S.pontos.values()], cenario);
     const tipos = P.TIPOS_PJ.filter((t) => l.some((p) => p.tipo === t.id));
     const nomeT = (t) => { const n = t.id === 'substituir' ? 'Substituir (câmera nova no portão)' : t.nome.replace('Nova – ', ''); return n[0].toUpperCase() + n.slice(1); };
     return ctx.pngVistoriaComNovas({
-      novas: l.map((p) => ({ ll: llDe(p.plano), direcoes: p.direcoes || [], abertura: p.abertura, alcance: p.alcance, codigo: p.codigo, cor: P.tipoPJ(p.tipo).cor })),
-      titulo: `Vistoria + câmeras novas · Feira da Fundac, Caruaru · Cenário ${P.CENARIOS.find((c) => c.id === cenario).nome}`,
-      subtitulo: `${r.novas} novas + ${r.porTipo.substituir} substituídas nos portões · círculos: existentes · quadrados: novas · ${P.AVISO}`,
+      novas: l.map((p) => ({ ll: llDe(p.plano), direcoes: p.direcoes || [], abertura: p.abertura, alcance: p.alcance, codigo: p.codigo, cor: P.tipoPJ(p.tipo).cor, pequeno: p.tipo === 'complemento' })),
+      titulo: `Vistoria + câmeras novas · Feira da Fundac, Caruaru · ${S.camadas.complemento ? 'Enxuto + Complemento' : 'Cenário Enxuto'}`,
+      subtitulo: `Base: ${r.novas} câmeras novas (+${r.porTipo.substituir} substituídas nos portões)${S.camadas.complemento ? `   ·   Complemento: ${r.complemento} pontos (feirante ou nova)` : ''}`,
+      notaLegenda: `Círculos: existentes · quadrados: novas · ${P.AVISO}`,
       legendaNovas: tipos.map((t) => [t.cor, `${nomeT(t)} (${l.filter((p) => p.tipo === t.id).length})`]),
-      nomeArquivo: `fundac-vistoria-com-novas-${cenario}`,
+      nomeArquivo: `fundac-vistoria-com-novas-${cenario}${S.camadas.complemento ? '-complemento' : ''}`,
     });
   }
   async function exportar(t, cenario) {

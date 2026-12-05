@@ -140,6 +140,7 @@ export const TIPOS_PJ = [
   { id: 'nova_portao', nome: 'Nova – portão', curto: 'Nova portão', cor: '#ffffff', forma: 'quadrado', fase: 1, grupo: 'nova', icone: ic(`<path d="M5 20V6h14v14M9 20v-9h6v9" ${S}/>`) },
   { id: 'nova_placa', nome: 'Nova – leitura de placa', curto: 'Nova leitura de placa', cor: '#f472b6', forma: 'quadrado', fase: 2, grupo: 'nova', icone: ic('<rect x="3" y="7" width="18" height="10" rx="2" fill="none" stroke="#000" stroke-width="2.2"/><text x="12" y="15.3" text-anchor="middle" font-size="7.5" font-weight="800" font-family="Barlow, sans-serif" fill="#000">ABC</text>') },
   { id: 'nova_estacionamento', nome: 'Nova – estacionamento', curto: 'Nova estacionamento', cor: '#2dd4bf', forma: 'quadrado', fase: 2, grupo: 'nova', icone: ic(`<path d="M5 16v-4l2-4.5h10l2 4.5v4M4 16h16M7 16v2M17 16v2" ${S}/><circle cx="8" cy="13.5" r="1" fill="#000"/><circle cx="16" cy="13.5" r="1" fill="#000"/>`) },
+  { id: 'complemento', nome: 'Complemento – feirante ou nova', curto: 'Complemento', cor: '#8b5cf6', forma: 'quadrado', fase: 4, grupo: 'complemento', icone: ic(`<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" ${S}/>`) },
 ];
 export const tipoPJ = (id) => TIPOS_PJ.find((t) => t.id === id) || TIPOS_PJ[0];
 
@@ -164,6 +165,7 @@ export const EQUIP = {
   entrada: { lente: 'IP 4 MP, lente 6 mm', altura: '2,5–3 m', alcance: 10, abertura: 45 },
   placa: { lente: 'Câmera de leitura de placa (LPR), varifocal 5–50 mm', altura: '1,5–2,5 m', alcance: 12, abertura: 30 },
   est: { lente: 'IP 4 MP, lente 2,8–4 mm', altura: '4–5 m', alcance: 25, abertura: 80 },
+  complemento: { lente: 'Câmera de feirante que sirva (IP, RTSP/ONVIF, 2 MP ou mais, pega o corredor, dono autoriza) ou aparelho novo de lente dupla IP 4 MP, lente 6–8 mm', altura: '3 m', alcance: 25, abertura: 35 },
   feirante: { lente: 'Câmera do feirante (mínimo 2 MP, RTSP/ONVIF)', altura: '', alcance: 15, abertura: 70 },
 };
 
