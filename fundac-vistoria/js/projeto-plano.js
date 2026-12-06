@@ -1,5 +1,5 @@
 // PDF do plano para a equipe de instalação (Plano 1 – Base e Plano 2 – Completo):
-// 1 como está hoje · 2 o que vamos instalar · 3 como vai ficar · 4 lista das novas · 5 observações.
+// capa com os números · como está hoje · o que vamos instalar · como vai ficar · observações.
 // Cada página é desenhada num canvas (tipografia da AIP) e vira uma imagem JPEG numa página A4 deitada.
 import * as P from './projeto-dados.js';
 import { mundo, triangulo, carregarImagem } from './exportar.js';
@@ -68,12 +68,6 @@ function ordenarNovas(l) {
   return [...l].sort((a, b) => { const ka = chave(a), kb = chave(b); for (let i = 0; i < 4; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return 0; });
 }
 const NOME_GRUPO = { portoes: 'Portões', estac: 'Estacionamento', trans: 'Transversais (de norte para sul)', comp: 'Complemento' };
-
-/** Configuração mínima sugerida do servidor de IA para o número de câmeras. */
-function servidorPara(n) {
-  if (n <= 135) return `Para ${n} câmeras: processador Intel Core i7 ou AMD Ryzen 7 (8 núcleos ou mais) · 32 GB de memória · placa de vídeo NVIDIA RTX 4070 (12 GB) · SSD de 1 TB para o sistema + 6 HDs de 10 TB para gravação (cerca de 15 dias).`;
-  return `Para ${n} câmeras: processador Intel Core i9 ou AMD Ryzen 9 (12 núcleos ou mais) · 64 GB de memória · placa de vídeo NVIDIA RTX 4080 (16 GB) · SSD de 1 TB para o sistema + 8 HDs de 8 TB para gravação (cerca de 15 dias).`;
-}
 
 // ------------------------------------------------------------------ desenho
 function novoCanvas() {
@@ -161,7 +155,7 @@ function rodape(ctx, { itens, n, total, fundoClaro }) {
     x += 44 + ctx.measureText(it.texto).width + 46;
   }
   ctx.textAlign = 'right'; ctx.fillStyle = '#9a9a9a'; ctx.font = FB(22, 500);
-  ctx.fillText(`Posições aproximadas: confirmar em campo · ${fundoClaro ? '' : 'Satélite: Esri, Maxar, Earthstar Geographics · '}página ${n} de ${total}`, CW - 40, y + 1);
+  ctx.fillText(`${fundoClaro ? '' : 'Satélite: Esri, Maxar, Earthstar Geographics · '}página ${n} de ${total}`, CW - 40, y + 1);
   ctx.textAlign = 'left';
 }
 
@@ -294,8 +288,8 @@ export async function exportarPlanoPDF({ base, pontos, completo }) {
     rotulos(ctx, base, Pt, pts.flatMap(({ xy: [x, y] }) => [[x, y], [x, y + 28]]));
     for (const { e, xy: [x, y] } of pts) circulo(ctx, x, y, 11, e.cor);
     for (const { e, xy: [x, y] } of pts) legendaCodigo(ctx, e.codigo, x, y + 29, '#fff', 21);
-    await cabecalho(ctx, { plano, pagina: '1 · Como está hoje', sub: `Feira da Fundac, Caruaru · câmeras que já existem: ${exist.length}${paradas ? ` (${paradas} paradas, em vermelho)` : ''}` });
-    rodape(ctx, { itens: [{ forma: 'circulo', cor: COR.ok, texto: 'Funcionando' }, { forma: 'circulo', cor: COR.erro, texto: 'Parada / sem sinal' }, { forma: 'circulo', cor: '#9ca3af', texto: 'Não sei' }], n: 1, total: TOTAL_PAG });
+    await cabecalho(ctx, { plano, pagina: 'Como está hoje', sub: `Feira da Fundac, Caruaru · câmeras que já existem: ${exist.length}${paradas ? ` (${paradas} paradas, em vermelho)` : ''}` });
+    rodape(ctx, { itens: [{ forma: 'circulo', cor: COR.ok, texto: 'Funcionando' }, { forma: 'circulo', cor: COR.erro, texto: 'Parada / sem sinal' }, { forma: 'circulo', cor: '#9ca3af', texto: 'Não sei' }], n: 2, total: TOTAL_PAG });
     paginas.push(cv);
   }
   // 2 · o que vamos instalar
@@ -311,11 +305,11 @@ export async function exportarPlanoPDF({ base, pontos, completo }) {
     for (const q of pn) { const [x, y] = posCod(q); legendaCodigo(ctx, q.p.codigo, x, y, corNova(q.p), 24); }
     servidor(ctx, srv[0], srv[1]);
     legendaCodigo(ctx, 'Servidor de IA', srv[0], srv[1] - 52, COR.servidor, 30);
-    await cabecalho(ctx, { plano, pagina: '2 · O que vamos instalar', sub: `${novas.length} câmeras novas${nComp ? ` (${novas.length - nComp} da base + ${nComp} do complemento)` : ''} · a seta mostra para onde cada uma aponta` });
+    await cabecalho(ctx, { plano, pagina: 'O que vamos instalar', sub: `${novas.length} câmeras novas${nComp ? ` (${novas.length - nComp} da base + ${nComp} do complemento)` : ''} · a seta mostra para onde cada uma aponta` });
     const itens = [{ forma: 'apagado', texto: 'Câmera que já existe' }, { forma: 'seta', cor: COR.nova, texto: completo ? 'Nova (base)' : 'Câmera nova e direção' }];
     if (completo) itens.push({ forma: 'seta', cor: COR.comp, texto: 'Nova (complemento)' });
     itens.push({ forma: 'servidor', texto: 'Servidor de IA' });
-    rodape(ctx, { itens, n: 2, total: TOTAL_PAG });
+    rodape(ctx, { itens, n: 3, total: TOTAL_PAG });
     paginas.push(cv);
   }
   // 3 · como vai ficar
@@ -328,87 +322,75 @@ export async function exportarPlanoPDF({ base, pontos, completo }) {
     for (const [x, y] of pn) quadrado(ctx, x, y, 11, COR.ok);
     servidor(ctx, srv[0], srv[1]);
     legendaCodigo(ctx, 'Servidor de IA', srv[0], srv[1] - 52, COR.servidor, 30);
-    await cabecalho(ctx, { plano, pagina: '3 · Como vai ficar', sub: 'Todas funcionando: existentes, novas e paradas recuperadas', chips: [[exist.length, 'existentes', '#d4d4d4'], [novas.length, 'novas', COR.nova], [total, 'total', COR.ok]] });
-    rodape(ctx, { itens: [{ forma: 'circulo', cor: COR.ok, texto: 'Existente (inclui as recuperadas)' }, { forma: 'quadrado', cor: COR.ok, texto: 'Nova' }, { forma: 'servidor', texto: 'Servidor de IA' }], n: 3, total: TOTAL_PAG });
+    await cabecalho(ctx, { plano, pagina: 'Como vai ficar', sub: 'Todas funcionando: existentes, novas e paradas recuperadas', chips: [[exist.length, 'existentes', '#d4d4d4'], [novas.length, 'novas', COR.nova], [total, 'total', COR.ok]] });
+    rodape(ctx, { itens: [{ forma: 'circulo', cor: COR.ok, texto: 'Existente (inclui as recuperadas)' }, { forma: 'quadrado', cor: COR.ok, texto: 'Nova' }, { forma: 'servidor', texto: 'Servidor de IA' }], n: 4, total: TOTAL_PAG });
     paginas.push(cv);
   }
-  // 4 · lista das câmeras novas
-  {
-    const [cv, ctx] = novoCanvas();
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, CW, CH);
-    const linhas = [];
-    let g0 = null;
-    for (const p of novas) {
-      const g = grupoDe(p);
-      if (g !== g0) { linhas.push({ grupo: g, n: novas.filter((q) => grupoDe(q) === g).length }); g0 = g; }
-      linhas.push({ p, ...descrever(p) });
-    }
-    const porCol = Math.ceil(linhas.length / 2);
-    const y0 = TOPO + 34, hCab = 44, disp = CH - BASE - 24 - y0 - hCab;
-    const rh = Math.min(46, Math.floor(disp / porCol));
-    const tam = Math.min(25, Math.round(rh * 0.62));
-    const colW = (CW - 80 - 50) / 2;
-    const cols = [['Código', 0.13], ['Local', 0.5], ['Aponta para', 0.37]];
-    for (let c = 0; c < 2; c++) {
-      const x0 = 40 + c * (colW + 50);
-      ctx.fillStyle = '#111'; ctx.fillRect(x0, y0, colW, hCab);
-      let x = x0; ctx.font = FB(24, 600); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
-      for (const [t, w] of cols) { ctx.fillText(t, x + 12, y0 + hCab / 2 + 1); x += w * colW; }
-      let y = y0 + hCab, par = false;
-      for (const l of linhas.slice(c * porCol, (c + 1) * porCol)) {
-        if (l.grupo) {
-          ctx.fillStyle = '#e5e7eb'; ctx.fillRect(x0, y, colW, rh);
-          ctx.fillStyle = l.grupo === 'comp' ? COR.comp : '#0ea5e9'; ctx.fillRect(x0, y, 8, rh);
-          ctx.fillStyle = '#111'; ctx.font = FC(tam + 2); ctx.fillText(`${NOME_GRUPO[l.grupo]} · ${l.n}`, x0 + 18, y + rh / 2 + 1);
-          y += rh; par = false; continue;
-        }
-        if (par) { ctx.fillStyle = '#f5f5f5'; ctx.fillRect(x0, y, colW, rh); }
-        let xx = x0;
-        const vals = [l.p.codigo, l.local, l.aponta];
-        cols.forEach(([, w], j) => {
-          let tt = tam; ctx.font = j === 0 ? FC(tt + 2) : FB(tt, 500);
-          while (ctx.measureText(vals[j]).width > w * colW - 20 && tt > 14) { tt--; ctx.font = j === 0 ? FC(tt + 2) : FB(tt, 500); }
-          ctx.fillStyle = j === 0 ? (l.p.tipo === 'complemento' ? '#7c3aed' : '#0369a1') : '#111';
-          ctx.fillText(vals[j], xx + 12, y + rh / 2 + 1); xx += w * colW;
-        });
-        ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y + rh); ctx.lineTo(x0 + colW, y + rh); ctx.stroke();
-        y += rh; par = !par;
-      }
-    }
-    await cabecalho(ctx, { plano, pagina: '4 · Lista das câmeras novas', sub: `${novas.length} câmeras · ordem: portões, estacionamento, transversais (norte para sul)${completo ? ', complemento' : ''}` });
-    rodape(ctx, { itens: [], n: 4, total: TOTAL_PAG, fundoClaro: true });
-    paginas.push(cv);
-  }
-  // 5 · observações
+  // 4 · observações
   {
     const [cv, ctx] = novoCanvas();
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, CW, CH);
     const obs = [
       ['Câmeras que já existem', 'Serão aproveitadas e não serão removidas. Algumas podem mudar de posição ou direção durante a instalação.'],
-      ['Paradas (Bloco A e Portão 10)', 'Verificar fonte, switch e cabo antes de trocar.'],
       ['Portões', '2,5 a 3 m de altura, inclinação máxima de 15 a 20° para baixo.'],
-      [completo ? 'Transversais e complemento' : 'Transversais', 'Lente 6 a 8 mm, alinhadas com o corredor, acima das lonas.'],
-      ['Posições', 'São aproximadas: confirmar em campo antes de instalar.'],
-      ['Servidor de IA', 'No escritório da ADM Feira (marcado no mapa). Local fechado com chave, energia estável com nobreak, ventilação ou ar-condicionado, espaço para um rack pequeno e ponto central da rede, onde chegam os cabos das câmeras e a internet.'],
-      ['Configuração mínima do servidor', servidorPara(total)],
+      ['Transversais (corredores horizontais)', 'Instalar apontando ao longo da transversal, para os dois lados (leste e oeste), como mostram as setas do mapa.'],
+      ...(completo ? [['Complemento (corredores verticais)', 'Instalar apontando ao longo da rua, para os dois lados (norte e sul), como mostram as setas roxas do mapa.']] : []),
+      ['Posições pelo satélite', 'Cada câmera já está marcada no mapa sobre a imagem de satélite. No local, o instalador acompanha a localização do próprio celular no mapa para instalar no lugar certo.'],
+      ['Servidor de IA', 'Uma CPU dedicada à IA, no escritório da ADM Feira (marcado no mapa). Precisa de local fechado com chave, energia estável com nobreak, ventilação ou ar-condicionado, espaço para um rack pequeno e ser o ponto central da rede, onde chegam os cabos das câmeras e a internet.'],
     ];
     let y = TOPO + 80;
-    const xT = 90, xD = 760, wD = CW - xD - 90;
+    const xT = 90, xD = 860, wD = CW - xD - 90;
     for (const [t, d] of obs) {
       ctx.font = FB(38, 500); const ls = quebrarCv(ctx, d, wD);
       const h = Math.max(1, ls.length) * 54;
-      ctx.fillStyle = t.startsWith('Servidor') || t.startsWith('Configuração') ? COR.servidor : '#0ea5e9';
+      ctx.fillStyle = t.startsWith('Servidor') ? COR.servidor : t.startsWith('Complemento') ? COR.comp : '#0ea5e9';
       ctx.beginPath(); ctx.roundRect(xT - 30, y - 4, 10, h - 6, 4); ctx.fill();
-      ctx.fillStyle = '#111'; ctx.font = FC(46); ctx.textBaseline = 'top'; ctx.fillText(t, xT, y - 4);
+      ctx.fillStyle = '#111'; ctx.font = FC(44); ctx.textBaseline = 'top'; ctx.fillText(t, xT, y - 4);
       ctx.font = FB(38, 500); ctx.fillStyle = '#222';
       ls.forEach((l, i) => ctx.fillText(l, xD, y + i * 54));
       y += h + 52;
       ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xT - 30, y - 26); ctx.lineTo(CW - 80, y - 26); ctx.stroke();
     }
     ctx.textBaseline = 'alphabetic';
-    await cabecalho(ctx, { plano, pagina: '5 · Observações', sub: `${exist.length} existentes + ${novas.length} novas = ${total} câmeras com IA` });
+    await cabecalho(ctx, { plano, pagina: 'Observações', sub: `${novas.length} câmeras novas + ${exist.length} que já existem = ${total} câmeras com IA` });
     rodape(ctx, { itens: [], n: 5, total: TOTAL_PAG, fundoClaro: true });
     paginas.push(cv);
+  }
+  // capa: números em destaque, com o mapa do que vamos instalar ao lado
+  {
+    const [cv, ctx] = novoCanvas();
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, CW, CH);
+    const logo = await carregarImagem('img/aip-logo.png');
+    if (logo) ctx.drawImage(logo, 90, 90, 260, 260 * (586 / 2238));
+    ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff'; ctx.font = FC(96); ctx.fillText(plano, 90, 300);
+    ctx.font = FB(40, 600); ctx.fillStyle = '#5fd3ff'; ctx.fillText('Projeto de câmeras com IA · Feira da Fundac, Caruaru', 90, 362);
+    const g = (k) => novas.filter((p) => grupoDe(p) === k).length;
+    const cards = [
+      [novas.length, 'câmeras novas serão adicionadas', COR.nova],
+      [exist.length, 'câmeras já existem e continuam', '#d4d4d4'],
+      [total, 'câmeras no total, todas com IA', COR.ok],
+    ];
+    let y = 430;
+    for (const [n, t, cor] of cards) {
+      ctx.fillStyle = '#141414'; ctx.beginPath(); ctx.roundRect(90, y, 900, 250, 22); ctx.fill();
+      ctx.strokeStyle = cor; ctx.lineWidth = 5; ctx.stroke();
+      ctx.fillStyle = cor; ctx.font = FC(190); ctx.textBaseline = 'middle'; ctx.fillText(String(n), 140, y + 132);
+      const wn = ctx.measureText(String(n)).width;
+      ctx.fillStyle = '#fff'; ctx.font = FB(46, 600);
+      quebrarCv(ctx, t, 900 - wn - 140).forEach((l, i, a) => ctx.fillText(l, 140 + wn + 50, y + 125 + (i - (a.length - 1) / 2) * 58));
+      y += 290;
+    }
+    ctx.textBaseline = 'alphabetic';
+    const det = [`${g('portoes')} nos portões`, `${g('estac')} no estacionamento`, `${g('trans')} nas transversais (horizontais)`, ...(completo ? [`${g('comp')} no complemento (verticais)`] : [])];
+    ctx.font = FB(34, 500); ctx.fillStyle = '#bdbdbd';
+    ctx.fillText(`Novas: ${det.join(' · ')}`, 90, y + 40);
+    // miniatura do mapa "o que vamos instalar"
+    const mini = paginas[1], mx = 1050, my = 430, mw = CW - mx - 90, mh = mw * ((CH - TOPO - BASE) / CW);
+    ctx.drawImage(mini, 0, TOPO, CW, CH - TOPO - BASE, mx, my, mw, mh);
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 3; ctx.strokeRect(mx, my, mw, mh);
+    ctx.font = FB(30, 600); ctx.fillStyle = '#9a9a9a'; ctx.fillText('Onde entram as câmeras novas (detalhe na página 3)', mx, my + mh + 46);
+    rodape(ctx, { itens: [], n: 1, total: TOTAL_PAG, fundoClaro: true });
+    paginas.unshift(cv);
   }
 
   const pdf = new Pdf();
