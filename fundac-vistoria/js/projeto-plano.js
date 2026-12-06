@@ -352,7 +352,7 @@ export async function exportarPlanoPDF({ base, pontos, completo }) {
       ctx.strokeStyle = '#e5e5e5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xT - 30, y - 26); ctx.lineTo(CW - 80, y - 26); ctx.stroke();
     }
     ctx.textBaseline = 'alphabetic';
-    await cabecalho(ctx, { plano, pagina: 'Observações', sub: `${novas.length} câmeras novas + ${exist.length} que já existem = ${total} câmeras com IA` });
+    await cabecalho(ctx, { plano, pagina: 'Observações', sub: `${novas.length} câmeras novas + ${exist.length} que já existem = ${total} câmeras` });
     rodape(ctx, { itens: [], n: 5, total: TOTAL_PAG, fundoClaro: true });
     paginas.push(cv);
   }
@@ -363,12 +363,12 @@ export async function exportarPlanoPDF({ base, pontos, completo }) {
     const logo = await carregarImagem('img/aip-logo.png');
     if (logo) ctx.drawImage(logo, 90, 90, 260, 260 * (586 / 2238));
     ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff'; ctx.font = FC(96); ctx.fillText(plano, 90, 300);
-    ctx.font = FB(40, 600); ctx.fillStyle = '#5fd3ff'; ctx.fillText('Projeto de câmeras com IA · Feira da Fundac, Caruaru', 90, 362);
+    ctx.font = FB(40, 600); ctx.fillStyle = '#5fd3ff'; ctx.fillText('Projeto de câmeras · Feira da Fundac, Caruaru', 90, 362);
     const g = (k) => novas.filter((p) => grupoDe(p) === k).length;
     const cards = [
       [novas.length, 'câmeras novas serão adicionadas', COR.nova],
       [exist.length, 'câmeras já existem e continuam', '#d4d4d4'],
-      [total, 'câmeras no total, todas com IA', COR.ok],
+      [total, 'câmeras no total', COR.ok],
     ];
     let y = 430;
     for (const [n, t, cor] of cards) {
