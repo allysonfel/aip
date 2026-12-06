@@ -1760,8 +1760,19 @@ async function pngVistoriaComNovas(opc) {
   est.camadas = { ...E.camadas, planta: true, cones: true, trajeto: false };
   return exportarPNG({ ...est, ...opc, rotulosLugares: rotulosLugares() });
 }
+/** Dados da vistoria para os PDFs de instalação (câmeras existentes, portões e nomes dos lugares). */
+async function estadoPlano() {
+  const vivas = new Set([...E.vistorias.values()].filter((v) => !v.apagado).map((v) => v.id));
+  const existentes = [...E.pontos.values()].filter((p) => !p.apagado && !p.substituidoPor && vivas.has(p.vistoriaId) && p.tipo === 'camera' && p.grupo !== 'Nova sugerida' && (p.gps || p.plano))
+    .map((p) => ({ id: p.id, codigo: p.codigo, ll: posPonto(p), cor: corPino(p), parada: p.situacao === 'parada' || p.situacao === 'sem sinal' }));
+  return {
+    existentes, portoes: D.PORTOES.map((g) => ({ n: g.n, ll: posPortao(g.n) })), rotulos: rotulosLugares(),
+    planoParaLL, encaixe: E.encaixe, provedor: E.ajustes.provedor === 'mapbox' && E.ajustes.mapboxToken ? 'mapbox' : 'esri', mapboxToken: E.ajustes.mapboxToken,
+    opacidade: E.opacidade, planta: D.PLANTA.arquivo,
+  };
+}
 const projetoUI = instalarProjeto({
-  pngVistoriaComNovas,
+  pngVistoriaComNovas, estadoPlano,
   map, E, G, abrirFolha, fecharFolha, cabeca, acoesFolha, conteudo, toast, esc, planoParaLL, llParaPlano, db: dbProjeto, agendarSync, agoraISO, novoId, kv,
   dadosVistoria: dadosParaProjeto, compartilharOuBaixar, aplicarCamadas, folha, alturas: D.ALTURAS, ultimoPull: () => kv.get('ultimoPull'),
   estadoBase: async () => ({ encaixe: E.encaixe, planoParaLL, provedor: E.ajustes.provedor === 'mapbox' && E.ajustes.mapboxToken ? 'mapbox' : 'esri', mapboxToken: E.ajustes.mapboxToken, opacidade: E.opacidade }),

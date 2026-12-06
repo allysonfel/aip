@@ -1,11 +1,11 @@
 // Funciona sem internet: o app (código, fontes, planta) fica guardado na
 // primeira visita; as imagens de satélite ficam num cache próprio.
-const VERSAO = 'fv-app-v13';
+const VERSAO = 'fv-app-v14';
 const TILES = 'fv-tiles-v1';
 const APP = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/dados.js', 'js/geo.js', 'js/db.js', 'js/exportar.js', 'js/offline.js', 'js/sync.js',
-  'js/projeto-dados.js', 'js/projeto.js', 'js/projeto-ui.js', 'js/projeto-exportar.js', 'js/pdf.js',
+  'js/projeto-dados.js', 'js/projeto.js', 'js/projeto-ui.js', 'js/projeto-exportar.js', 'js/projeto-plano.js', 'js/pdf.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2',

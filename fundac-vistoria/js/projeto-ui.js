@@ -4,6 +4,7 @@
 import * as P from './projeto-dados.js';
 import * as J from './projeto.js';
 import { exportarProjetoPNG, exportarProjetoCSV, exportarProjetoPDF } from './projeto-exportar.js';
+import { exportarPlanoPDF } from './projeto-plano.js';
 
 export function instalarProjeto(ctx) {
   const { map, E, G, abrirFolha, fecharFolha, cabeca, acoesFolha, conteudo, toast, esc, planoParaLL, llParaPlano, db, agendarSync, agoraISO, novoId, kv, dadosVistoria, compartilharOuBaixar, estadoBase, aplicarCamadas, ultimoPull, folha } = ctx;
@@ -481,7 +482,9 @@ export function instalarProjeto(ctx) {
     abrirFolha(`${cabeca('Exportar para o instalador', `Cenário ${nome}`)}
       <p class="pj-aviso">${esc(P.AVISO)}</p>
       <div class="menu-lista">
-        <button class="btn principal" type="button" data-acao="pj-exp" data-t="pdf">PDF com resumo, mapa e todos os pontos</button>
+        <button class="btn principal" type="button" data-acao="pj-exp" data-t="plano1">PDF para a instalação · Plano 1 – Base</button>
+        <button class="btn principal" type="button" data-acao="pj-exp" data-t="plano2">PDF para a instalação · Plano 2 – Completo</button>
+        <button class="btn" type="button" data-acao="pj-exp" data-t="pdf">PDF com resumo, mapa e todos os pontos</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="csv">Planilha CSV</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="png">Imagem do mapa (PNG)</button>
         <button class="btn" type="button" data-acao="pj-exp" data-t="vistoria">Mapa da vistoria com as câmeras novas (PNG)</button>
@@ -559,6 +562,7 @@ export function instalarProjeto(ctx) {
   async function exportar(t, cenario) {
     if (t === 'vistoria') return mapaVistoriaComNovas(cenario);
     if (t === 'visao') return mapaVistoriaComNovas(cenario, { visao: true });
+    if (t === 'plano1' || t === 'plano2') return exportarPlanoPDF({ base: await ctx.estadoPlano(), pontos: lista(cenario), completo: t === 'plano2' });
     const est = await estadoExport(cenario);
     if (t === 'csv') return exportarProjetoCSV(est);
     if (t === 'png') return exportarProjetoPNG(est);
