@@ -562,7 +562,7 @@ export function instalarProjeto(ctx) {
   async function exportar(t, cenario) {
     if (t === 'vistoria') return mapaVistoriaComNovas(cenario);
     if (t === 'visao') return mapaVistoriaComNovas(cenario, { visao: true });
-    if (t === 'plano1' || t === 'plano2') return exportarPlanoPDF({ base: await ctx.estadoPlano(), pontos: lista(cenario), completo: t === 'plano2' });
+    if (t === 'plano1' || t === 'plano2') return exportarPlanoPDF({ base: await ctx.estadoPlano(), pontos: lista(cenario), completo: t === 'plano2', motor: motor() });
     const est = await estadoExport(cenario);
     if (t === 'csv') return exportarProjetoCSV(est);
     if (t === 'png') return exportarProjetoPNG(est);

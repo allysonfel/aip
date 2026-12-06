@@ -1,7 +1,9 @@
 // PDF do plano para a equipe de instalação (Plano 1 – Base e Plano 2 – Completo):
-// capa com os números · como está hoje · o que vamos instalar · como vai ficar · observações.
+// capa com os números · como está hoje · o que vamos instalar (com a visão de cada câmera) · como vai ficar ·
+// observações · mapa de calor do que vai ser monitorado.
 // Cada página é desenhada num canvas (tipografia da AIP) e vira uma imagem JPEG numa página A4 deitada.
 import * as P from './projeto-dados.js';
+import * as J from './projeto.js';
 import { mundo, triangulo, carregarImagem } from './exportar.js';
 import { imagemTile, urlTile } from './offline.js';
 import { Pdf } from './pdf.js';
@@ -119,7 +121,8 @@ async function fazerFundo(base) {
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(0, TOPO, CW, mapH);
   ctx.restore();
   void cantos;
-  return { cv, Pt };
+  const raioPx = (ll, m) => m * f / (40075016.686 * Math.cos((ll[0] * Math.PI) / 180) / (256 * 2 ** zr));
+  return { cv, Pt, raioPx };
 }
 
 async function cabecalho(ctx, { plano, pagina, sub, chips }) {
@@ -199,6 +202,31 @@ function desenharSimbolo(ctx, it, x, y) {
   else if (it.forma === 'quadrado') quadrado(ctx, x, y, 11, it.cor);
   else if (it.forma === 'seta') { quadrado(ctx, x - 6, y, 9, it.cor); seta(ctx, x - 6, y, 90, it.cor, 34); }
   else if (it.forma === 'servidor') servidor(ctx, x, y, 0.6);
+  else if (it.forma === 'faixa') { ctx.fillStyle = it.cor; ctx.beginPath(); ctx.roundRect(x - 16, y - 11, 32, 22, 5); ctx.fill(); }
+}
+
+/** Quadro que explica como as câmeras ficam apontadas: transversal (horizontal) e, no Plano 2, vertical. */
+function desenharQuadroDirecoes(ctx, [x0, y0, x1, y1], completo) {
+  ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 14); ctx.fill();
+  ctx.strokeStyle = '#444'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = FC(30); ctx.textBaseline = 'middle'; ctx.fillText('Como as câmeras ficam apontadas', x0 + 20, y0 + 26);
+  const cone = (x, y, d, cor, r) => { const a0 = ((d - 18 - 90) * Math.PI) / 180, a1 = ((d + 18 - 90) * Math.PI) / 180; ctx.fillStyle = cor; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a1); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; };
+  // transversal (horizontal)
+  const cx = x0 + 180, cy = y0 + 78;
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(x0 + 20, cy - 16, 320, 32);
+  cone(cx, cy, 90, COR.nova, 155); cone(cx, cy, 270, COR.nova, 155);
+  seta(ctx, cx, cy, 90, COR.nova, 70); seta(ctx, cx, cy, 270, COR.nova, 70); quadrado(ctx, cx, cy, 11, COR.nova);
+  ctx.fillStyle = '#fff'; ctx.font = FC(26); ctx.textAlign = 'center'; ctx.fillText('Transversal (corredor horizontal)', cx, cy + 46);
+  ctx.fillStyle = '#bdbdbd'; ctx.font = FB(22, 500); ctx.fillText('aponta para leste e oeste', cx, cy + 74);
+  if (completo) {
+    const vx = x0 + 470, vy = y0 + 83;
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(vx - 16, y0 + 46, 32, 64);
+    cone(vx, vy - 5, 0, COR.comp, 34); cone(vx, vy - 5, 180, COR.comp, 34);
+    seta(ctx, vx, vy - 5, 0, COR.comp, 32); seta(ctx, vx, vy - 5, 180, COR.comp, 32); quadrado(ctx, vx, vy - 5, 11, COR.comp);
+    ctx.fillStyle = '#fff'; ctx.font = FC(26); ctx.fillText('Vertical (rua)', vx + 2, y1 - 50);
+    ctx.fillStyle = '#bdbdbd'; ctx.font = FB(22, 500); ctx.fillText('aponta para norte e sul', vx + 2, y1 - 22);
+  }
+  ctx.textAlign = 'left';
 }
 
 /** Rótulos dos lugares, portões, ruas e transversais, procurando lugar livre (sem cobrir câmeras). */
@@ -260,7 +288,7 @@ function legendaCodigo(ctx, txt, x, y, cor = '#fff', tam = 22) {
 }
 
 // ------------------------------------------------------------------ páginas
-export async function exportarPlanoPDF({ base, pontos, completo }) {
+export async function exportarPlanoPDF({ base, pontos, completo, motor }) {
   await Promise.all([document.fonts.load(FC(30)), document.fonts.load(FB(30, 600)), document.fonts.load(FB(30, 500))]);
   const plano = completo ? 'Plano 2 – Completo' : 'Plano 1 – Base';
   const doPlano = pontos.filter((p) => !p.apagado && (NOVOS.includes(p.tipo) || (completo && p.tipo === 'complemento')));
@@ -271,7 +299,7 @@ export async function exportarPlanoPDF({ base, pontos, completo }) {
   const paradas = exist.filter((e) => e.parada).length;
   const total = exist.length + novas.length;
   const nComp = novas.filter((p) => p.tipo === 'complemento').length;
-  const TOTAL_PAG = 5;
+  const TOTAL_PAG = 6;
   const fundo = await fazerFundo(base);
   const Pt = fundo.Pt;
   const adm = P.PREDIOS.find((r) => r.id === 'adm').r;
@@ -298,14 +326,25 @@ export async function exportarPlanoPDF({ base, pontos, completo }) {
     const pn = novas.map((p) => ({ p, xy: Pt(llDe(p)) }));
     const posCod = ({ p, xy: [x, y] }) => { const sul = (p.direcoes || []).some((d) => d > 120 && d < 240); return [x, sul ? y - 34 : y + 34]; };
     const obst = [...exist.map((e) => Pt(e.ll)), ...pn.flatMap((q) => [q.xy, posCod(q), ...(q.p.direcoes || []).map((d) => [q.xy[0] + Math.sin((d * Math.PI) / 180) * 40, q.xy[1] - Math.cos((d * Math.PI) / 180) * 40])])];
-    rotulos(ctx, base, Pt, obst, [srvRet]);
+    const quadro = [30, CH - BASE - 178, completo ? 640 : 380, CH - BASE - 20];
+    rotulos(ctx, base, Pt, obst, [srvRet, quadro]);
     for (const e of exist) { const [x, y] = Pt(e.ll); circulo(ctx, x, y, 9, '', { apagado: true }); }
+    // visão de cada câmera nova: cone com a abertura da lente e o alcance
+    for (const { p, xy: [x, y] } of pn) {
+      const r = fundo.raioPx(llDe(p), Math.min(Number(p.alcance) || 25, 35)), ab = Number(p.abertura) || 60;
+      for (const d of p.direcoes || []) {
+        const a0 = ((d - ab / 2 - 90) * Math.PI) / 180, a1 = ((d + ab / 2 - 90) * Math.PI) / 180;
+        ctx.save(); ctx.fillStyle = corNova(p); ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a1); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 0.9; ctx.strokeStyle = corNova(p); ctx.lineWidth = 2.5; ctx.setLineDash([10, 7]); ctx.stroke(); ctx.restore();
+      }
+    }
     for (const { p, xy: [x, y] } of pn) for (const d of p.direcoes || []) seta(ctx, x, y, d, corNova(p));
+    desenharQuadroDirecoes(ctx, quadro, completo);
     for (const { p, xy: [x, y] } of pn) quadrado(ctx, x, y, 12, corNova(p));
     for (const q of pn) { const [x, y] = posCod(q); legendaCodigo(ctx, q.p.codigo, x, y, corNova(q.p), 24); }
     servidor(ctx, srv[0], srv[1]);
     legendaCodigo(ctx, 'Servidor de IA', srv[0], srv[1] - 52, COR.servidor, 30);
-    await cabecalho(ctx, { plano, pagina: 'O que vamos instalar', sub: `${novas.length} câmeras novas${nComp ? ` (${novas.length - nComp} da base + ${nComp} do complemento)` : ''} · a seta mostra para onde cada uma aponta` });
+    await cabecalho(ctx, { plano, pagina: 'O que vamos instalar', sub: `${novas.length} câmeras novas${nComp ? ` (${novas.length - nComp} da base + ${nComp} do complemento)` : ''} · o cone mostra para onde cada uma aponta e até onde enxerga` });
     const itens = [{ forma: 'apagado', texto: 'Câmera que já existe' }, { forma: 'seta', cor: COR.nova, texto: completo ? 'Nova (base)' : 'Câmera nova e direção' }];
     if (completo) itens.push({ forma: 'seta', cor: COR.comp, texto: 'Nova (complemento)' });
     itens.push({ forma: 'servidor', texto: 'Servidor de IA' });
@@ -354,6 +393,36 @@ export async function exportarPlanoPDF({ base, pontos, completo }) {
     ctx.textBaseline = 'alphabetic';
     await cabecalho(ctx, { plano, pagina: 'Observações', sub: `${novas.length} câmeras novas + ${exist.length} que já existem = ${total} câmeras` });
     rodape(ctx, { itens: [], n: 5, total: TOTAL_PAG, fundoClaro: true });
+    paginas.push(cv);
+  }
+  // 6 · mapa de calor do que vai ser monitorado (todas funcionando)
+  {
+    const [cv, ctx] = novaPagMapa();
+    const cams = pontos.filter((p) => !p.apagado && p.tipo !== 'feirante_avaliar' && (p.tipo !== 'complemento' || completo) && ((p.abertura || 0) >= 360 || (p.direcoes || []).length))
+      .map((p) => { const [x, y] = P.px(p.plano); return { x, y, direcoes: p.direcoes || [], abertura: Number(p.abertura) || 60, ...J.alcancesVisao(p) }; });
+    const m = J.mapaVisao(motor, cams);
+    const hc = document.createElement('canvas'); hc.width = m.w; hc.height = m.h;
+    const h2 = hc.getContext('2d'); const im = h2.createImageData(m.w, m.h);
+    for (let n = 0; n < m.w * m.h; n++) {
+      const k = n * 4;
+      if (m.id[n]) { im.data[k] = 34; im.data[k + 1] = 220; im.data[k + 2] = 94; im.data[k + 3] = Math.round(255 * Math.min(0.9, 0.5 + 0.16 * (m.id[n] - 1))); }
+      else if (m.det[n]) { im.data[k] = 250; im.data[k + 1] = 204; im.data[k + 2] = 21; im.data[k + 3] = Math.round(255 * Math.min(0.75, 0.4 + 0.14 * (m.det[n] - 1))); }
+    }
+    h2.putImageData(im, 0, 0);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, TOPO, CW, CH - TOPO - BASE);
+    const N = 24;
+    const pt = (i, j) => Pt(base.planoParaLL([(m.x0 + (i / N) * m.w * m.passo) / P.PW, (m.y0 + (j / N) * m.h * m.passo) / P.PH]));
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const s00 = [(i / N) * m.w, (j / N) * m.h], s10 = [((i + 1) / N) * m.w, (j / N) * m.h], s01 = [(i / N) * m.w, ((j + 1) / N) * m.h], s11 = [((i + 1) / N) * m.w, ((j + 1) / N) * m.h];
+      triangulo(ctx, hc, [s00, s10, s11], [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1)]);
+      triangulo(ctx, hc, [s00, s11, s01], [pt(i, j), pt(i + 1, j + 1), pt(i, j + 1)]);
+    }
+    const pc = cams.map((c) => Pt(base.planoParaLL(P.uv(c.x, c.y))));
+    rotulos(ctx, base, Pt, pc, [srvRet]);
+    for (const [x, y] of pc) circulo(ctx, x, y, 7, '#fff');
+    servidor(ctx, srv[0], srv[1], 0.8);
+    await cabecalho(ctx, { plano, pagina: 'O que vai ser monitorado', sub: `Mapa de calor: verde reconhece a pessoa, amarelo vê o movimento · ${Math.round(m.pctId)}% da área da feira com identificação e ${Math.round(m.pctDet)}% com detecção` });
+    rodape(ctx, { itens: [{ forma: 'faixa', cor: 'rgba(34,220,94,0.9)', texto: 'Identificação (até ~25 m)' }, { forma: 'faixa', cor: 'rgba(250,204,21,0.85)', texto: 'Detecção (até ~50 m)' }, { forma: 'circulo', cor: '#fff', texto: 'Câmera' }, { forma: 'servidor', texto: 'Servidor de IA' }], n: 6, total: TOTAL_PAG });
     paginas.push(cv);
   }
   // capa: números em destaque, com o mapa do que vamos instalar ao lado
