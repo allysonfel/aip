@@ -8,28 +8,30 @@ import { d, Slide } from "../../_compartilhado/slide";
 
 // Proposta exclusiva (página oculta: sem link no site, fora do sitemap, noindex,
 // fora da regra de idiomas). Modelo de locação de equipamentos: o investidor
-// adquire os totens e a AIP os aluga e opera. Os números das projeções são os
+// adquire os totens e a AIP os aluga e opera por 60 meses; ao final, recompra por
+// R$ 500 cada ou reinvestimento em totens novos. Os números das projeções são os
 // combinados com a AIP (tabelas abaixo) e não são recalculados na página.
 
-const TOTAL = 9;
+const TOTAL = 10;
+const RECOMPRA = 500; // por totem, ao fim dos 60 meses
 
 type Cenario = "privados" | "municipios";
-type Linha = { investimento: number; totens: number; mes: number; recupera: string; recuperaMeses: number; m36: number; a5: number; mais: string };
+type Linha = { investimento: number; totens: number; mes: number; recupera: string; recuperaMeses: number; m36: number; total: number; mais: string };
 
 const TABELAS: Record<Cenario, Linha[]> = {
   privados: [
-    { investimento: 20000, totens: 4, mes: 1080, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 38880, a5: 64800, mais: "+224%" },
-    { investimento: 35000, totens: 7, mes: 1890, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 68040, a5: 113400, mais: "+224%" },
-    { investimento: 50000, totens: 10, mes: 2900, recupera: "~17 meses", recuperaMeses: 17, m36: 104400, a5: 174000, mais: "+248%" },
-    { investimento: 80000, totens: 16, mes: 4640, recupera: "~17 meses", recuperaMeses: 17, m36: 167040, a5: 278400, mais: "+248%" },
-    { investimento: 100000, totens: 20, mes: 5800, recupera: "~17 meses", recuperaMeses: 17, m36: 208800, a5: 348000, mais: "+248%" },
+    { investimento: 20000, totens: 4, mes: 1080, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 38880, total: 66800, mais: "+234%" },
+    { investimento: 35000, totens: 7, mes: 1890, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 68040, total: 116900, mais: "+234%" },
+    { investimento: 50000, totens: 10, mes: 2900, recupera: "~17 meses", recuperaMeses: 17, m36: 104400, total: 179000, mais: "+258%" },
+    { investimento: 80000, totens: 16, mes: 4640, recupera: "~17 meses", recuperaMeses: 17, m36: 167040, total: 286400, mais: "+258%" },
+    { investimento: 100000, totens: 20, mes: 5800, recupera: "~17 meses", recuperaMeses: 17, m36: 208800, total: 358000, mais: "+258%" },
   ],
   municipios: [
-    { investimento: 20000, totens: 4, mes: 1480, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 53280, a5: 88800, mais: "+344%" },
-    { investimento: 35000, totens: 7, mes: 2590, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 93240, a5: 155400, mais: "+344%" },
-    { investimento: 50000, totens: 10, mes: 3900, recupera: "~13 meses", recuperaMeses: 13, m36: 140400, a5: 234000, mais: "+368%" },
-    { investimento: 80000, totens: 16, mes: 6240, recupera: "~13 meses", recuperaMeses: 13, m36: 224640, a5: 374400, mais: "+368%" },
-    { investimento: 100000, totens: 20, mes: 7800, recupera: "~13 meses", recuperaMeses: 13, m36: 280800, a5: 468000, mais: "+368%" },
+    { investimento: 20000, totens: 4, mes: 1480, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 53280, total: 90800, mais: "+354%" },
+    { investimento: 35000, totens: 7, mes: 2590, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 93240, total: 158900, mais: "+354%" },
+    { investimento: 50000, totens: 10, mes: 3900, recupera: "~13 meses", recuperaMeses: 13, m36: 140400, total: 239000, mais: "+378%" },
+    { investimento: 80000, totens: 16, mes: 6240, recupera: "~13 meses", recuperaMeses: 13, m36: 224640, total: 382400, mais: "+378%" },
+    { investimento: 100000, totens: 20, mes: 7800, recupera: "~13 meses", recuperaMeses: 13, m36: 280800, total: 478000, mais: "+378%" },
   ],
 };
 
@@ -43,7 +45,7 @@ const PASSOS: { titulo: string; texto: string }[] = [
   { titulo: "Você adquire os totens", texto: "Cada totem custa R$ 5.000 e é seu." },
   { titulo: "A AIP instala", texto: "Os totens vão para clientes com contratos mínimos de 36 meses." },
   { titulo: "A AIP cuida de tudo", texto: "Instalação, manutenção, operação, monitoramento e relacionamento com os clientes." },
-  { titulo: "Você recebe a locação", texto: "Todo mês, por totem instalado, sem prazo final." },
+  { titulo: "Você recebe a locação", texto: "Todo mês, por totem instalado, durante 60 meses (5 anos)." },
 ];
 
 const CONDICOES = [
@@ -53,11 +55,22 @@ const CONDICOES = [
   "Em contratos com municípios, a locação de R$ 370/R$ 390 é paga conforme o pagamento do município à AIP.",
   "Instalação, manutenção, operação e monitoramento são responsabilidade da AIP.",
   "Em caso de furto ou vandalismo, a AIP providencia a reposição do totem.",
-  "Após 36 meses, a AIP tem a opção de recompra dos totens por valor combinado entre as partes, se ambos tiverem interesse.",
+  "Contrato de locação de 60 meses. Ao final, você escolhe: a AIP recompra os totens por R$ 500 cada, ou você reinveste em totens novos, com prioridade e nas condições vigentes.",
 ];
 
 const NOTA =
-  "Valores são projeções considerando todos os totens instalados e em operação durante todo o período. Os valores de locação recebidos são tributáveis conforme a legislação do imposto de renda de pessoa física.";
+  "Valores são projeções considerando todos os totens instalados e em operação durante os 60 meses do contrato, incluindo a recompra ao final. Os clientes listados estão em fase de negociação. Os valores de locação recebidos são tributáveis conforme a legislação do imposto de renda de pessoa física.";
+
+/** Clientes em negociação. Logos fornecidos pela AIP em public/proposta/clientes (sem filtros).
+ *  Sem arquivo (logo: null), aparece só o nome, sem recriar o logotipo. */
+const CLIENTES: { nome: string; linha: string; logo: string | null; destaque?: boolean }[] = [
+  { nome: "CONIAPE", linha: "Consórcio com 44 municípios", logo: null, destaque: true },
+  { nome: "Fundac", linha: "Feira da Sulanca, Caruaru (início previsto para segunda-feira)", logo: "/proposta/clientes/fundac.png" },
+  { nome: "Bonanza Supermercados", linha: "Proposta em negociação", logo: "/proposta/clientes/bonanza.png" },
+  { nome: "Reserva Portugal", linha: "Proposta em negociação", logo: "/proposta/clientes/reserva-portugal.jpg" },
+  { nome: "Golden Distribuidora", linha: "Proposta em negociação", logo: "/proposta/clientes/golden-distribuidora.jpg" },
+  { nome: "Santa Joana", linha: "Proposta em negociação", logo: "/proposta/clientes/santa-joana.png" },
+];
 
 /** Quadrado ciano + texto (selo discreto, sem pílula). */
 function Selo({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -122,8 +135,10 @@ function useEstreito() {
 
 function Grafico({ linha, cenario }: { linha: Linha; cenario: Cenario }) {
   const estreito = useEstreito();
-  const W = estreito ? 360 : 640, H = estreito ? 300 : 330, E = estreito ? 52 : 62, Dir = 10, T = 22, B = 40;
-  const maxY = Math.max(linha.a5, linha.investimento) * 1.08;
+  const W = estreito ? 360 : 640, H = estreito ? 300 : 330, E = estreito ? 52 : 62, Dir = 10, T = 44, B = 40;
+  const recompra = RECOMPRA * linha.totens;
+  const fim60 = linha.mes * 60;
+  const maxY = Math.max(linha.total, linha.investimento) * 1.08;
   const x = (m: number) => E + (m / 60) * (W - E - Dir);
   const y = (v: number) => T + (1 - v / maxY) * (H - T - B);
   const passo = maxY > 300000 ? 100000 : maxY > 150000 ? 50000 : 25000;
@@ -133,7 +148,7 @@ function Grafico({ linha, cenario }: { linha: Linha; cenario: Cenario }) {
   const rx = x(rec), ry = y(linha.investimento);
   return (
     <figure className="w-full">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Valor acumulado recebido em 60 meses, ${NOME_CENARIO[cenario]}, investimento de ${mil(linha.investimento)}: chega a ${reais(linha.a5)}; o investimento é recuperado em ${linha.recupera}.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Valor acumulado recebido em 60 meses, ${NOME_CENARIO[cenario]}, investimento de ${mil(linha.investimento)}: chega a ${reais(fim60)} em 60 meses e, com a recompra dos totens (${reais(recompra)}), a ${reais(linha.total)}; o investimento é recuperado em ${linha.recupera}.`}>
         {marcas.map((v) => (
           <g key={v}>
             <line x1={E} x2={W - Dir} y1={y(v)} y2={y(v)} stroke="rgb(255 255 255 / 0.08)" strokeWidth="1" />
@@ -143,7 +158,7 @@ function Grafico({ linha, cenario }: { linha: Linha; cenario: Cenario }) {
           </g>
         ))}
         {(estreito ? [0, 12, 36, 60] : [0, 12, 24, 36, 48, 60]).map((m) => (
-          <text key={m} x={x(m)} y={H - B + 22} textAnchor="middle" className="fill-white/45" style={{ font: "500 12px var(--font-barlow), sans-serif" }}>
+          <text key={m} x={x(m)} y={H - B + 22} textAnchor={m === 60 ? "end" : "middle"} className="fill-white/45" style={{ font: "500 12px var(--font-barlow), sans-serif" }}>
             {m === 0 ? "0" : `${m} m`}
           </text>
         ))}
@@ -160,13 +175,20 @@ function Grafico({ linha, cenario }: { linha: Linha; cenario: Cenario }) {
         <text x={rx + 10} y={ry + 20} className="fill-[#5FD3FF]" style={{ font: "600 13px var(--font-barlow), sans-serif" }}>
           Recupera em {linha.recupera}
         </text>
-        <text x={x(60) - 4} y={y(linha.a5) - 10} textAnchor="end" className="fill-white" style={{ font: "600 13px var(--font-barlow), sans-serif" }}>
-          {reais(linha.a5)} em 5 anos
+        {/* degrau da recompra no mês 60 */}
+        <line x1={x(60)} x2={x(60)} y1={y(fim60)} y2={y(linha.total)} stroke="#fff" strokeWidth="2.5" />
+        <line x1={x(60) - 7} x2={x(60)} y1={y(linha.total)} y2={y(linha.total)} stroke="#fff" strokeWidth="2.5" />
+        <text x={x(60)} y={y(linha.total) - 28} textAnchor="end" className="fill-white" style={{ font: "600 13px var(--font-barlow), sans-serif" }}>
+          {reais(linha.total)} no contrato
+        </text>
+        <text x={x(60)} y={y(linha.total) - 12} textAnchor="end" className="fill-white/70" style={{ font: "500 12px var(--font-barlow), sans-serif" }}>
+          inclui recompra dos totens: {reais(recompra)}
         </text>
       </svg>
       <figcaption className="ap-pequeno mt-2 flex flex-wrap gap-x-6 gap-y-1 text-white/55">
         <span className="flex items-center gap-2"><span aria-hidden className="h-[2px] w-5 bg-[#5FD3FF]" /> Valor acumulado recebido</span>
         <span className="flex items-center gap-2"><span aria-hidden className="w-5 border-t border-dashed border-white/60" /> Valor investido</span>
+        <span className="flex items-center gap-2"><span aria-hidden className="h-3 w-[2.5px] bg-white" /> Recompra dos totens</span>
       </figcaption>
     </figure>
   );
@@ -181,7 +203,7 @@ function Tabela({ cenario }: { cenario: Cenario }) {
         <table className="w-full min-w-[34rem] border-collapse text-left text-[clamp(0.8rem,min(0.95vw,1.75vh),1.05rem)]">
           <thead>
             <tr className="border-b border-white/25 text-white/55">
-              {["Investimento", "Totens", "Por mês", "Recupera em", "36 meses", "5 anos", "A mais em 5 anos"].map((h) => (
+              {["Investimento", "Totens", "Por mês", "Recupera em", "36 meses", "Total do contrato (60 meses + recompra)", "% a mais do que o investido"].map((h) => (
                 <th key={h} scope="col" className="py-2 pr-3 font-medium">{h}</th>
               ))}
             </tr>
@@ -194,7 +216,7 @@ function Tabela({ cenario }: { cenario: Cenario }) {
                 <td className="py-2 pr-3 text-white">{reais(l.mes)}</td>
                 <td className="py-2 pr-3 text-white/80">{l.recupera}</td>
                 <td className="py-2 pr-3 text-white/80">{reais(l.m36)}</td>
-                <td className="py-2 pr-3 text-white">{reais(l.a5)}</td>
+                <td className="py-2 pr-3 text-white">{reais(l.total)}</td>
                 <td className="py-2 text-[#5FD3FF]">{l.mais}</td>
               </tr>
             ))}
@@ -332,7 +354,44 @@ export default function Proposta() {
           </div>
         </Slide>
 
-        {/* 5 · Simulador */}
+        {/* 5 · Clientes em negociação */}
+        <Slide id="clientes" rotulo="Clientes em negociação">
+          <div className="ap-margem">
+            <Rotulo>Clientes em negociação</Rotulo>
+            <div className="grid items-end gap-x-[5vw] gap-y-4 lg:grid-cols-[0.8fr_1.2fr]">
+              <h2 className="ap-in ap-titulo-m max-w-[16ch]" style={d(80)}>
+                Clientes em negociação
+              </h2>
+              <p className="ap-in ap-pequeno max-w-[62ch] text-white/70" style={d(180)}>
+                Estes são os clientes para os quais a AIP está montando propostas de implantação dos totens e do sistema de inteligência. As negociações estão em andamento, com previsão de fechamento nas próximas semanas.
+              </p>
+            </div>
+            <ul className="mt-[clamp(1.5rem,4.5vh,3rem)] grid grid-cols-2 gap-px border border-white/10 bg-white/10 md:grid-cols-3">
+              {CLIENTES.map((c, i) => (
+                <li key={c.nome} className="ap-in flex flex-col bg-black p-[clamp(0.9rem,2.2vh,1.5rem)]" style={d(260 + i * 80)}>
+                  <div className="flex h-[clamp(3.5rem,8vh,5.25rem)] items-center">
+                    {c.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- logos de clientes, arquivos prontos, sem otimização
+                      <img src={c.logo} alt={c.nome} className="h-full w-full max-w-[12rem] object-contain object-left" draggable={false} />
+                    ) : (
+                      <span className="font-titulo text-[clamp(1.6rem,min(2.6vw,4.4vh),2.6rem)] font-bold tracking-[0.06em] text-white">{c.nome}</span>
+                    )}
+                  </div>
+                  <p className="mt-[clamp(0.7rem,1.8vh,1.1rem)] border-t border-white/10 pt-[clamp(0.6rem,1.4vh,0.9rem)] font-titulo text-[clamp(1.05rem,min(1.4vw,2.5vh),1.5rem)] font-semibold leading-tight">{c.nome}</p>
+                  <p className="ap-pequeno mt-1 text-white/60">{c.linha}</p>
+                  {c.destaque && (
+                    <div className="ap-pequeno mt-[clamp(0.6rem,1.5vh,1rem)] text-white/85">
+                      <Selo>Potencial de 44 municípios</Selo>
+                      <p className="mt-1 pl-5 text-white/55">Contratos no valor de locação de município: R$ 370/R$ 390 por totem/mês.</p>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Slide>
+
+        {/* 6 · Simulador */}
         <Slide id="simulador" rotulo="Simulador de projeção">
           <div className="ap-margem">
             <Rotulo>Simulador de projeção</Rotulo>
@@ -345,8 +404,8 @@ export default function Proposta() {
                   <Numero rotulo="Valor recebido por mês" valor={reais(linha.mes)} destaque />
                   <Numero rotulo="Recupera o investimento em" valor={linha.recupera} />
                   <Numero rotulo="Total recebido em 36 meses" valor={reais(linha.m36)} />
-                  <Numero rotulo="Total recebido em 5 anos" valor={reais(linha.a5)} />
-                  <Numero rotulo="A mais do que o investido em 5 anos" valor={linha.mais} destaque />
+                  <Numero rotulo="Total do contrato (60 meses + recompra)" valor={reais(linha.total)} />
+                  <Numero rotulo="% a mais do que o investido" valor={linha.mais} destaque />
                 </div>
               </div>
               <div className="ap-in self-end" style={d(220)}>
