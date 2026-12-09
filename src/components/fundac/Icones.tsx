@@ -123,3 +123,19 @@ export const IcSol = (p: P) => (
     <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
   </Base>
 );
+export const IcRecolher = (p: P) => (
+  <Base {...p}>
+    <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />
+  </Base>
+);
+export const IcExpandir = (p: P) => (
+  <Base {...p}>
+    <path d="M13 17l5-5-5-5M6 17l5-5-5-5" />
+  </Base>
+);
+export const IcPerfil = (p: P) => (
+  <Base {...p}>
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
+  </Base>
+);

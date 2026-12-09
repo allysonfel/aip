@@ -99,16 +99,20 @@ export function Caixa({ titulo, acao, children, semPadding }: { titulo: string; 
   );
 }
 
-/** Gráfico de barras simples por hora (sem biblioteca). */
-export function BarrasHora({ valores, horaInicial }: { valores: number[]; horaInicial: number }) {
-  const max = Math.max(...valores);
+/** Gráfico de barras simples por hora (sem biblioteca). `anteriores` marca, com um traço, o valor da semana anterior. */
+export function BarrasHora({ valores, horaInicial, anteriores }: { valores: number[]; horaInicial: number; anteriores?: number[] }) {
+  const max = Math.max(...valores, ...(anteriores ?? []));
+  const h = (i: number) => `${String(horaInicial + i).padStart(2, '0')}h`;
   return (
     <div className="fx-barras">
       {valores.map((v, i) => (
-        <div key={i} className={`col${v === max ? ' pico' : ''}`} title={`${String(horaInicial + i).padStart(2, '0')}h: ${v.toLocaleString('pt-BR')}`}>
+        <div key={i} className={`col${v === Math.max(...valores) ? ' pico' : ''}`} title={`${h(i)}: ${v.toLocaleString('pt-BR')}${anteriores ? ` · semana anterior: ${anteriores[i].toLocaleString('pt-BR')}` : ''}`}>
           <span className="h">{v.toLocaleString('pt-BR')}</span>
-          <div className="b" style={{ height: `${(v / max) * 100}%` }} />
-          <span className="h">{String(horaInicial + i).padStart(2, '0')}h</span>
+          <div className="area">
+            <div className="b" style={{ height: `${(v / max) * 100}%` }} />
+            {anteriores && <i className="ant" style={{ bottom: `${(anteriores[i] / max) * 100}%` }} />}
+          </div>
+          <span className="h">{h(i)}</span>
         </div>
       ))}
     </div>
@@ -163,10 +167,15 @@ export function SeletorPeriodo({ valor, aoMudar, rotulo = 'Período' }: { valor:
 
 /** Diz se a data/hora (dd/mm/aaaa, hh:mm[:ss]) cai no período, tendo `agora` como referência. */
 export function noPeriodo(p: Periodo, data: string, hora: string, agora: Date): boolean {
-  if (!p.tipo) return true;
   const [d, m, a] = data.split('/').map(Number);
   const [hh, mm, ss = 0] = hora.split(':').map(Number);
-  const t = new Date(a, m - 1, d, hh, mm, ss).getTime();
+  return noPeriodoData(p, new Date(a, m - 1, d, hh, mm, ss), agora);
+}
+
+/** Diz se o instante cai no período, tendo `agora` como referência. */
+export function noPeriodoData(p: Periodo, quando: Date, agora: Date): boolean {
+  if (!p.tipo) return true;
+  const t = quando.getTime();
   const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
   const dia = 86400000;
   switch (p.tipo) {

@@ -5,9 +5,9 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { LogoAIP } from '@/components/shopping/Logo';
+import { LogoA, LogoAIP } from '@/components/shopping/Logo';
 import { PERFIS, perfilDe, pode, type ItemId, type PerfilId } from './perfis';
-import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, IcMovimento, IcOcorrencia, IcSair, IcUsuarios, IcVeiculo, IcLua, IcSol } from './Icones';
+import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, IcMovimento, IcOcorrencia, IcSair, IcUsuarios, IcVeiculo, IcLua, IcSol, IcRecolher, IcExpandir, IcPerfil } from './Icones';
 
 type Tema = 'escuro' | 'claro';
 const Contexto = createContext<{ perfil: PerfilId }>({ perfil: 'admin' });
@@ -64,6 +64,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [perfil, setPerfil] = useState<PerfilId>('admin');
   const [tema, setTema] = useState<Tema>('escuro');
+  const [recolhido, setRecolhido] = useState(false);
+  const [pronto, setPronto] = useState(false);
 
   useEffect(() => {
     try {
@@ -71,28 +73,44 @@ export function Shell({ children }: { children: React.ReactNode }) {
       const t = localStorage.getItem('fundac-tema') as Tema | null;
       if (p && PERFIS.some((x) => x.id === p)) setPerfil(p);
       if (t === 'claro' || t === 'escuro') setTema(t);
+      setRecolhido(localStorage.getItem('fundac-menu') === 'recolhido');
     } catch {
       /* sem localStorage */
     }
+    // liga a transição só depois de aplicar a preferência salva (sem animar ao carregar)
+    const t = setTimeout(() => setPronto(true), 50);
+    return () => clearTimeout(t);
   }, []);
   const trocarPerfil = (p: PerfilId) => { setPerfil(p); try { localStorage.setItem('fundac-perfil', p); } catch {} };
   const trocarTema = (t: Tema) => { setTema(t); try { localStorage.setItem('fundac-tema', t); } catch {} };
+  const alternarMenu = () => {
+    const r = !recolhido;
+    setRecolhido(r);
+    try { localStorage.setItem('fundac-menu', r ? 'recolhido' : 'expandido'); } catch {}
+  };
+  const proximoPerfil = () => trocarPerfil(PERFIS[(PERFIS.findIndex((x) => x.id === perfil) + 1) % PERFIS.length].id);
 
   const ativo = (href: string) => (href === '/fundac' ? pathname === '/fundac' : pathname.startsWith(href));
   const p = perfilDe(perfil);
 
   return (
     <Contexto.Provider value={{ perfil }}>
-      <div className="fx" data-tema={tema}>
+      <div className="fx" data-tema={tema} data-menu={recolhido ? 'recolhido' : 'expandido'} data-pronto={pronto ? '' : undefined}>
         <aside className="fx-lateral">
+          <button type="button" className="fx-recolher" onClick={alternarMenu} aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'} title={recolhido ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!recolhido}>
+            {recolhido ? <IcExpandir tamanho={13} /> : <IcRecolher tamanho={13} />}
+          </button>
           <div className="fx-marca">
-            <div className="fx-marca-logos">
+            <div className="fx-marca-logos so-expandido">
               <LogoAIP className="aip" />
               <span className="sep" />
               <LogoCliente />
             </div>
-            <div className="fx-marca-sub">MONITORAMENTO INTELIGENTE</div>
-            <div className="fx-marca-cliente">Feira da Sulanca · FUNDAC</div>
+            <div className="fx-marca-sub so-expandido">MONITORAMENTO INTELIGENTE</div>
+            <div className="fx-marca-cliente so-expandido">Feira da Sulanca · FUNDAC</div>
+            <div className="fx-marca-logos so-recolhido" title="AIP · Monitoramento inteligente">
+              <LogoA className="aip-a" />
+            </div>
           </div>
           <nav className="fx-nav" aria-label="Menu da central">
             {MENU.map((s) => {
@@ -102,7 +120,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <div key={s.secao}>
                   <div className="fx-nav-sec">{s.secao}</div>
                   {itens.map(({ href, nome, Icone, restrito }) => (
-                    <Link key={href} href={href} className={ativo(href) ? 'ativo' : ''} aria-current={ativo(href) ? 'page' : undefined}>
+                    <Link key={href} href={href} className={ativo(href) ? 'ativo' : ''} aria-current={ativo(href) ? 'page' : undefined} data-dica={nome}>
                       <Icone />
                       {nome}
                       {restrito && <span className="restrito">Restrito</span>}
@@ -113,6 +131,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="fx-rodape">
+            <div className="so-recolhido">
+              <button type="button" className="fx-icone-btn" onClick={proximoPerfil} aria-label={`Perfil: ${p.nome}. Trocar perfil`} data-dica={`${p.usuario} · ${p.nome} (clique para trocar)`}>
+                <IcPerfil tamanho={16} />
+              </button>
+              <button type="button" className="fx-icone-btn" onClick={() => router.push('/fundac')} aria-label="Sair" data-dica="Sair">
+                <IcSair tamanho={15} />
+              </button>
+            </div>
+            <div className="so-expandido">
             <label htmlFor="fx-perfil">Perfil (demonstração)</label>
             <select id="fx-perfil" value={perfil} onChange={(e) => trocarPerfil(e.target.value as PerfilId)}>
               {PERFIS.map((x) => (
@@ -128,9 +155,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <IcSair tamanho={14} /> Sair
               </button>
             </div>
+            </div>
             <div className="fx-tema" role="group" aria-label="Tema">
-              <button type="button" className={tema === 'escuro' ? 'ativo' : ''} aria-pressed={tema === 'escuro'} aria-label="Tema escuro" title="Tema escuro" onClick={() => trocarTema('escuro')}><IcLua tamanho={15} /></button>
-              <button type="button" className={tema === 'claro' ? 'ativo' : ''} aria-pressed={tema === 'claro'} aria-label="Tema claro" title="Tema claro" onClick={() => trocarTema('claro')}><IcSol tamanho={15} /></button>
+              <button type="button" className={tema === 'escuro' ? 'ativo' : ''} aria-pressed={tema === 'escuro'} aria-label="Tema escuro" data-dica="Tema escuro" onClick={() => trocarTema('escuro')}><IcLua tamanho={15} /></button>
+              <button type="button" className={tema === 'claro' ? 'ativo' : ''} aria-pressed={tema === 'claro'} aria-label="Tema claro" data-dica="Tema claro" onClick={() => trocarTema('claro')}><IcSol tamanho={15} /></button>
             </div>
           </div>
         </aside>

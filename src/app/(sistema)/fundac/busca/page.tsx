@@ -14,6 +14,19 @@ const BAIXO = ['Calça', 'Bermuda/Short', 'Saia', 'Vestido'];
 const ACESSORIOS = ['Boné', 'Chapéu', 'Mochila', 'Bolsa', 'Capacete'];
 const TIPOS_V = ['Carro', 'Moto', 'Caminhão', 'Ônibus'];
 const CORES_V = ['Preto', 'Branco', 'Cinza', 'Prata', 'Azul', 'Vermelho', 'Verde', 'Amarelo'];
+const ACESSOS_V = ['Portão 11', 'Estacionamento', 'Avenida externa'];
+// rastreio: trajeto de demonstração depois de iniciar
+const TRAJETO = [
+  { hora: '14:49:41', camera: 'P05-S', local: 'Portão 05 · dentro da feira' },
+  { hora: '14:51:12', camera: 'T03-2', local: 'Transv. 3 · Rua 12' },
+  { hora: '14:53:30', camera: 'C10-36', local: 'Rua 10 · Transv. 3–6' },
+  { hora: '14:55:04', camera: 'T06-2', local: 'Transv. 6 · Rua 12' },
+];
+const PROXIMAS = [
+  { camera: 'T06-3', local: 'Transv. 6 · Rua 20', chance: 'Provável' },
+  { camera: 'C19-36', local: 'Rua 19 · Transv. 3–6', chance: 'Possível' },
+  { camera: 'T09-2', local: 'Transv. 9 · Rua 12', chance: 'Possível' },
+];
 
 export default function Busca() {
   const perfil = usePerfil();
@@ -54,7 +67,7 @@ export default function Busca() {
       <Abas abas={abas} ativa={ativa} aoTrocar={(a) => { setAba(a); setBuscou(false); }} />
       <form className="fx-linha" onSubmit={(e) => { e.preventDefault(); setBuscou(true); }}>
         <input className="fx-entrada" style={{ flex: 1, height: 36 }} placeholder={placeholder} aria-label="Termo da busca" />
-        <button type="submit" className="fx-btn primario" style={{ height: 36 }}><IcBusca tamanho={14} /> Buscar</button>
+        <button type="submit" className="fx-btn primario" style={{ height: 36 }}><IcBusca tamanho={14} /> {ativa === 'rastreio' ? 'Iniciar rastreio' : 'Buscar'}</button>
       </form>
       {ativa === 'pessoa' && (
         <>
@@ -73,16 +86,54 @@ export default function Busca() {
         <>
           {grupo('Tipo', escolha('v-tipo', TIPOS_V))}
           {grupo('Cor', escolha('v-cor', CORES_V))}
+          {grupo('Onde foi visto', escolha('v-acesso', ACESSOS_V))}
         </>
       )}
       {ativa !== 'rastreio' && <div style={{ marginTop: 16 }}><SeletorPeriodo valor={periodo} aoMudar={setPeriodo} /></div>}
       <div style={{ marginTop: 20 }}>
         {ativa === 'rastreio' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
-            <VideoVazio rotulo="Câmera atual" texto="Aguardando integração" />
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: 16, alignItems: 'start' }}>
+            <div className="fx-rastreio-video">
+              <VideoVazio rotulo={buscou ? `Câmera atual · ${TRAJETO[TRAJETO.length - 1].camera}` : 'Câmera atual'} texto={buscou ? 'Acompanhando alvo · aguardando integração do vídeo' : 'Informe o alvo e clique em Iniciar rastreio'} />
+              <div className="fx-rotulo" style={{ margin: '14px 0 8px' }}>Próximas câmeras prováveis</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+                {PROXIMAS.map((c) => (
+                  <div key={c.camera} className="fx-cam">
+                    <VideoVazio texto={buscou ? 'Aguardando integração' : '—'} />
+                    <div className="info">
+                      <div><div className="cod">{c.camera}</div><div className="local">{c.local}</div></div>
+                      {buscou && <span className="fx-rotulo">{c.chance}</span>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
             <div className="fx-caixa">
-              <div className="fx-caixa-cab"><h2>Trajeto</h2></div>
-              <div className="fx-caixa-corpo" style={{ color: 'var(--texto-3)' }}>Nenhum alvo em acompanhamento.</div>
+              <div className="fx-caixa-cab">
+                <h2>Trajeto</h2>
+                {buscou && <span className="fx-status ciano"><i aria-hidden="true" />Ao vivo</span>}
+              </div>
+              <div className="fx-caixa-corpo">
+                {buscou ? (
+                  <>
+                    <div style={{ fontSize: 12, color: 'var(--texto-2)', marginBottom: 12 }}>Alvo: camiseta vermelha, bermuda azul, boné · demonstração</div>
+                    <ol className="fx-linha-tempo">
+                      {TRAJETO.map((t, i) => (
+                        <li key={t.hora} className={i === TRAJETO.length - 1 ? 'atual' : ''}>
+                          <span className="num">{t.hora}</span>
+                          <span><span className="cod">{t.camera}</span> · {t.local}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <div className="fx-linha" style={{ marginTop: 16 }}>
+                      <button type="button" className="fx-btn">Abrir ocorrência</button>
+                      <button type="button" className="fx-btn" onClick={() => setBuscou(false)}>Encerrar rastreio</button>
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ color: 'var(--texto-3)', fontSize: 13 }}>Nenhum alvo em acompanhamento.</div>
+                )}
+              </div>
             </div>
           </div>
         ) : buscou ? (

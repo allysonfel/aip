@@ -154,36 +154,47 @@ export const VEICULOS = {
 };
 
 // ------------------------------------------------------------------ movimento
+// Pessoas por portão hoje e no mesmo dia da semana anterior (comparação).
 export const MOVIMENTO = {
   porPortao: [
-    { portao: 'Portão 01', entradas: 1840, saidas: 1512 },
-    { portao: 'Portão 02', entradas: 3120, saidas: 2788 },
-    { portao: 'Portão 03', entradas: 1406, saidas: 1290 },
-    { portao: 'Portão 04', entradas: 2215, saidas: 1987 },
-    { portao: 'Portão 05', entradas: 1978, saidas: 1830 },
-    { portao: 'Portão 06', entradas: 1102, saidas: 1011 },
-    { portao: 'Portão 07', entradas: 1654, saidas: 1497 },
-    { portao: 'Portão 08', entradas: 988, saidas: 902 },
-    { portao: 'Portão 09', entradas: 1267, saidas: 1140 },
-    { portao: 'Portão 10', entradas: 744, saidas: 690 },
-    { portao: 'Portão 11', entradas: 1530, saidas: 1366 },
-    { portao: 'Portão 12', entradas: 812, saidas: 745 },
+    { portao: 'Portão 01', entradas: 1840, saidas: 1512, anterior: 1765 },
+    { portao: 'Portão 02', entradas: 3120, saidas: 2788, anterior: 2894 },
+    { portao: 'Portão 03', entradas: 1406, saidas: 1290, anterior: 1452 },
+    { portao: 'Portão 04', entradas: 2215, saidas: 1987, anterior: 2048 },
+    { portao: 'Portão 05', entradas: 1978, saidas: 1830, anterior: 1903 },
+    { portao: 'Portão 06', entradas: 1102, saidas: 1011, anterior: 1187 },
+    { portao: 'Portão 07', entradas: 1654, saidas: 1497, anterior: 1590 },
+    { portao: 'Portão 08', entradas: 988, saidas: 902, anterior: 1021 },
+    { portao: 'Portão 09', entradas: 1267, saidas: 1140, anterior: 1198 },
+    { portao: 'Portão 10', entradas: 744, saidas: 690, anterior: 812 },
+    { portao: 'Portão 11', entradas: 1530, saidas: 1366, anterior: 1406 },
+    { portao: 'Portão 12', entradas: 812, saidas: 745, anterior: 779 },
   ],
   porHora: [320, 1180, 2460, 3310, 3020, 2540, 2210, 1980, 1620, 1240, 810, 390],
+  porHoraAnterior: [290, 1050, 2310, 3180, 3090, 2410, 2050, 1890, 1570, 1180, 760, 330],
   horaInicial: 5,
+  diaAnterior: 'terça, 01/12',
   rondas: [
-    { rota: 'Ronda 1', trajeto: 'Portão 02 → Transv. 3 → Quadra B (Ruas 10–18) → Transv. 6', motivo: 'Maior fluxo de entrada do dia', janela: '15:00–15:30' },
-    { rota: 'Ronda 2', trajeto: 'Quadra C · Transv. 6 → Transv. 9 → Camelódromo', motivo: '2 alertas de briga/correria nas últimas 48 h', janela: '15:30–16:00' },
-    { rota: 'Ronda 3', trajeto: 'Estacionamento → Portão 11 → ADM', motivo: 'Veículos após o fechamento (3 casos na semana)', janela: '17:30–18:00' },
+    { horario: '15:00–15:30', trecho: 'Portão 02 → Transv. 3 → Quadra B (Ruas 10–18) → Transv. 6', motivo: 'Maior fluxo de entrada do dia (+8% sobre a semana passada)' },
+    { horario: '15:30–16:00', trecho: 'Quadra C · Transv. 6 → Transv. 9 → Camelódromo', motivo: '2 alertas de briga/correria nas últimas 48 h' },
+    { horario: '16:00–16:30', trecho: 'Quadra A · Rua 01 → Corredor norte → Portão 04', motivo: 'Furtos de celular registrados no Boletim AIP para o horário' },
+    { horario: '17:30–18:00', trecho: 'Estacionamento → Portão 11 → ADM', motivo: 'Veículos após o fechamento (3 casos na semana)' },
   ],
 };
 
 // ------------------------------------------------------------------ boletim AIP (exemplos)
-export const BOLETIM = [
-  { titulo: 'Furtos de celular em feiras do Agreste concentram-se entre 9 h e 11 h', fonte: 'Exemplo · fonte pública regional', data: '08/12/2026', resumo: 'Levantamento de exemplo sobre registros públicos aponta maior incidência nas primeiras horas de feira, em corredores com aglomeração.' },
-  { titulo: 'Operação de fiscalização de mercadorias prevista para a próxima semana', fonte: 'Exemplo · comunicado público', data: '07/12/2026', resumo: 'Texto de exemplo: ação de fiscalização em feiras da região pode aumentar o fluxo de veículos oficiais nos portões principais.' },
-  { titulo: 'Alerta de golpe com falsas cobranças de taxa a feirantes', fonte: 'Exemplo · nota pública', data: '05/12/2026', resumo: 'Exemplo de nota orientando feirantes a não pagar taxas cobradas fora dos canais oficiais da administração.' },
-  { titulo: 'Previsão de chuva forte no fim de semana', fonte: 'Exemplo · boletim meteorológico', data: '04/12/2026', resumo: 'Exemplo: chuva pode concentrar o público nas áreas cobertas e no Camelódromo; reforçar a atenção às aglomerações.' },
+// `horasAtras` é relativo ao momento em que a página abre, para os filtros de período fazerem sentido.
+export const CATEGORIAS_BOLETIM = ['Operação policial', 'Furto/roubo', 'Golpe', 'Trânsito/evento'] as const;
+export type CategoriaBoletim = (typeof CATEGORIAS_BOLETIM)[number];
+export const BOLETIM: { id: string; titulo: string; fonte: string; regiao: string; categoria: CategoriaBoletim; horasAtras: number; resumo: string }[] = [
+  { id: 'B-218', titulo: 'Operação contra receptação de celulares no centro de Caruaru', fonte: 'Polícia Civil de PE', regiao: 'Centro · Caruaru', categoria: 'Operação policial', horasAtras: 3, resumo: 'Ação em lojas de assistência técnica próximas à feira; reforço de viaturas na Av. Agamenon Magalhães durante a tarde.' },
+  { id: 'B-217', titulo: 'Furtos de celular em ônibus de excursão no estacionamento', fonte: 'Grupo de segurança dos feirantes', regiao: 'Parque 18 de Maio', categoria: 'Furto/roubo', horasAtras: 9, resumo: 'Três relatos entre 5 h e 7 h, na chegada dos ônibus. Atenção às câmeras EN-P1 a EN-P3 no início da feira.' },
+  { id: 'B-216', titulo: 'Falsa cobrança de taxa de box por mensagem de celular', fonte: 'Administração da feira', regiao: 'Feira da Sulanca', categoria: 'Golpe', horasAtras: 20, resumo: 'Mensagens pedem PIX em nome da administração. Orientar feirantes a não pagar fora dos canais oficiais.' },
+  { id: 'B-215', titulo: 'Interdição parcial da BR-104 para obras na quarta-feira', fonte: 'PRF', regiao: 'BR-104 · acesso norte', categoria: 'Trânsito/evento', horasAtras: 30, resumo: 'Desvio pelo acesso sul deve aumentar o fluxo de veículos no Portão 11 entre 6 h e 10 h.' },
+  { id: 'B-214', titulo: 'Preso suspeito de roubos a feirantes na saída da feira', fonte: 'Polícia Militar de PE', regiao: 'Salgado · Caruaru', categoria: 'Operação policial', horasAtras: 52, resumo: 'Suspeito abordava feirantes com dinheiro do dia no caminho para o ponto de ônibus.' },
+  { id: 'B-213', titulo: 'Arrastão em feira de Santa Cruz do Capibaribe', fonte: 'Imprensa regional', regiao: 'Santa Cruz do Capibaribe', categoria: 'Furto/roubo', horasAtras: 76, resumo: 'Grupo agiu em corredor com aglomeração. Padrão semelhante já foi visto em feiras da região.' },
+  { id: 'B-212', titulo: 'Golpe da maquininha com valor alterado', fonte: 'Procon Caruaru', regiao: 'Caruaru', categoria: 'Golpe', horasAtras: 120, resumo: 'Compradores digitam valor maior no visor. Orientar conferência do valor antes da senha.' },
+  { id: 'B-211', titulo: 'Evento de fim de ano no Pátio do Forró aumenta movimento', fonte: 'Prefeitura de Caruaru', regiao: 'Centro · Caruaru', categoria: 'Trânsito/evento', horasAtras: 150, resumo: 'Público extra no sábado; prever reforço na saída pelos Portões 01 e 02 após as 17 h.' },
 ];
 
 // ------------------------------------------------------------------ feirantes
@@ -195,37 +206,61 @@ export const FEIRANTES = {
     { id: 'D-0401', assunto: 'Briga entre ambulantes', local: 'Portão 07', data: '06/12 16:18', status: 'Descartada' },
   ],
   avisos: [
-    { id: 'AV-088', texto: 'Reforço de ronda na Quadra C entre 15 h e 16 h', publico: 'Feirantes da Quadra C', data: '08/12 13:30' },
-    { id: 'AV-087', texto: 'Portão 10 com câmera em manutenção', publico: 'Todos', data: '08/12 08:10' },
-    { id: 'AV-085', texto: 'Atenção a falsas cobranças de taxa', publico: 'Todos', data: '05/12 09:00' },
+    { id: 'AV-088', texto: 'Reforço de ronda na Quadra C entre 15 h e 16 h', publico: 'Quadra C', data: '08/12 13:30', situacao: 'Enviado', alcance: 236, lidos: 171 },
+    { id: 'AV-089', texto: 'Portões abrem às 4 h na próxima segunda (feira de fim de ano)', publico: 'Todos', data: '09/12 08:00', situacao: 'Agendado', alcance: 917, lidos: 0 },
+    { id: 'AV-087', texto: 'Câmera do Portão 10 em manutenção até amanhã', publico: 'Todos', data: '08/12 08:10', situacao: 'Enviado', alcance: 917, lidos: 604 },
+    { id: 'AV-086', texto: 'Atenção a furtos de celular na chegada dos ônibus de excursão', publico: 'Quadra A, Estacionamento', data: '07/12 05:40', situacao: 'Enviado', alcance: 312, lidos: 268 },
+    { id: 'AV-085', texto: 'Não pague taxas cobradas por mensagem: só no balcão da ADM', publico: 'Todos', data: '05/12 09:00', situacao: 'Enviado', alcance: 917, lidos: 801 },
   ],
   cadastrados: [
-    { box: 'A-06-114', quadra: 'Quadra A', ramo: 'Confecção infantil', app: 'Ativo' },
-    { box: 'B-14-032', quadra: 'Quadra B', ramo: 'Jeans', app: 'Ativo' },
-    { box: 'C-19-207', quadra: 'Quadra C', ramo: 'Moda praia', app: 'Pendente' },
-    { box: 'D-30-018', quadra: 'Quadra D', ramo: 'Calçados', app: 'Ativo' },
-    { box: 'D-33-140', quadra: 'Quadra D', ramo: 'Tecidos', app: 'Inativo' },
+    { box: 'A-02-031', quadra: 'Quadra A', ramo: 'Confecção infantil', app: 'Ativo', ultimo: '08/12 14:12', denuncias: 2 },
+    { box: 'A-06-114', quadra: 'Quadra A', ramo: 'Moda íntima', app: 'Ativo', ultimo: '08/12 09:41', denuncias: 1 },
+    { box: 'B-11-078', quadra: 'Quadra B', ramo: 'Jeans', app: 'Ativo', ultimo: '08/12 13:55', denuncias: 0 },
+    { box: 'B-14-032', quadra: 'Quadra B', ramo: 'Moda evangélica', app: 'Ativo', ultimo: '08/12 14:47', denuncias: 3 },
+    { box: 'C-19-207', quadra: 'Quadra C', ramo: 'Moda praia', app: 'Pendente', ultimo: '—', denuncias: 0 },
+    { box: 'C-23-015', quadra: 'Quadra C', ramo: 'Fardamento escolar', app: 'Ativo', ultimo: '07/12 16:20', denuncias: 0 },
+    { box: 'D-30-018', quadra: 'Quadra D', ramo: 'Calçados', app: 'Ativo', ultimo: '08/12 14:26', denuncias: 1 },
+    { box: 'D-33-140', quadra: 'Quadra D', ramo: 'Tecidos e aviamentos', app: 'Inativo', ultimo: '12/10 07:03', denuncias: 0 },
+    { box: 'CML-044', quadra: 'Camelódromo', ramo: 'Acessórios de celular', app: 'Ativo', ultimo: '08/12 11:18', denuncias: 1 },
+    { box: 'CML-102', quadra: 'Camelódromo', ramo: 'Bonés e chapéus', app: 'Pendente', ultimo: '—', denuncias: 0 },
   ],
   totais: { cadastrados: 1284, ativosApp: 917, denunciasMes: 63, avisosMes: 21 },
 };
 
 // ------------------------------------------------------------------ ocorrências
-export const OCORRENCIAS = [
-  { id: 'OC-2026-131', titulo: 'Briga entre clientes', local: 'Quadra C · Transv. 6', hora: '08/12 14:52', status: 'Em andamento', camera: 'T06-3' },
-  { id: 'OC-2026-130', titulo: 'Princípio de incêndio em box', local: 'Quadra D · Rua 33', hora: '08/12 14:37', status: 'Em andamento', camera: 'T09-5' },
-  { id: 'OC-2026-127', titulo: 'Furto de mercadoria', local: 'Quadra A · Rua 06', hora: '07/12 10:02', status: 'Concluída', camera: 'T03-1' },
-  { id: 'OC-2026-124', titulo: 'Veículo no estacionamento após o fechamento', local: 'Estacionamento', hora: '06/12 22:31', status: 'Concluída', camera: 'EN-L1' },
-  { id: 'OC-2026-118', titulo: 'Pessoa da lista negra no Portão 02', local: 'Portão 02', hora: '30/11 11:20', status: 'Arquivada', camera: 'P02-E' },
+export const SITUACOES_OCORRENCIA = ['Aberta', 'Em análise', 'Encaminhada', 'Encerrada'] as const;
+export type SituacaoOcorrencia = (typeof SITUACOES_OCORRENCIA)[number];
+export const OCORRENCIAS: {
+  id: string; tipo: string; local: string; camera: string; dataHora: string; situacao: SituacaoOcorrencia; responsavel: string; resumo: string;
+  linha: { hora: string; texto: string }[];
+}[] = [
+  { id: 'OC-2026-131', tipo: 'Briga/correria', local: 'Quadra C · Transv. 6', camera: 'T06-3', dataHora: '08/12 14:52', situacao: 'Aberta', responsavel: 'Operador 02', resumo: 'Correria detectada no corredor; duas pessoas em confronto perto da Rua 22.',
+    linha: [{ hora: '14:52', texto: 'Alerta gerado pela câmera T06-3' }, { hora: '14:53', texto: 'Ocorrência aberta pelo Operador 02' }] },
+  { id: 'OC-2026-130', tipo: 'Fumaça e fogo', local: 'Quadra D · Rua 33', camera: 'T09-5', dataHora: '08/12 14:37', situacao: 'Encaminhada', responsavel: 'Supervisor AIP', resumo: 'Fumaça saindo de box fechado. Brigada da feira e Corpo de Bombeiros acionados.',
+    linha: [{ hora: '14:37', texto: 'Alerta de fumaça na câmera T09-5' }, { hora: '14:38', texto: 'Confirmado pelo Operador 02' }, { hora: '14:39', texto: 'Brigada da feira acionada por rádio' }, { hora: '14:44', texto: 'Encaminhada ao Corpo de Bombeiros' }] },
+  { id: 'OC-2026-129', tipo: 'Lista negra Fundac', local: 'Portão 02', camera: 'P02-E', dataHora: '08/12 14:44', situacao: 'Em análise', responsavel: 'Operador 02', resumo: 'Registro LN-0032 reconhecido na entrada. Equipe da portaria acompanhando.',
+    linha: [{ hora: '14:44', texto: 'Reconhecimento na câmera P02-E' }, { hora: '14:45', texto: 'Equipe da portaria avisada' }, { hora: '14:47', texto: 'Imagens separadas para conferência' }] },
+  { id: 'OC-2026-128', tipo: 'Denúncia do app', local: 'Quadra B · Rua 14', camera: 'T06-2', dataHora: '08/12 14:47', situacao: 'Em análise', responsavel: 'Operador 01', resumo: 'Feirante relatou movimentação suspeita perto da banca.',
+    linha: [{ hora: '14:47', texto: 'Denúncia D-0412 recebida pelo app' }, { hora: '14:50', texto: 'Câmeras da área revisadas' }] },
+  { id: 'OC-2026-127', tipo: 'Furto/roubo', local: 'Quadra A · Rua 06', camera: 'T03-1', dataHora: '07/12 10:02', situacao: 'Encerrada', responsavel: 'Operador 01', resumo: 'Furto de mercadoria em box. Suspeito identificado nas imagens e entregue à PM.',
+    linha: [{ hora: '10:02', texto: 'Denúncia D-0405 recebida' }, { hora: '10:09', texto: 'Suspeito localizado na câmera T03-1' }, { hora: '10:21', texto: 'Encaminhada à Polícia Militar' }, { hora: '11:40', texto: 'Encerrada com BO registrado' }] },
+  { id: 'OC-2026-124', tipo: 'Veículo após fechamento', local: 'Estacionamento', camera: 'EN-L1', dataHora: '06/12 22:31', situacao: 'Encerrada', responsavel: 'Operador noturno', resumo: 'Caminhão parado após o horário. Motorista retirou o veículo após contato da portaria.',
+    linha: [{ hora: '22:31', texto: 'Alerta de veículo após o fechamento' }, { hora: '22:40', texto: 'Portaria contatou o motorista' }, { hora: '23:05', texto: 'Veículo saiu; encerrada' }] },
+  { id: 'OC-2026-121', tipo: 'Cerca digital', local: 'ADM · acesso restrito', camera: 'ESC-07', dataHora: '05/12 06:12', situacao: 'Encerrada', responsavel: 'Supervisor AIP', resumo: 'Entrada em área restrita da ADM. Era funcionário sem crachá; liberado.',
+    linha: [{ hora: '06:12', texto: 'Alerta de cerca digital' }, { hora: '06:15', texto: 'Segurança da ADM verificou no local' }, { hora: '06:20', texto: 'Encerrada: funcionário identificado' }] },
+  { id: 'OC-2026-118', tipo: 'Lista negra Fundac', local: 'Portão 02', camera: 'P02-E', dataHora: '30/11 11:20', situacao: 'Encaminhada', responsavel: 'Supervisor AIP', resumo: 'Reconhecimento confirmado; caso encaminhado à Polícia Civil com as imagens.',
+    linha: [{ hora: '11:20', texto: 'Reconhecimento na câmera P02-E' }, { hora: '11:26', texto: 'Confirmado pelo supervisor' }, { hora: '12:05', texto: 'Relatório enviado à Polícia Civil' }] },
 ];
 
 // ------------------------------------------------------------------ usuários
 export const USUARIOS = [
-  { usuario: 'Operador 01', perfil: 'Operador da central', turno: '06:00–14:00', ultimo: '08/12 14:52', ativo: true },
-  { usuario: 'Operador 02', perfil: 'Operador da central', turno: '14:00–22:00', ultimo: '08/12 14:40', ativo: true },
-  { usuario: 'Operador noturno', perfil: 'Operador da central', turno: '22:00–06:00', ultimo: '08/12 05:58', ativo: true },
-  { usuario: 'Supervisor AIP', perfil: 'Admin', turno: 'Integral', ultimo: '08/12 13:12', ativo: true },
-  { usuario: 'Gestão FUNDAC', perfil: 'Gestor FUNDAC', turno: 'Comercial', ultimo: '07/12 17:45', ativo: true },
-  { usuario: 'Gestão FUNDAC 02', perfil: 'Gestor FUNDAC', turno: 'Comercial', ultimo: '28/11 10:03', ativo: false },
+  { nome: 'Operador 01', perfil: 'Operador', ultimo: '08/12 14:52', ativo: true },
+  { nome: 'Operador 02', perfil: 'Operador', ultimo: '08/12 14:40', ativo: true },
+  { nome: 'Operador noturno', perfil: 'Operador', ultimo: '08/12 05:58', ativo: true },
+  { nome: 'Supervisor AIP', perfil: 'Admin', ultimo: '08/12 13:12', ativo: true },
+  { nome: 'Administrador AIP', perfil: 'Admin', ultimo: '08/12 09:30', ativo: true },
+  { nome: 'Gestão FUNDAC', perfil: 'Gestor FUNDAC', ultimo: '07/12 17:45', ativo: true },
+  { nome: 'Gestão FUNDAC 02', perfil: 'Gestor FUNDAC', ultimo: '28/11 10:03', ativo: false },
 ];
 
 export const LOCAIS_FILTRO = ['Portões', 'Quadra A', 'Quadra B', 'Quadra C', 'Quadra D', 'Estacionamento', 'ADM', 'Camelódromo'];
