@@ -3,11 +3,12 @@
 // Estrutura da central: barra lateral (logos, menu por perfil, usuário, Sair, tema) e área principal.
 // Perfil e tema ficam no navegador (localStorage) só para a demonstração.
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { LogoA, LogoAIP } from '@/components/shopping/Logo';
 import { PERFIS, perfilDe, pode, type ItemId, type PerfilId } from './perfis';
 import { NOTIFICACOES } from '@/lib/fundac/dados';
+import { sairFundac } from '@/app/(sistema)/fundac/entrar/actions';
 import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, IcMovimento, IcOcorrencia, IcSair, IcUsuarios, IcVeiculo, IcLua, IcSol, IcRecolher, IcExpandir, IcPerfil } from './Icones';
 
 type Tema = 'escuro' | 'claro';
@@ -74,7 +75,6 @@ function LogoCliente() {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [perfil, setPerfil] = useState<PerfilId>('admin');
   const [tema, setTema] = useState<Tema>('escuro');
   const [recolhido, setRecolhido] = useState(false);
@@ -107,6 +107,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const ativo = (href: string) => (href === '/fundac' ? pathname === '/fundac' : pathname.startsWith(href));
   const p = perfilDe(perfil);
+  const sair = () => { void sairFundac(); };
+
+  // tela de entrada: sem barra lateral
+  if (pathname === '/fundac/entrar') {
+    return (
+      <div className="fx" data-tema={tema}>
+        {children}
+      </div>
+    );
+  }
 
   return (
     <Contexto.Provider value={{ perfil, tema, notificacoes, marcarLida }}>
@@ -142,16 +152,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-          <button type="button" className="fx-recolher" onClick={alternarMenu} aria-expanded={!recolhido} aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'} data-dica="Expandir menu">
-            {recolhido ? <IcExpandir tamanho={15} /> : <IcRecolher tamanho={15} />}
-            <span className="so-expandido">Recolher menu</span>
-          </button>
+          <div className="fx-recolher-linha">
+            <button type="button" className="fx-recolher" onClick={alternarMenu} aria-expanded={!recolhido} aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'} data-dica={recolhido ? 'Expandir menu' : 'Recolher menu'}>
+              {recolhido ? <IcExpandir tamanho={14} /> : <IcRecolher tamanho={14} />}
+            </button>
+          </div>
           <div className="fx-rodape">
             <div className="so-recolhido">
               <button type="button" className="fx-icone-btn" onClick={proximoPerfil} aria-label={`Perfil: ${p.nome}. Trocar perfil`} data-dica={`${p.usuario} · ${p.nome} (clique para trocar)`}>
                 <IcPerfil tamanho={16} />
               </button>
-              <button type="button" className="fx-icone-btn" onClick={() => router.push('/fundac')} aria-label="Sair" data-dica="Sair">
+              <button type="button" className="fx-icone-btn" onClick={sair} aria-label="Sair" data-dica="Sair">
                 <IcSair tamanho={15} />
               </button>
             </div>
@@ -167,7 +178,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <div className="nome">{p.usuario}</div>
                 <div className="perfil">{p.nome}</div>
               </div>
-              <button type="button" className="fx-sair" onClick={() => router.push('/fundac')}>
+              <button type="button" className="fx-sair" onClick={sair}>
                 <IcSair tamanho={14} /> Sair
               </button>
             </div>

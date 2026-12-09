@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { COOKIE_FUNDAC, iguais, tokenFundac } from "@/lib/fundac/acesso";
 
 // Idiomas do site público (ver src/app/(site)/_i18n/idiomas.ts).
 // - Português fica sem prefixo: /sobre é atendido por dentro como /pt/sobre.
@@ -65,8 +66,26 @@ function gravar(res: NextResponse, idioma: string) {
   return res;
 }
 
-export function proxy(req: NextRequest) {
+/**
+ * Central /fundac (demonstração): só entra quem passou pela tela /fundac/entrar.
+ * Vale também para os dados do mapa (/fundac/dados/...), que têm as posições das câmeras.
+ */
+async function protegerFundac(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  if (pathname === "/fundac/entrar") return NextResponse.next();
+  const esperado = await tokenFundac();
+  const cookie = req.cookies.get(COOKIE_FUNDAC)?.value ?? "";
+  if (esperado && iguais(cookie, esperado)) return NextResponse.next();
+  if (pathname.startsWith("/fundac/dados/")) return new NextResponse("Acesso restrito", { status: 401 });
+  const url = req.nextUrl.clone();
+  url.pathname = "/fundac/entrar";
+  url.search = pathname === "/fundac" ? "" : `?volta=${encodeURIComponent(pathname)}`;
+  return NextResponse.redirect(url, 307);
+}
+
+export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  if (pathname === "/fundac" || pathname.startsWith("/fundac/")) return protegerFundac(req);
   if (FORA.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
 
   const primeiro = pathname.split("/")[1];
@@ -110,5 +129,6 @@ export function proxy(req: NextRequest) {
 export const config = {
   // Fora: arquivos internos do Next, API e qualquer arquivo com extensão
   // (imagens, vídeos, sitemap.xml, robots.txt, og-aip.jpg...).
-  matcher: ["/((?!_next/|api/|.*\\.[a-zA-Z0-9]+$).*)"],
+  // /fundac/dados/... entra também: os arquivos do mapa da central exigem login.
+  matcher: ["/((?!_next/|api/|.*\\.[a-zA-Z0-9]+$).*)", "/fundac/dados/:path*"],
 };

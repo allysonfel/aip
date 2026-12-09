@@ -356,11 +356,16 @@
 .fx-lateral { position: relative; }
 .fx[data-pronto] { transition: grid-template-columns 180ms ease; }
 .fx[data-menu='recolhido'] { grid-template-columns: 64px minmax(0, 1fr); }
-.fx .fx-recolher { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 18px; background: none; border: 0; border-top: 1px solid #1f2327; color: #8b939a; font-size: 12px; cursor: pointer; text-align: left; }
-.fx .fx-recolher:hover { color: #e7e9eb; background: #111315; }
-.fx[data-tema='claro'] .fx-recolher { border-top-color: var(--linha); color: var(--texto-2); }
-.fx[data-tema='claro'] .fx-recolher:hover { color: var(--texto); background: var(--painel-2); }
-.fx[data-menu='recolhido'] .fx-recolher { justify-content: center; padding: 10px 0; }
+/* recolher/expandir: só o ícone, no canto de baixo à direita, logo acima do bloco de perfil */
+.fx-recolher-linha { display: flex; justify-content: flex-end; padding: 6px 10px; }
+.fx .fx-recolher { width: 26px; height: 26px; display: grid; place-items: center; padding: 0; background: none; border: 1px solid transparent; border-radius: 2px; color: #6e767e; cursor: pointer; }
+.fx .fx-recolher:hover, .fx .fx-recolher:focus-visible { color: #e7e9eb; border-color: #2c3136; }
+.fx .fx-recolher[data-dica] { position: relative; }
+.fx .fx-recolher[data-dica]:hover::after, .fx .fx-recolher[data-dica]:focus-visible::after { content: attr(data-dica); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); z-index: 20; padding: 5px 8px; background: #16191c; border: 1px solid #2c3136; color: #e7e9eb; font-size: 11.5px; white-space: nowrap; pointer-events: none; }
+.fx[data-tema='claro'] .fx-recolher { color: var(--texto-3); }
+.fx[data-tema='claro'] .fx-recolher:hover, .fx[data-tema='claro'] .fx-recolher:focus-visible { color: var(--texto); border-color: var(--linha-forte); }
+.fx[data-tema='claro'] .fx-recolher[data-dica]:hover::after { background: #ffffff; border-color: var(--linha-forte); color: var(--texto); }
+.fx[data-menu='recolhido'] .fx-recolher-linha { justify-content: center; padding: 6px 0; }
 .fx-lateral .so-recolhido { display: none; }
 .fx[data-menu='recolhido'] .fx-lateral .so-recolhido { display: flex; }
 .fx[data-menu='recolhido'] .fx-lateral .so-expandido { display: none; }
@@ -546,3 +551,22 @@
 .fx .fx-mapa-ctrl button[data-dica] { position: relative; }
 .fx .fx-mapa-ctrl button[data-dica]:hover::after, .fx .fx-mapa-ctrl button[data-dica]:focus-visible::after { content: attr(data-dica); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); padding: 5px 8px; background: rgba(11, 13, 16, 0.96); border: 1px solid #353b42; color: #e7e9eb; font-size: 11.5px; white-space: nowrap; pointer-events: none; }
 .fx[data-tema='claro'] .fx-mapa-ctrl button[data-dica]:hover::after { background: #ffffff; border-color: var(--linha-forte); color: var(--texto); }
+
+/* ------------------------------------------------------------------ entrada (acesso de demonstração) */
+.fx-entrar { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.fx-entrar-caixa { width: 340px; background: var(--painel); border: 1px solid var(--linha); padding: 28px 28px 22px; }
+.fx-entrar-logos { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.fx-entrar-logos .aip { height: 22px; width: auto; color: var(--texto); }
+.fx-entrar-logos .sep { width: 1px; height: 28px; background: var(--linha-forte); }
+.fx-entrar-logos img { height: 34px; width: auto; }
+.fx-entrar h1 { margin: 0; font-size: 15px; font-weight: 600; }
+.fx-entrar .sub { margin: 2px 0 20px; color: var(--texto-2); font-size: 12px; }
+.fx-entrar-form { display: flex; flex-direction: column; }
+.fx-entrar-form label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--texto-3); margin: 0 0 5px; }
+.fx-entrar-form input { background: var(--painel-2); border: 1px solid var(--linha-forte); border-radius: 2px; color: var(--texto); padding: 8px 10px; font: inherit; font-size: 13px; margin-bottom: 14px; }
+.fx-entrar-form input:focus { outline: none; border-color: var(--ciano); }
+.fx-entrar-form .erro { margin: -4px 0 12px; color: var(--critico); font-size: 12px; }
+.fx .fx-entrar-form button { margin-top: 4px; padding: 9px 12px; background: var(--ciano-fundo); border: 1px solid var(--ciano); border-radius: 2px; color: var(--ciano-texto); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.fx .fx-entrar-form button:disabled { opacity: 0.6; cursor: default; }
+.fx-entrar .nota { margin: 18px 0 0; color: var(--texto-3); font-size: 11px; text-align: center; }
+.fx-entrar { grid-column: 1 / -1; }
