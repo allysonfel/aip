@@ -64,7 +64,7 @@ const NOTA =
 /** Clientes em negociação. Logos fornecidos pela AIP em public/proposta/clientes (sem filtros).
  *  Sem arquivo (logo: null), aparece só o nome, sem recriar o logotipo. */
 const CLIENTES: { nome: string; linha: string; logo: string | null; destaque?: boolean }[] = [
-  { nome: "CONIAPE", linha: "Consórcio com 44 municípios", logo: null, destaque: true },
+  { nome: "CONIAPE", linha: "Consórcio com 44 municípios", logo: "/proposta/clientes/coniape.png", destaque: true },
   { nome: "Fundac", linha: "Feira da Sulanca, Caruaru (início previsto para segunda-feira)", logo: "/proposta/clientes/fundac.png" },
   { nome: "Bonanza Supermercados", linha: "Proposta em negociação", logo: "/proposta/clientes/bonanza.png" },
   { nome: "Reserva Portugal", linha: "Proposta em negociação", logo: "/proposta/clientes/reserva-portugal.jpg" },
