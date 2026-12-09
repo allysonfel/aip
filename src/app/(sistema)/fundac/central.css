@@ -77,8 +77,8 @@
 .fx-marca-logos { display: flex; align-items: center; gap: 12px; height: 34px; }
 .fx-marca-logos .aip { height: 22px; width: auto; color: #fff; }
 .fx-marca-logos .sep { width: 1px; align-self: stretch; background: #2c3136; }
-.fx-logo-cliente { height: 34px; width: 92px; display: flex; align-items: center; justify-content: center; }
-.fx-logo-cliente img { max-height: 34px; max-width: 92px; object-fit: contain; }
+.fx-logo-cliente { height: 44px; width: 92px; display: flex; align-items: center; justify-content: center; }
+.fx-logo-cliente img { max-height: 44px; max-width: 92px; object-fit: contain; }
 .fx-logo-reservado { width: 92px; height: 34px; border: 1px dashed #3a4046; display: flex; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 0.08em; color: #6e767e; text-transform: uppercase; }
 .fx-marca-sub { margin-top: 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; color: #8b939a; }
 .fx-marca-cliente { margin-top: 2px; font-size: 11px; color: #c4c9ce; }
