@@ -20,16 +20,16 @@ type Linha = { investimento: number; totens: number; mes: number; recupera: stri
 
 const TABELAS: Record<Cenario, Linha[]> = {
   privados: [
-    { investimento: 20000, totens: 4, mes: 1080, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 38880, total: 66800, mais: "+234%" },
-    { investimento: 35000, totens: 7, mes: 1890, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 68040, total: 116900, mais: "+234%" },
+    { investimento: 25000, totens: 5, mes: 1350, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 48600, total: 83500, mais: "+234%" },
+    { investimento: 40000, totens: 8, mes: 2160, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 77760, total: 133600, mais: "+234%" },
     { investimento: 50000, totens: 10, mes: 2900, recupera: "~17 meses", recuperaMeses: 17, m36: 104400, total: 179000, mais: "+258%" },
     { investimento: 75000, totens: 15, mes: 4350, recupera: "~17 meses", recuperaMeses: 17, m36: 156600, total: 268500, mais: "+258%" },
     { investimento: 80000, totens: 16, mes: 4640, recupera: "~17 meses", recuperaMeses: 17, m36: 167040, total: 286400, mais: "+258%" },
     { investimento: 100000, totens: 20, mes: 5800, recupera: "~17 meses", recuperaMeses: 17, m36: 208800, total: 358000, mais: "+258%" },
   ],
   municipios: [
-    { investimento: 20000, totens: 4, mes: 1480, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 53280, total: 90800, mais: "+354%" },
-    { investimento: 35000, totens: 7, mes: 2590, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 93240, total: 158900, mais: "+354%" },
+    { investimento: 25000, totens: 5, mes: 1850, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 66600, total: 113500, mais: "+354%" },
+    { investimento: 40000, totens: 8, mes: 2960, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 106560, total: 181600, mais: "+354%" },
     { investimento: 50000, totens: 10, mes: 3900, recupera: "~13 meses", recuperaMeses: 13, m36: 140400, total: 239000, mais: "+378%" },
     { investimento: 75000, totens: 15, mes: 5850, recupera: "~13 meses", recuperaMeses: 13, m36: 210600, total: 358500, mais: "+378%" },
     { investimento: 80000, totens: 16, mes: 6240, recupera: "~13 meses", recuperaMeses: 13, m36: 224640, total: 382400, mais: "+378%" },
@@ -340,7 +340,7 @@ export default function Proposta() {
                   <div className="mt-[clamp(1rem,3vh,1.75rem)] grid grid-cols-2 gap-[clamp(1rem,2vw,2rem)]">
                     <div className="border-t border-white/12 pt-3">
                       <p className="ap-num text-[clamp(2.25rem,min(3.8vw,6.6vh),4.25rem)] leading-none">{reais(c.abaixo)}</p>
-                      <p className="ap-pequeno mt-2 text-white/60">por totem/mês · investimentos abaixo de R$ 50 mil</p>
+                      <p className="ap-pequeno mt-2 text-white/60">por totem/mês · investimentos de R$ 25 mil a R$ 49 mil</p>
                     </div>
                     <div className="border-t border-[#5FD3FF]/60 pt-3">
                       <p className="ap-num text-[clamp(2.25rem,min(3.8vw,6.6vh),4.25rem)] leading-none text-[#5FD3FF]">{reais(c.acima)}</p>
