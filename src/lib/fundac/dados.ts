@@ -57,9 +57,9 @@ export const HISTORICO_ALERTAS: Alerta[] = [
 
 // lng/lat: ponto aproximado do local informado no app (para o mapa tático)
 export const DENUNCIAS = [
-  { id: 'D-0412', titulo: 'Movimentação suspeita perto da banca', local: 'Quadra B · Rua 14', hora: '14:47', origem: 'App do feirante', lng: -35.971834, lat: -8.293754 },
-  { id: 'D-0411', titulo: 'Porta de box arrombada', local: 'Quadra D · Rua 30', hora: '14:26', origem: 'App do feirante', lng: -35.970910, lat: -8.293864 },
-  { id: 'D-0410', titulo: 'Venda ambulante bloqueando a passagem', local: 'Quadra A · Transv. 6', hora: '13:58', origem: 'App do feirante', lng: -35.972383, lat: -8.293705 },
+  { id: 'D-0412', titulo: 'Movimentação suspeita perto da banca', local: 'Quadra B · Rua 14', hora: '14:47', origem: 'App do feirante', lng: -35.971879, lat: -8.293756 },
+  { id: 'D-0411', titulo: 'Porta de box arrombada', local: 'Quadra D · Rua 30', hora: '14:26', origem: 'App do feirante', lng: -35.970954, lat: -8.293859 },
+  { id: 'D-0410', titulo: 'Venda ambulante bloqueando a passagem', local: 'Quadra A · Transv. 6', hora: '13:58', origem: 'App do feirante', lng: -35.972408, lat: -8.293713 },
 ];
 
 export const INDICADORES = { pessoas: 8742, alertasAtivos: FILA_ALERTAS.length, camerasOnline: 128, camerasTotal: 131, veiculos: 214, vagas: 380 };

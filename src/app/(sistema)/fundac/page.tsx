@@ -1,7 +1,7 @@
 'use client';
 
 // Mapa tático (tela inicial): indicadores, mapa tático (MapLibre), fila de alertas, denúncias e miniaturas.
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePerfil, useTema } from '@/components/fundac/Shell';
 import MapaGL, { type Visao } from '@/components/fundac/MapaTatico';
 import { pode } from '@/components/fundac/perfis';
@@ -13,6 +13,31 @@ const VISOES: Visao[] = ['Tático 3D', 'Tático 2D', 'Satélite'];
 const OFFLINE = CAMERAS.filter((c) => !c.online).map((c) => c.codigo);
 const MINIATURAS = ['Portão 02', 'Estacionamento', 'Quadra A', 'Quadra B', 'Quadra C', 'Quadra D', 'ADM', 'Último alerta'];
 const peso = (g: string) => GRAVIDADES.find((x) => x.id === g)?.peso ?? 0;
+
+/** Lista com rolagem própria; esmaece a borda de baixo enquanto houver itens abaixo. */
+function Rolavel({ className, rotulo, children }: { className: string; rotulo: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [mais, setMais] = useState(false);
+  const medir = useCallback(() => {
+    const e = ref.current;
+    if (e) setMais(e.scrollHeight - e.scrollTop - e.clientHeight > 4);
+  }, []);
+  useEffect(() => {
+    const e = ref.current;
+    if (!e) return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(e);
+    return () => ro.disconnect();
+  }, [medir]);
+  useEffect(medir);
+  return (
+    <div className={`fx-rola${mais ? ' mais' : ''}`}>
+      <div ref={ref} className={className} onScroll={medir} tabIndex={0} role="region" aria-label={rotulo}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export default function MapaTatico() {
   const perfil = usePerfil();
@@ -108,7 +133,7 @@ export default function MapaTatico() {
             <h2>Fila de alertas</h2>
             <Status tom="ciano">Tempo real</Status>
           </div>
-          <div className="fx-fila">
+          <Rolavel className="fx-fila" rotulo="Fila de alertas">
             {fila.map((a) => (
               <div
                 key={a.id}
@@ -140,7 +165,7 @@ export default function MapaTatico() {
                 </div>
               </div>
             ))}
-          </div>
+          </Rolavel>
 
           {verDenuncias && (
             <div className="fx-denuncias">
@@ -148,6 +173,7 @@ export default function MapaTatico() {
                 <h2>Denúncias do app</h2>
                 <span className="fx-rotulo">Aguardando validação</span>
               </div>
+              <Rolavel className="fx-den-lista" rotulo="Denúncias do app">
               {DENUNCIAS.map((d) => (
                 <div key={d.id} className="fx-denuncia" style={{ opacity: denFeitas[d.id] ? 0.45 : 1 }}>
                   <div className="fx-foto" aria-label="Foto enviada (vazia)">
@@ -171,6 +197,7 @@ export default function MapaTatico() {
                   </div>
                 </div>
               ))}
+              </Rolavel>
             </div>
           )}
         </aside>

@@ -24,6 +24,8 @@ type Janela = { codigo: string; fixada: boolean; pos?: { x: number; y: number } 
 const DADOS = '/fundac/dados';
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const MAX_JANELAS = 4;
+const PITCH_3D = 55;
+const BEARING_3D = -18;
 const JW = 320; // largura da janela de vídeo
 const JH = 34 + Math.round((JW * 9) / 16); // cabeçalho + vídeo 16:9
 
@@ -144,6 +146,13 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
   const [erro, setErro] = useState('');
   const visaoRef = useRef(visao);
   visaoRef.current = visao;
+  const camadasRef = useRef(camadas);
+  camadasRef.current = camadas;
+  const camsRef = useRef(cams);
+  camsRef.current = cams;
+  /** o operador já mexeu no mapa (deixa de reenquadrar sozinho ao redimensionar) */
+  const mexeu = useRef(false);
+  const arrumarRef = useRef<() => void>(() => {});
 
   const camPorCodigo = useMemo(() => new Map(cams.map((c) => [c.codigo, c])), [cams]);
   const estadoDe = useCallback((codigo: string): Estado => alertas[codigo] ?? (offline.includes(codigo) ? 'offline' : 'online'), [alertas, offline]);
@@ -165,15 +174,27 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
   abrirRef.current = abrirJanela;
 
   // ---------------------------------------------------------------- enquadramento
+  // Posição padrão: 2D e Satélite com o mesmo ângulo (pitch 0, bearing 0) e o mesmo enquadramento;
+  // 3D inclinado 55° e girado -18°. A inclinação só é liberada no 3D (20° a 70°).
   const enquadrar = useCallback((v: Visao, duracao = 900) => {
     const m = mapa.current, b = limites.current;
     if (!m || !b) return;
     const tres = v === 'Tático 3D';
-    const bearing = tres ? -18 : 0;
+    const bearing = tres ? BEARING_3D : 0;
     const cam = m.cameraForBounds(b, { padding: 44, bearing });
     if (!cam?.center || cam.zoom === undefined) return;
+    m.stop();
+    // libera a faixa toda durante a transição e trava no fim
+    m.setMinPitch(0);
+    m.setMaxPitch(70);
+    const travar = () => {
+      if (visaoRef.current !== v) return;
+      if (tres) m.setMinPitch(20);
+      else { m.setPitch(0); m.setMaxPitch(0); }
+    };
     // em 3D a inclinação deixa folga no alto: aproxima um pouco para a feira ocupar o quadro
-    m.easeTo({ center: cam.center, zoom: cam.zoom + (tres ? 0.22 : 0), pitch: tres ? 55 : 0, bearing, duration: duracao });
+    m.easeTo({ center: cam.center, zoom: cam.zoom + (tres ? 0.22 : 0), pitch: tres ? PITCH_3D : 0, bearing, duration: duracao });
+    if (duracao === 0) travar(); else m.once('moveend', travar);
   }, []);
 
   // ---------------------------------------------------------------- criar o mapa (uma vez)
@@ -181,6 +202,7 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
     let vivo = true;
     let m: MLMap | null = null;
     let quadro = 0;
+    let desligarOrbita = () => {};
     (async () => {
       try {
         const ml = await import('maplibre-gl');
@@ -202,6 +224,7 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
           style: { version: 8, sources: {}, layers: [{ id: 'fundo', type: 'background', paint: { 'background-color': '#0b0d10' } }] },
           bounds: limites.current, fitBoundsOptions: { padding: 44 },
           minZoom: 15, maxZoom: 20.5, maxPitch: 70,
+          dragRotate: false, pitchWithRotate: false, touchPitch: false, boxZoom: false,
           attributionControl: false,
           canvasContextAttributes: { antialias: true },
         });
@@ -291,6 +314,8 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
             }
           }
 
+          const prio = (mk: Marker) => { const c = mk.getElement().classList; return c.contains('portao') ? 0 : c.contains('n1') ? 1 : c.contains('n2') ? 2 : 3; };
+          rotulos.current.sort((a, b) => prio(a) - prio(b));
           setCams(listaCams);
           setPronto(true);
           enquadrar(visaoRef.current, 0);
@@ -317,10 +342,14 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
         });
         m.on('rotate', () => setRumo(m!.getBearing()));
         // enquanto o operador não mexer no mapa, ele se reenquadra quando o painel muda de tamanho (menu recolhido)
-        let mexeu = false;
-        const marcar = (e: { originalEvent?: unknown }) => { if (e.originalEvent) mexeu = true; };
-        m.on('dragstart', marcar); m.on('zoomstart', marcar); m.on('rotatestart', marcar); m.on('pitchstart', marcar);
-        m.on('resize', () => { if (!mexeu) enquadrar(visaoRef.current, 0); });
+        const marcar = (e: { originalEvent?: unknown }) => { if (e.originalEvent) mexeu.current = true; };
+        m.on('dragstart', marcar); m.on('zoomstart', marcar);
+        m.on('resize', () => { if (!mexeu.current) enquadrar(visaoRef.current, 0); });
+        desligarOrbita = orbita(m, () => visaoRef.current === 'Tático 3D', () => { mexeu.current = true; });
+        // rótulos: desvia de câmeras e de outros rótulos a cada quadro em que o mapa se mexe
+        let pedido = 0;
+        const agendar = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; arrumarRef.current(); }); };
+        m.on('move', agendar); m.on('resize', agendar); m.on('idle', agendar);
         m.on('zoom', () => setPerto(m!.getZoom() >= 17.9));
 
         // pulso suave das câmeras com alerta crítico (~30 quadros/s)
@@ -342,6 +371,7 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
     return () => {
       vivo = false;
       cancelAnimationFrame(quadro);
+      desligarOrbita();
       rotulos.current.forEach((r) => r.remove());
       rotulos.current = [];
       m?.remove();
@@ -387,6 +417,15 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
     pp('lpr', 'circle-stroke-color', c.claro ? '#15181b' : '#e7e9eb');
   }, [pronto, tema, visao]);
 
+  // 2D e Satélite: arrastar move o mapa, sem girar nem inclinar (nem por teclado ou toque)
+  useEffect(() => {
+    const m = mapa.current;
+    if (!pronto || !m) return;
+    const tres = visao === 'Tático 3D';
+    if (tres) { m.dragPan.disable(); m.keyboard.enableRotation(); m.touchZoomRotate.enableRotation(); }
+    else { m.dragPan.enable({ linearity: 0.3, maxSpeed: 1400, deceleration: 2500 }); m.keyboard.disableRotation(); m.touchZoomRotate.disableRotation(); }
+  }, [pronto, visao]);
+
   // troca de visão: transição suave de inclinação e giro
   const primeira = useRef(true);
   useEffect(() => {
@@ -401,6 +440,46 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
     if (!pronto || !m) return;
     for (const c of CAMADAS) for (const l of LAYERS[c.id]) if (m.getLayer(l)) m.setLayoutProperty(l, 'visibility', camadas[c.id] ? 'visible' : 'none');
   }, [pronto, camadas]);
+
+  // ---------------------------------------------------------------- rótulos sem sobreposição
+  // Cada rótulo procura, em ordem, uma posição livre de câmeras e de rótulos já colocados;
+  // rótulos de detalhe que não acham lugar somem até haver espaço.
+  arrumarRef.current = () => {
+    const m = mapa.current;
+    if (!m || !rotulos.current.length) return;
+    const pts = camadasRef.current.cameras ? camsRef.current.map((c) => m.project([c.lng, c.lat])) : [];
+    const ocupados: { x: number; y: number; w: number; h: number }[] = [];
+    const R = 5; // raio da câmera + folga
+    const bate = (a: { x: number; y: number; w: number; h: number }) => {
+      let n = 0;
+      for (const p of pts) if (p.x > a.x - R && p.x < a.x + a.w + R && p.y > a.y - R && p.y < a.y + a.h + R) n++;
+      for (const o of ocupados) if (a.x < o.x + o.w && a.x + a.w > o.x && a.y < o.y + o.h && a.y + a.h > o.y) n += 3;
+      return n;
+    };
+    for (const mk of rotulos.current) {
+      const el = mk.getElement();
+      if (el.offsetParent === null) continue; // escondido (rótulos desligados ou detalhe longe)
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const p = m.project(mk.getLngLat());
+      const portao = el.classList.contains('portao');
+      const lado = w / 2 + 9;
+      const cands: [number, number][] = portao
+        ? [[0, -11], [0, 11], [lado, 0], [-lado, 0]]
+        : [[0, 0], [0, -12], [0, 12], [0, -22], [0, 22], [lado, 0], [-lado, 0]];
+      let melhor = cands[0], menor = Infinity;
+      for (const c of cands) {
+        const n = bate({ x: p.x + c[0] - w / 2, y: p.y + c[1] - h / 2, w, h });
+        if (n < menor) { menor = n; melhor = c; }
+        if (n === 0) break;
+      }
+      const some = menor > 0 && (el.classList.contains('detalhe') || el.classList.contains('n2'));
+      el.style.visibility = some ? 'hidden' : '';
+      const atual = mk.getOffset();
+      if (atual.x !== melhor[0] || atual.y !== melhor[1]) mk.setOffset(melhor);
+      if (!some) ocupados.push({ x: p.x + melhor[0] - w / 2, y: p.y + melhor[1] - h / 2, w, h });
+    }
+  };
+  useEffect(() => { if (pronto) arrumarRef.current(); }, [pronto, cams, camadas, perto]);
 
   // câmera selecionada
   useEffect(() => {
@@ -449,14 +528,14 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
 
       {/* controles */}
       <div className="fx-mapa-ctrl" role="group" aria-label="Controles do mapa">
-        <button type="button" onClick={() => mapa.current?.zoomIn()} aria-label="Aproximar" title="Aproximar"><IcMais tamanho={15} /></button>
-        <button type="button" onClick={() => mapa.current?.zoomOut()} aria-label="Afastar" title="Afastar"><IcMenos tamanho={15} /></button>
-        <button type="button" onClick={() => enquadrar(visao)} aria-label="Centralizar feira" title="Centralizar feira"><IcCentralizar tamanho={15} /></button>
+        <button type="button" onClick={() => mapa.current?.zoomIn()} aria-label="Aproximar" data-dica="Aproximar"><IcMais tamanho={15} /></button>
+        <button type="button" onClick={() => mapa.current?.zoomOut()} aria-label="Afastar" data-dica="Afastar"><IcMenos tamanho={15} /></button>
+        <button type="button" onClick={() => { mexeu.current = false; enquadrar(visao); }} aria-label="Voltar à posição padrão" data-dica="Voltar à posição padrão"><IcCentralizar tamanho={15} /></button>
         {tres && (
           <>
-            <button type="button" className="sep" onClick={() => mapa.current?.easeTo({ bearing: rumo - 30, duration: 500 })} aria-label="Girar para a esquerda" title="Girar para a esquerda"><IcGirarEsq tamanho={15} /></button>
-            <button type="button" onClick={() => mapa.current?.easeTo({ bearing: rumo + 30, duration: 500 })} aria-label="Girar para a direita" title="Girar para a direita"><IcGirarDir tamanho={15} /></button>
-            <button type="button" onClick={() => mapa.current?.easeTo({ bearing: 0, duration: 500 })} aria-label="Apontar para o norte" title="Norte">
+            <button type="button" className="sep" onClick={() => mapa.current?.easeTo({ bearing: rumo - 30, duration: 500 })} aria-label="Girar para a esquerda" data-dica="Girar para a esquerda"><IcGirarEsq tamanho={15} /></button>
+            <button type="button" onClick={() => mapa.current?.easeTo({ bearing: rumo + 30, duration: 500 })} aria-label="Girar para a direita" data-dica="Girar para a direita"><IcGirarDir tamanho={15} /></button>
+            <button type="button" onClick={() => mapa.current?.easeTo({ bearing: 0, duration: 500 })} aria-label="Apontar para o norte" data-dica="Apontar para o norte">
               <IcBussola tamanho={15} style={{ transform: `rotate(${-rumo}deg)` }} />
             </button>
           </>
@@ -535,4 +614,81 @@ function JanelaVideo({ cam, estado, fixada, estilo, caixa, aoFixar, aoFechar, ao
       <div className="video">Aguardando integração</div>
     </div>
   );
+}
+
+// ------------------------------------------------------------------ órbita do Tático 3D
+// Botão esquerdo: gira (horizontal) e inclina (vertical) em volta do centro, como um objeto 3D.
+// Botão direito ou Shift + esquerdo: move o mapa. Ao soltar, o movimento continua com leve inércia.
+function orbita(m: MLMap, ativo: () => boolean, aoMexer: () => void) {
+  const el = m.getCanvasContainer();
+  type Arrasto = { modo: 'orbita' | 'mover'; id: number; x: number; y: number; t: number; vx: number; vy: number };
+  let a: Arrasto | null = null;
+  let inercia = 0;
+  const GIRO = 0.25, INCL = 0.2; // graus por pixel
+  const aplicar = (modo: Arrasto['modo'], dx: number, dy: number) => {
+    if (modo === 'orbita') {
+      const pitch = Math.max(20, Math.min(70, m.getPitch() - dy * INCL));
+      m.jumpTo({ bearing: m.getBearing() + dx * GIRO, pitch });
+    } else {
+      m.panBy([-dx, -dy], { duration: 0 });
+    }
+  };
+  const parar = () => { if (inercia) cancelAnimationFrame(inercia); inercia = 0; };
+  const baixo = (e: PointerEvent) => {
+    if (!ativo() || a) return;
+    const modo = e.button === 2 || (e.button === 0 && e.shiftKey) ? 'mover' : e.button === 0 ? 'orbita' : null;
+    if (!modo) return;
+    parar();
+    m.stop();
+    a = { modo, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 };
+  };
+  const mover = (e: PointerEvent) => {
+    if (!a || e.pointerId !== a.id) return;
+    const dx = e.clientX - a.x, dy = e.clientY - a.y;
+    if (!dx && !dy) return;
+    if (!el.hasPointerCapture(e.pointerId) && Math.hypot(e.clientX - a.x, e.clientY - a.y) > 0) el.setPointerCapture(e.pointerId);
+    const t = performance.now(), dt = Math.max(1, t - a.t);
+    // velocidade suavizada (px/ms) para a inércia, sem tremor
+    a.vx = a.vx * 0.6 + (dx / dt) * 0.4;
+    a.vy = a.vy * 0.6 + (dy / dt) * 0.4;
+    a.x = e.clientX; a.y = e.clientY; a.t = t;
+    aoMexer();
+    aplicar(a.modo, dx, dy);
+  };
+  const soltar = (e: PointerEvent) => {
+    if (!a || e.pointerId !== a.id) return;
+    const { modo } = a;
+    let vx = a.vx, vy = a.vy;
+    const parado = performance.now() - a.t > 80;
+    a = null;
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    if (parado || Math.hypot(vx, vy) < 0.05) return;
+    let ultimo = performance.now();
+    const passo = (t: number) => {
+      const dt = Math.min(32, t - ultimo); ultimo = t;
+      const f = Math.pow(0.9, dt / 16); // desacelera ~10% a cada 16 ms
+      vx *= f; vy *= f;
+      if (Math.hypot(vx, vy) < 0.01) { inercia = 0; return; }
+      aplicar(modo, vx * dt, vy * dt);
+      inercia = requestAnimationFrame(passo);
+    };
+    inercia = requestAnimationFrame(passo);
+  };
+  const menu = (e: MouseEvent) => { if (ativo()) e.preventDefault(); };
+  const roda = () => parar();
+  el.addEventListener('pointerdown', baixo);
+  el.addEventListener('pointermove', mover);
+  el.addEventListener('pointerup', soltar);
+  el.addEventListener('pointercancel', soltar);
+  el.addEventListener('contextmenu', menu);
+  el.addEventListener('wheel', roda, { passive: true });
+  return () => {
+    parar();
+    el.removeEventListener('pointerdown', baixo);
+    el.removeEventListener('pointermove', mover);
+    el.removeEventListener('pointerup', soltar);
+    el.removeEventListener('pointercancel', soltar);
+    el.removeEventListener('contextmenu', menu);
+    el.removeEventListener('wheel', roda);
+  };
 }
