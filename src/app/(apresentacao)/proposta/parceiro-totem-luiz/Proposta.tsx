@@ -23,6 +23,7 @@ const TABELAS: Record<Cenario, Linha[]> = {
     { investimento: 20000, totens: 4, mes: 1080, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 38880, total: 66800, mais: "+234%" },
     { investimento: 35000, totens: 7, mes: 1890, recupera: "~18,5 meses", recuperaMeses: 18.5, m36: 68040, total: 116900, mais: "+234%" },
     { investimento: 50000, totens: 10, mes: 2900, recupera: "~17 meses", recuperaMeses: 17, m36: 104400, total: 179000, mais: "+258%" },
+    { investimento: 75000, totens: 15, mes: 4350, recupera: "~17 meses", recuperaMeses: 17, m36: 156600, total: 268500, mais: "+258%" },
     { investimento: 80000, totens: 16, mes: 4640, recupera: "~17 meses", recuperaMeses: 17, m36: 167040, total: 286400, mais: "+258%" },
     { investimento: 100000, totens: 20, mes: 5800, recupera: "~17 meses", recuperaMeses: 17, m36: 208800, total: 358000, mais: "+258%" },
   ],
@@ -30,6 +31,7 @@ const TABELAS: Record<Cenario, Linha[]> = {
     { investimento: 20000, totens: 4, mes: 1480, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 53280, total: 90800, mais: "+354%" },
     { investimento: 35000, totens: 7, mes: 2590, recupera: "~13,5 meses", recuperaMeses: 13.5, m36: 93240, total: 158900, mais: "+354%" },
     { investimento: 50000, totens: 10, mes: 3900, recupera: "~13 meses", recuperaMeses: 13, m36: 140400, total: 239000, mais: "+378%" },
+    { investimento: 75000, totens: 15, mes: 5850, recupera: "~13 meses", recuperaMeses: 13, m36: 210600, total: 358500, mais: "+378%" },
     { investimento: 80000, totens: 16, mes: 6240, recupera: "~13 meses", recuperaMeses: 13, m36: 224640, total: 382400, mais: "+378%" },
     { investimento: 100000, totens: 20, mes: 7800, recupera: "~13 meses", recuperaMeses: 13, m36: 280800, total: 478000, mais: "+378%" },
   ],
@@ -87,7 +89,7 @@ function Seletor<T extends string | number>({ rotulo, opcoes, valor, aoMudar, no
   return (
     <div>
       <p className="ap-rotulo mb-3">{rotulo}</p>
-      <div role="group" aria-label={rotulo} className="flex flex-wrap border-l border-t border-white/15">
+      <div role="group" aria-label={rotulo} className="grid border-l border-t border-white/15" style={{ gridTemplateColumns: `repeat(${opcoes.length > 4 ? 3 : opcoes.length}, minmax(0, 1fr))` }}>
         {opcoes.map((o) => {
           const ativo = o === valor;
           return (
@@ -96,7 +98,7 @@ function Seletor<T extends string | number>({ rotulo, opcoes, valor, aoMudar, no
               type="button"
               aria-pressed={ativo}
               onClick={() => aoMudar(o)}
-              className={`-ml-px -mt-px flex-1 basis-[6.5rem] border border-white/15 px-[clamp(0.75rem,1.2vw,1.25rem)] py-[clamp(0.6rem,1.4vh,0.9rem)] font-titulo text-[clamp(1rem,min(1.3vw,2.3vh),1.4rem)] font-semibold tracking-[0.02em] transition-colors ${
+              className={`-ml-px -mt-px border border-white/15 px-[clamp(0.75rem,1.2vw,1.25rem)] py-[clamp(0.6rem,1.4vh,0.9rem)] font-titulo text-[clamp(1rem,min(1.3vw,2.3vh),1.4rem)] font-semibold tracking-[0.02em] transition-colors ${
                 ativo ? "relative z-[1] border-[#5FD3FF] bg-[#5FD3FF]/[0.08] text-[#5FD3FF]" : "text-white/70 hover:bg-white/[0.04] hover:text-white"
               }`}
             >
