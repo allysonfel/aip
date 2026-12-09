@@ -22,6 +22,7 @@ const FORA = [
   "/cafe-do-virgulino-proposta",
   "/caruaru-shopping-proposta",
   "/bonanza-proposta",
+  "/proposta",
   "/precos-setor-publico",
   "/posts-instagram",
   "/painel",
