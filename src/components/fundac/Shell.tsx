@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { LogoAIP } from '@/components/shopping/Logo';
 import { PERFIS, perfilDe, pode, type ItemId, type PerfilId } from './perfis';
-import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, IcMovimento, IcOcorrencia, IcSair, IcUsuarios, IcVeiculo } from './Icones';
+import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, IcMovimento, IcOcorrencia, IcSair, IcUsuarios, IcVeiculo, IcLua, IcSol } from './Icones';
 
 type Tema = 'escuro' | 'claro';
 const Contexto = createContext<{ perfil: PerfilId }>({ perfil: 'admin' });
@@ -129,8 +129,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <div className="fx-tema" role="group" aria-label="Tema">
-              <button type="button" className={tema === 'escuro' ? 'ativo' : ''} aria-pressed={tema === 'escuro'} onClick={() => trocarTema('escuro')}>Escuro</button>
-              <button type="button" className={tema === 'claro' ? 'ativo' : ''} aria-pressed={tema === 'claro'} onClick={() => trocarTema('claro')}>Claro</button>
+              <button type="button" className={tema === 'escuro' ? 'ativo' : ''} aria-pressed={tema === 'escuro'} aria-label="Tema escuro" title="Tema escuro" onClick={() => trocarTema('escuro')}><IcLua tamanho={15} /></button>
+              <button type="button" className={tema === 'claro' ? 'ativo' : ''} aria-pressed={tema === 'claro'} aria-label="Tema claro" title="Tema claro" onClick={() => trocarTema('claro')}><IcSol tamanho={15} /></button>
             </div>
           </div>
         </aside>

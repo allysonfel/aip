@@ -115,16 +115,18 @@ function montarCameras(): Camera[] {
 export const CAMERAS: Camera[] = montarCameras();
 
 // ------------------------------------------------------------------ listas (acesso restrito)
+// Radar AIP: pessoas divulgadas oficialmente pela polícia; lista permanente (sem prazo de validade).
 export const RADAR_AIP = [
-  { id: 'R-0147', identificacao: 'Indivíduo R-0147 · masculino, 25–35 anos', origem: 'Alerta compartilhado entre clientes AIP', inclusao: '28/11/2026', ultima: 'Portão 05 · 08/12 14:49' },
-  { id: 'R-0139', identificacao: 'Indivíduo R-0139 · masculino, 30–40 anos', origem: 'Boletim de ocorrência público', inclusao: '19/11/2026', ultima: 'Quadra C · 02/12 10:12' },
-  { id: 'R-0128', identificacao: 'Indivíduo R-0128 · feminino, 20–30 anos', origem: 'Alerta compartilhado entre clientes AIP', inclusao: '04/11/2026', ultima: 'Sem registro na feira' },
-  { id: 'R-0114', identificacao: 'Indivíduo R-0114 · masculino, 18–25 anos', origem: 'Boletim de ocorrência público', inclusao: '21/10/2026', ultima: 'Estacionamento · 15/11 17:40' },
+  { id: 'R-0147', identificacao: 'Indivíduo R-0147 · masculino, 25–35 anos', origem: 'Divulgação oficial da polícia', fonte: 'Portal SDS-PE · 28/11/2026', inclusao: '28/11/2026', ultima: 'Portão 05 · 08/12 14:49' },
+  { id: 'R-0139', identificacao: 'Indivíduo R-0139 · masculino, 30–40 anos', origem: 'Divulgação oficial da polícia', fonte: 'Polícia Civil de PE · 19/11/2026', inclusao: '19/11/2026', ultima: 'Quadra C · 02/12 10:12' },
+  { id: 'R-0128', identificacao: 'Indivíduo R-0128 · feminino, 20–30 anos', origem: 'Divulgação oficial da polícia', fonte: 'Portal SDS-PE · 04/11/2026', inclusao: '04/11/2026', ultima: 'Sem registro na feira' },
+  { id: 'R-0114', identificacao: 'Indivíduo R-0114 · masculino, 18–25 anos', origem: 'Divulgação oficial da polícia', fonte: 'Polícia Militar de PE · 21/10/2026', inclusao: '21/10/2026', ultima: 'Estacionamento · 15/11 17:40' },
 ];
+// Lista negra Fundac: origem sempre em boletim de ocorrência (número do BO).
 export const LISTA_NEGRA = [
-  { id: 'LN-0032', identificacao: 'Registro LN-0032 · masculino, 35–45 anos', origem: 'Ocorrência interna nº 2026-118', inclusao: '30/11/2026', ultima: 'Portão 02 · 08/12 14:44' },
-  { id: 'LN-0029', identificacao: 'Registro LN-0029 · masculino, 25–35 anos', origem: 'Ocorrência interna nº 2026-097', inclusao: '12/11/2026', ultima: 'Portão 11 · 07/12 11:46' },
-  { id: 'LN-0021', identificacao: 'Registro LN-0021 · feminino, 30–40 anos', origem: 'Pedido da administração da feira', inclusao: '25/09/2026', ultima: 'Sem registro na feira' },
+  { id: 'LN-0032', identificacao: 'Registro LN-0032 · masculino, 35–45 anos', origem: 'Boletim de ocorrência', fonte: 'BO nº 26E0412000873', inclusao: '30/11/2026', ultima: 'Portão 02 · 08/12 14:44' },
+  { id: 'LN-0029', identificacao: 'Registro LN-0029 · masculino, 25–35 anos', origem: 'Boletim de ocorrência', fonte: 'BO nº 26E0412000751', inclusao: '12/11/2026', ultima: 'Portão 11 · 07/12 11:46' },
+  { id: 'LN-0021', identificacao: 'Registro LN-0021 · feminino, 30–40 anos', origem: 'Boletim de ocorrência', fonte: 'BO nº 26E0412000418', inclusao: '25/09/2026', ultima: 'Sem registro na feira' },
 ];
 
 // ------------------------------------------------------------------ veículos

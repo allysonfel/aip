@@ -2,22 +2,22 @@
 
 // Alertas: histórico com filtros (tipo, gravidade, local, data) e lista em tabela.
 import { useMemo, useState } from 'react';
-import { Pagina, Status, nomeGravidade, corGravidade } from '@/components/fundac/ui';
+import { PERIODO_VAZIO, Pagina, SeletorPeriodo, Status, corGravidade, noPeriodo, nomeGravidade, useAgora, type Periodo } from '@/components/fundac/ui';
 import { GRAVIDADES, HISTORICO_ALERTAS, LOCAIS_FILTRO, TIPOS_ALERTA } from '@/lib/fundac/dados';
 
 const localDe = (l: string) => (l.startsWith('Portão') ? 'Portões' : LOCAIS_FILTRO.find((x) => l.startsWith(x)) ?? 'Outros');
-const paraISO = (d: string) => d.split('/').reverse().join('-');
 
 export default function Alertas() {
   const [tipo, setTipo] = useState('');
   const [grav, setGrav] = useState('');
   const [local, setLocal] = useState('');
-  const [data, setData] = useState('');
+  const [periodo, setPeriodo] = useState<Periodo>(PERIODO_VAZIO);
+  const agora = useAgora();
   const lista = useMemo(
-    () => HISTORICO_ALERTAS.filter((a) => (!tipo || a.tipo === tipo) && (!grav || a.gravidade === grav) && (!local || localDe(a.local) === local) && (!data || paraISO(a.data) === data)),
-    [tipo, grav, local, data],
+    () => HISTORICO_ALERTAS.filter((a) => (!tipo || a.tipo === tipo) && (!grav || a.gravidade === grav) && (!local || localDe(a.local) === local) && (!agora || noPeriodo(periodo, a.data, a.hora, agora))),
+    [tipo, grav, local, periodo, agora],
   );
-  const limpar = () => { setTipo(''); setGrav(''); setLocal(''); setData(''); };
+  const limpar = () => { setTipo(''); setGrav(''); setLocal(''); setPeriodo(PERIODO_VAZIO); };
   return (
     <Pagina titulo="Alertas" sub="Histórico de alertas gerados pelas câmeras e pelo Radar AIP" item="alertas">
       <div className="fx-caixa" style={{ marginBottom: 16 }}>
@@ -43,12 +43,11 @@ export default function Alertas() {
               {LOCAIS_FILTRO.map((l) => <option key={l}>{l}</option>)}
             </select>
           </div>
-          <div className="fx-campo">
-            <span className="fx-rotulo">Data</span>
-            <input type="date" value={data} onChange={(e) => setData(e.target.value)} />
-          </div>
           <button type="button" className="fx-btn" onClick={limpar}>Limpar filtros</button>
           <span className="fx-rotulo" style={{ marginLeft: 'auto', alignSelf: 'center' }}>{lista.length} registros</span>
+        </div>
+        <div className="fx-caixa-corpo" style={{ paddingTop: 0 }}>
+          <SeletorPeriodo valor={periodo} aoMudar={setPeriodo} />
         </div>
       </div>
       <div className="fx-caixa">

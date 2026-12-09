@@ -128,3 +128,56 @@ export function Abas<T extends string>({ abas, ativa, aoTrocar }: { abas: { id: 
 }
 
 export const n = (v: number) => v.toLocaleString('pt-BR');
+
+/** Período usado em todas as buscas e filtros de data. "Personalizado" abre data e hora de início e de fim. */
+export const PERIODOS = ['Última hora', 'Hoje', 'Ontem', 'Últimos 7 dias', 'Personalizado'] as const;
+export type Periodo = { tipo: (typeof PERIODOS)[number] | ''; inicio: string; fim: string };
+export const PERIODO_VAZIO: Periodo = { tipo: '', inicio: '', fim: '' };
+
+export function SeletorPeriodo({ valor, aoMudar, rotulo = 'Período' }: { valor: Periodo; aoMudar: (p: Periodo) => void; rotulo?: string }) {
+  return (
+    <div>
+      <div className="fx-rotulo" style={{ marginBottom: 6 }}>{rotulo}</div>
+      <div className="fx-filtros" role="group" aria-label={rotulo}>
+        {PERIODOS.map((p) => (
+          <button key={p} type="button" className={valor.tipo === p ? 'ativo' : ''} aria-pressed={valor.tipo === p} onClick={() => aoMudar({ ...valor, tipo: valor.tipo === p ? '' : p })}>
+            {p}
+          </button>
+        ))}
+      </div>
+      {valor.tipo === 'Personalizado' && (
+        <div className="fx-periodo-pers">
+          <label className="fx-campo">
+            <span className="fx-rotulo">Início</span>
+            <input type="datetime-local" value={valor.inicio} max={valor.fim || undefined} onChange={(e) => aoMudar({ ...valor, inicio: e.target.value })} />
+          </label>
+          <label className="fx-campo">
+            <span className="fx-rotulo">Fim</span>
+            <input type="datetime-local" value={valor.fim} min={valor.inicio || undefined} onChange={(e) => aoMudar({ ...valor, fim: e.target.value })} />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Diz se a data/hora (dd/mm/aaaa, hh:mm[:ss]) cai no período, tendo `agora` como referência. */
+export function noPeriodo(p: Periodo, data: string, hora: string, agora: Date): boolean {
+  if (!p.tipo) return true;
+  const [d, m, a] = data.split('/').map(Number);
+  const [hh, mm, ss = 0] = hora.split(':').map(Number);
+  const t = new Date(a, m - 1, d, hh, mm, ss).getTime();
+  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+  const dia = 86400000;
+  switch (p.tipo) {
+    case 'Última hora': return t >= agora.getTime() - 3600000 && t <= agora.getTime();
+    case 'Hoje': return t >= hoje && t < hoje + dia;
+    case 'Ontem': return t >= hoje - dia && t < hoje;
+    case 'Últimos 7 dias': return t >= hoje - 6 * dia && t < hoje + dia;
+    case 'Personalizado': {
+      const ini = p.inicio ? new Date(p.inicio).getTime() : -Infinity;
+      const fim = p.fim ? new Date(p.fim).getTime() : Infinity;
+      return t >= ini && t <= fim;
+    }
+  }
+}

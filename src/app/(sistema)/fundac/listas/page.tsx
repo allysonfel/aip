@@ -19,8 +19,8 @@ export default function Listas() {
       </div>
       <p style={{ color: 'var(--texto-2)', margin: '0 0 14px', fontSize: 13 }}>
         {aba === 'radar'
-          ? 'Pessoas com alerta compartilhado entre os clientes da AIP. Aparecimento em qualquer câmera gera alerta crítico.'
-          : 'Pessoas incluídas pela administração da feira. Aparecimento em qualquer câmera gera alerta alto.'}
+          ? 'Pessoas divulgadas oficialmente pela polícia. O aparecimento em qualquer câmera da feira gera alerta crítico.'
+          : 'Pessoas com boletim de ocorrência registrado. O aparecimento em qualquer câmera da feira gera alerta alto.'}
       </p>
       <div className="fx-caixa">
         <table className="fx-tabela">
@@ -32,7 +32,7 @@ export default function Listas() {
               <tr key={p.id}>
                 <td><div className="fx-foto"><IcImagem tamanho={18} /></div></td>
                 <td><div className="cod">{p.id}</div><div style={{ color: 'var(--texto-2)' }}>{p.identificacao.split(' · ').slice(1).join(' · ')}</div></td>
-                <td>{p.origem}</td>
+                <td><div>{p.origem}</div><div style={{ color: 'var(--texto-3)', fontSize: 12 }}>{p.fonte}</div></td>
                 <td className="num">{p.inclusao}</td>
                 <td className="num">{p.ultima}</td>
                 <td><div className="fx-acoes-txt"><button type="button">Ver histórico</button></div></td>
@@ -43,7 +43,11 @@ export default function Listas() {
       </div>
       <div className="fx-linha" style={{ marginTop: 12 }}>
         <button type="button" className="fx-btn">Incluir registro</button>
-        <span style={{ color: 'var(--texto-3)', fontSize: 12 }}>Inclusões exigem número de ocorrência e ficam no registro de auditoria.</span>
+        <span style={{ color: 'var(--texto-3)', fontSize: 12 }}>
+          {aba === 'radar'
+            ? 'Lista permanente, sem prazo de validade. Cada inclusão cita a fonte oficial da divulgação.'
+            : 'Inclusões exigem o número do boletim de ocorrência e ficam no registro de auditoria.'}
+        </span>
       </div>
     </Pagina>
   );
