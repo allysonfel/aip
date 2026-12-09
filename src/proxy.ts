@@ -24,6 +24,7 @@ const FORA = [
   "/precos-setor-publico",
   "/posts-instagram",
   "/painel",
+  "/fundac",
   "/checkin",
   "/shopping-caruaru",
   "/shopping",
