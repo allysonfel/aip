@@ -1,0 +1,23 @@
+[
+{"codigo":"P-01","grande":true,"grupo":"portoes","local":"Portão 01, lado de dentro, voltada para quem entra","junto":"P01-S","lat":-8.293041,"lng":-35.972667,"lado":234},
+{"codigo":"P-02","grande":true,"grupo":"portoes","local":"Portão 02, lado de dentro, voltada para quem entra","junto":"P02-S","lat":-8.293032,"lng":-35.972113,"lado":234},
+{"codigo":"P-03","grande":true,"grupo":"portoes","local":"Portão 03, lado de dentro, voltada para quem entra","junto":"P03-S","lat":-8.293002,"lng":-35.97158,"lado":234},
+{"codigo":"P-04","grande":true,"grupo":"portoes","local":"Portão 04, lado de dentro, voltada para quem entra","junto":"P04-S","lat":-8.292959,"lng":-35.971047,"lado":234},
+{"codigo":"P-05","grande":true,"grupo":"portoes","local":"Portão 05, lado de dentro, voltada para quem entra","junto":"P05-S","lat":-8.292917,"lng":-35.970554,"lado":234},
+{"codigo":"P-06","grande":true,"grupo":"portoes","local":"Portão 06, lado de dentro, voltada para quem entra","junto":"P06-S","lat":-8.292815,"lng":-35.970194,"lado":263},
+{"codigo":"P-07","grande":true,"grupo":"portoes","local":"Portão 07, lado de dentro, voltada para quem entra","junto":"P07-S","lat":-8.294136,"lng":-35.970359,"lado":324},
+{"codigo":"P-08","grande":true,"grupo":"portoes","local":"Portão 08, lado de dentro, voltada para quem entra","junto":"P08-S","lat":-8.294654,"lng":-35.970432,"lado":369},
+{"codigo":"P-09","grande":true,"grupo":"portoes","local":"Portão 09, lado de dentro, voltada para quem entra","junto":"P09-S","lat":-8.294665,"lng":-35.971004,"lado":414},
+{"codigo":"P-10","grande":true,"grupo":"portoes","local":"Portão 10, lado de dentro, voltada para quem entra","junto":"P10-S","lat":-8.29466,"lng":-35.971538,"lado":414},
+{"codigo":"P-11","grande":true,"grupo":"portoes","local":"Portão 11, lado de dentro, voltada para quem entra","junto":"P11-S","lat":-8.294448,"lng":-35.972505,"lado":144},
+{"codigo":"P-12","grande":true,"grupo":"portoes","local":"Portão 12, lado de dentro, voltada para quem entra","junto":"P12-S","lat":-8.293763,"lng":-35.972594,"lado":144},
+{"codigo":"E-01","grande":true,"grupo":"estac","local":"Acesso de veículos do estacionamento (Portão 11)","junto":"EN-L1","lat":-8.29441,"lng":-35.972509,"lado":345},
+{"codigo":"Q-A1","grande":false,"grupo":"quadras","local":"Quadra A, metade norte: Rua 04 × Transversal 3 · Quadra A","junto":"T03-1","lat":-8.293354,"lng":-35.972414,"lado":330},
+{"codigo":"Q-A2","grande":false,"grupo":"quadras","local":"Quadra A, metade sul: Transversal 6 (ao lado das praças), perto da Rua 05","junto":"T06-1","lat":-8.293705,"lng":-35.972383,"lado":330},
+{"codigo":"Q-B1","grande":false,"grupo":"quadras","local":"Quadra B, metade norte: Rua 10, entre a Transversal 3 e a Transversal 6","junto":"C10-36","lat":-8.293522,"lng":-35.97207,"lado":60},
+{"codigo":"Q-B2","grande":false,"grupo":"quadras","local":"Quadra B, metade sul: Ao lado da ADM Feira","junto":"T09-2","lat":-8.294056,"lng":-35.971936,"lado":330},
+{"codigo":"Q-C1","grande":false,"grupo":"quadras","local":"Quadra C, metade norte: Rua 20 × Transversal 3 · Quadra C","junto":"T03-3","lat":-8.293324,"lng":-35.971481,"lado":330},
+{"codigo":"Q-C2","grande":false,"grupo":"quadras","local":"Quadra C, metade sul: Transversal 11 (fim das Quadras A e B), perto da Rua 20","junto":"T11-3","lat":-8.294303,"lng":-35.971497,"lado":330},
+{"codigo":"Q-D1","grande":false,"grupo":"quadras","local":"Quadra D, metade norte: Rua 36 × Transversal 6 (ao lado das praças) · Quadra D","junto":"T06-5","lat":-8.293662,"lng":-35.970541,"lado":330},
+{"codigo":"Q-D2","grande":false,"grupo":"quadras","local":"Quadra D, metade sul: Rua 36 × Transversal 9 (central) · Quadra D","junto":"T09-5","lat":-8.294036,"lng":-35.970579,"lado":330}
+]

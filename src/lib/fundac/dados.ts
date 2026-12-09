@@ -55,10 +55,11 @@ export const HISTORICO_ALERTAS: Alerta[] = [
   al('A-2580', 'Câmera offline', 'Estacionamento · cerca sul', 'EN-C2', '05/12/2026', '01:12:40', 'Confirmado'),
 ];
 
+// lng/lat: ponto aproximado do local informado no app (para o mapa tático)
 export const DENUNCIAS = [
-  { id: 'D-0412', titulo: 'Movimentação suspeita perto da banca', local: 'Quadra B · Rua 14', hora: '14:47', origem: 'App do feirante' },
-  { id: 'D-0411', titulo: 'Porta de box arrombada', local: 'Quadra D · Rua 30', hora: '14:26', origem: 'App do feirante' },
-  { id: 'D-0410', titulo: 'Venda ambulante bloqueando a passagem', local: 'Quadra A · Transv. 6', hora: '13:58', origem: 'App do feirante' },
+  { id: 'D-0412', titulo: 'Movimentação suspeita perto da banca', local: 'Quadra B · Rua 14', hora: '14:47', origem: 'App do feirante', lng: -35.971834, lat: -8.293754 },
+  { id: 'D-0411', titulo: 'Porta de box arrombada', local: 'Quadra D · Rua 30', hora: '14:26', origem: 'App do feirante', lng: -35.970910, lat: -8.293864 },
+  { id: 'D-0410', titulo: 'Venda ambulante bloqueando a passagem', local: 'Quadra A · Transv. 6', hora: '13:58', origem: 'App do feirante', lng: -35.972383, lat: -8.293705 },
 ];
 
 export const INDICADORES = { pessoas: 8742, alertasAtivos: FILA_ALERTAS.length, camerasOnline: 128, camerasTotal: 131, veiculos: 214, vagas: 380 };
@@ -241,11 +242,15 @@ export const PANORAMA = {
 
 // ------------------------------------------------------------------ boletim AIP · recomendações (geradas pelos dados do sistema)
 export const RECOMENDACOES = {
+  // Rondas: geradas principalmente por denúncias do app, avisos enviados, ocorrências registradas e
+  // alertas confirmados; o fluxo de pessoas entra como fator complementar (peso menor).
   rondas: [
-    { trecho: 'Quadra C · Transv. 6 → Transv. 9 → Camelódromo', quando: 'Seg e ter · 9 h às 11 h', motivo: 'Aglomeração e correria recorrentes', base: '4 alertas de aglomeração na Transv. 6 entre 9 h e 11 h nas últimas 2 semanas' },
-    { trecho: 'Estacionamento · pistas centrais e cerca sul', quando: 'Seg a sáb · 5 h às 7 h', motivo: 'Chegada dos ônibus de excursão', base: '3 furtos de celular registrados nesse horário no mês' },
-    { trecho: 'Portão 02 → Transv. 3 → Quadra B (Ruas 10–18)', quando: 'Sáb · 8 h às 10 h', motivo: 'Maior fluxo de entrada da semana', base: 'Contagem média de 3.100 entradas por hora no pico de sábado' },
-    { trecho: 'Estacionamento → Portão 11 → ADM', quando: 'Diário · 17 h 30 às 18 h', motivo: 'Veículos após o fechamento', base: '3 casos na semana passada, 1 nesta semana' },
+    { id: 'R1', trecho: 'Quadra A · Rua 06 → Transv. 3 → Rua 01 → Portão 01', quando: 'Seg a sáb · 9 h às 11 h', motivo: 'Furtos de mercadoria em boxes', origem: 'Denúncias + ocorrência', base: '2 denúncias de furto na Quadra A (app) + 1 ocorrência confirmada nesta semana (OC-2026-127)' },
+    { id: 'R2', trecho: 'Quadra C · Transv. 6 (Ruas 19–27) → Transv. 9 → Camelódromo', quando: 'Seg e ter · 9 h às 11 h', motivo: 'Brigas e correria no corredor', origem: 'Ocorrência + alertas confirmados', base: '1 ocorrência de briga aberta (OC-2026-131) + 3 alertas de briga/correria confirmados em 2 semanas' },
+    { id: 'R3', trecho: 'Quadra D · Ruas 30 a 33, entre Transv. 6 e 9', quando: 'Diário · 14 h às 16 h', motivo: 'Box arrombado e princípio de incêndio', origem: 'Denúncias + ocorrência', base: '2 denúncias do app (porta de box arrombada, box aberto) + 1 ocorrência de fumaça nesta semana (OC-2026-130)' },
+    { id: 'R4', trecho: 'Estacionamento · pista central e cerca sul', quando: 'Seg a sáb · 5 h às 7 h', motivo: 'Furtos de celular na chegada dos ônibus', origem: 'Ocorrências + aviso enviado', base: '3 ocorrências de furto no horário este mês + aviso AV-086 enviado aos feirantes' },
+    { id: 'R5', trecho: 'Portão 02 → Transv. 3 → Quadra B (Ruas 10–18)', quando: 'Sáb · 8 h às 10 h', motivo: 'Movimento suspeito no maior fluxo da semana', origem: 'Fluxo + denúncia', base: 'Fluxo acima da média no sábado (complementar) + 1 denúncia de movimentação suspeita (D-0412)' },
+    { id: 'R6', trecho: 'Estacionamento → Portão 11 → ADM', quando: 'Diário · 17 h 30 às 18 h', motivo: 'Veículos parados após o fechamento', origem: 'Alertas confirmados', base: '3 alertas de veículo após o fechamento confirmados na semana passada, 1 nesta semana' },
   ],
   cameras: [
     { codigo: 'T06-3', local: 'Transv. 6 · Rua 20', motivo: 'Ponto quente de aglomeração', base: '6 alertas nas últimas 2 semanas, 2 de briga/correria' },

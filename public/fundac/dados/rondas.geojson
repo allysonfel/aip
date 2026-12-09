@@ -1,0 +1,8 @@
+{"type":"FeatureCollection","properties":{"fonte":"Rondas sugeridas do Boletim AIP (ids R1 a R6)"},"features":[
+{"type":"Feature","properties":{"id":"R1"},"geometry":{"type":"LineString","coordinates":[[-35.972335,-8.293114],[-35.97232,-8.293351],[-35.972627,-8.293361],[-35.972655,-8.293016]]}},
+{"type":"Feature","properties":{"id":"R2"},"geometry":{"type":"LineString","coordinates":[[-35.971551,-8.293686],[-35.971093,-8.293675],[-35.971092,-8.294044],[-35.971355,-8.294048]]}},
+{"type":"Feature","properties":{"id":"R3"},"geometry":{"type":"LineString","coordinates":[[-35.970909,-8.29367],[-35.970739,-8.293666],[-35.970744,-8.294039],[-35.970911,-8.294041],[-35.970909,-8.29367]]}},
+{"type":"Feature","properties":{"id":"R4"},"geometry":{"type":"LineString","coordinates":[[-35.972555,-8.294397],[-35.971599,-8.294391],[-35.971597,-8.294436],[-35.972551,-8.294442]]}},
+{"type":"Feature","properties":{"id":"R5"},"geometry":{"type":"LineString","coordinates":[[-35.972116,-8.292982],[-35.972079,-8.293344],[-35.971626,-8.293329],[-35.971615,-8.293687]]}},
+{"type":"Feature","properties":{"id":"R6"},"geometry":{"type":"LineString","coordinates":[[-35.971771,-8.294392],[-35.972509,-8.29441],[-35.972546,-8.294448],[-35.971979,-8.294348],[-35.971981,-8.294304]]}}
+]}

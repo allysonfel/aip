@@ -1,20 +1,24 @@
 'use client';
 
-// Mapa tático (tela inicial): indicadores, mapa (espaço reservado), fila de alertas, denúncias e miniaturas.
+// Mapa tático (tela inicial): indicadores, mapa tático (MapLibre), fila de alertas, denúncias e miniaturas.
 import { useMemo, useState } from 'react';
-import { usePerfil } from '@/components/fundac/Shell';
+import { usePerfil, useTema } from '@/components/fundac/Shell';
+import MapaGL, { type Visao } from '@/components/fundac/MapaTatico';
 import { pode } from '@/components/fundac/perfis';
 import { IcImagem, IcSeta } from '@/components/fundac/Icones';
 import { Relogio, Status, VideoVazio, corGravidade, n, nomeGravidade } from '@/components/fundac/ui';
-import { DENUNCIAS, FILA_ALERTAS, GRAVIDADES, INDICADORES } from '@/lib/fundac/dados';
+import { CAMERAS, DENUNCIAS, FILA_ALERTAS, GRAVIDADES, INDICADORES } from '@/lib/fundac/dados';
 
-const VISOES = ['Tático 3D', 'Tático 2D', 'Satélite'] as const;
+const VISOES: Visao[] = ['Tático 3D', 'Tático 2D', 'Satélite'];
+const OFFLINE = CAMERAS.filter((c) => !c.online).map((c) => c.codigo);
 const MINIATURAS = ['Portão 02', 'Estacionamento', 'Quadra A', 'Quadra B', 'Quadra C', 'Quadra D', 'ADM', 'Último alerta'];
 const peso = (g: string) => GRAVIDADES.find((x) => x.id === g)?.peso ?? 0;
 
 export default function MapaTatico() {
   const perfil = usePerfil();
-  const [visao, setVisao] = useState<(typeof VISOES)[number]>('Tático 2D');
+  const tema = useTema();
+  const [visao, setVisao] = useState<Visao>('Tático 2D');
+  const [foco, setFoco] = useState<{ codigo: string; n: number } | null>(null);
   const [miniAberta, setMiniAberta] = useState(true);
   const [feitos, setFeitos] = useState<Record<string, string>>({});
   const [denFeitas, setDenFeitas] = useState<Record<string, string>>({});
@@ -24,6 +28,15 @@ export default function MapaTatico() {
   // ordem: gravidade (crítico primeiro) e, dentro dela, o mais recente primeiro
   const fila = useMemo(() => [...FILA_ALERTAS].sort((a, b) => peso(b.gravidade) - peso(a.gravidade) || b.hora.localeCompare(a.hora)), []);
   const abertos = fila.filter((a) => !feitos[a.id]).length;
+  // câmeras com alerta em aberto (descartado sai do mapa) ganham a cor da gravidade
+  const alertasCam = useMemo(() => {
+    const m: Record<string, 'critico' | 'alto'> = {};
+    for (const a of fila) {
+      if (feitos[a.id] === 'Descartado' || (a.gravidade !== 'critico' && a.gravidade !== 'alto')) continue;
+      if (m[a.camera] !== 'critico') m[a.camera] = a.gravidade;
+    }
+    return m;
+  }, [fila, feitos]);
 
   return (
     <div className="fx-tatico">
@@ -54,8 +67,7 @@ export default function MapaTatico() {
       <div className="fx-tatico-corpo">
         <div className="fx-tatico-esq">
           <div className="fx-mapa">
-            <div className="grade" />
-            <div className="msg">Mapa tático – em construção</div>
+            <MapaGL visao={visao} tema={tema} alertas={alertasCam} offline={OFFLINE} foco={foco} />
             <div className="visoes">
               <div className="fx-segmento" role="group" aria-label="Visão do mapa">
                 {VISOES.map((v) => (
@@ -66,8 +78,9 @@ export default function MapaTatico() {
               </div>
             </div>
             <div className="legenda">
-              <Status tom="ok">Câmera online</Status>
+              <Status tom="ciano">Câmera online</Status>
               <Status tom="off">Offline</Status>
+              <Status tom="alto">Alerta alto</Status>
               <Status tom="critico">Alerta crítico</Status>
             </div>
           </div>
@@ -97,7 +110,16 @@ export default function MapaTatico() {
           </div>
           <div className="fx-fila">
             {fila.map((a) => (
-              <div key={a.id} className={`fx-alerta${feitos[a.id] ? ' feito' : ''}`} style={{ ['--g' as string]: corGravidade(a.gravidade) }}>
+              <div
+                key={a.id}
+                className={`fx-alerta clicavel${feitos[a.id] ? ' feito' : ''}${foco?.codigo === a.camera ? ' focado' : ''}`}
+                style={{ ['--g' as string]: corGravidade(a.gravidade) }}
+                title="Ver no mapa"
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('button')) return;
+                  setFoco((f) => ({ codigo: a.camera, n: (f?.n ?? 0) + 1 }));
+                }}
+              >
                 <div className="l1">
                   <span className="tipo">{a.tipo}</span>
                   <span className="hora">{a.hora}</span>

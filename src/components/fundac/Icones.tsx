@@ -145,3 +145,32 @@ export const IcSino = (p: P) => (
     <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
   </Base>
 );
+export const IcMais = (p: P) => (<Base {...p}><path d="M12 5v14M5 12h14" /></Base>);
+export const IcMenos = (p: P) => (<Base {...p}><path d="M5 12h14" /></Base>);
+export const IcCentralizar = (p: P) => (
+  <Base {...p}>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    <circle cx="12" cy="12" r="2.5" />
+  </Base>
+);
+export const IcBussola = (p: P) => (
+  <Base {...p}>
+    <path d="M12 3l3.5 9H8.5L12 3z" fill="currentColor" />
+    <path d="M8.5 12h7L12 21l-3.5-9z" />
+  </Base>
+);
+export const IcGirarEsq = (p: P) => (<Base {...p}><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4" /></Base>);
+export const IcGirarDir = (p: P) => (<Base {...p}><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4" /></Base>);
+export const IcCamadas = (p: P) => (
+  <Base {...p}>
+    <path d="M12 4l9 5-9 5-9-5 9-5z" />
+    <path d="M3 14l9 5 9-5" />
+  </Base>
+);
+export const IcFixar = (p: P) => (
+  <Base {...p}>
+    <path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7" />
+  </Base>
+);
+export const IcTelaCheia = (p: P) => (<Base {...p}><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></Base>);
+export const IcFechar = (p: P) => (<Base {...p}><path d="M6 6l12 12M18 6L6 18" /></Base>);

@@ -12,12 +12,14 @@ import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, 
 
 type Tema = 'escuro' | 'claro';
 type Notificacao = (typeof NOTIFICACOES)[number];
-const Contexto = createContext<{ perfil: PerfilId; notificacoes: Notificacao[]; marcarLida: (id?: string) => void }>({
+const Contexto = createContext<{ perfil: PerfilId; tema: Tema; notificacoes: Notificacao[]; marcarLida: (id?: string) => void }>({
   perfil: 'admin',
+  tema: 'escuro',
   notificacoes: NOTIFICACOES,
   marcarLida: () => {},
 });
 export const usePerfil = () => useContext(Contexto).perfil;
+export const useTema = () => useContext(Contexto).tema;
 /** Notificações do sino; o estado de lida vale para todas as páginas da sessão. */
 export const useNotificacoes = () => {
   const { notificacoes, marcarLida } = useContext(Contexto);
@@ -107,7 +109,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const p = perfilDe(perfil);
 
   return (
-    <Contexto.Provider value={{ perfil, notificacoes, marcarLida }}>
+    <Contexto.Provider value={{ perfil, tema, notificacoes, marcarLida }}>
       <div className="fx" data-tema={tema} data-menu={recolhido ? 'recolhido' : 'expandido'} data-pronto={pronto ? '' : undefined}>
         <aside className="fx-lateral">
           <div className="fx-marca">

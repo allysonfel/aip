@@ -215,15 +215,16 @@ function Recomendacoes() {
   const base = (t: string) => <div className="fx-base">Base: {t}</div>;
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <p className="fx-nota">As recomendações ficam mais precisas conforme o sistema acumula dados de uso.</p>
+      <p className="fx-nota">As recomendações ficam mais precisas conforme o sistema acumula dados de uso. As rondas partem principalmente de denúncias do app, avisos enviados, ocorrências e alertas confirmados; o fluxo de pessoas entra como fator complementar.</p>
       <Caixa titulo="Rondas sugeridas" semPadding>
         <table className="fx-tabela fx-tabela-alta">
-          <thead><tr><th>Trecho</th><th>Dia / horário</th><th>Motivo</th></tr></thead>
+          <thead><tr><th>Trecho</th><th>Dia / horário</th><th>Origem</th><th>Motivo</th></tr></thead>
           <tbody>
             {R.rondas.map((r) => (
-              <tr key={r.trecho}>
+              <tr key={r.id}>
                 <td>{r.trecho}</td>
-                <td className="num">{r.quando}</td>
+                <td className="num" style={{ whiteSpace: 'nowrap' }}>{r.quando}</td>
+                <td><span className="fx-rotulo" style={{ color: 'var(--texto-2)' }}>{r.origem}</span></td>
                 <td>{r.motivo}{base(r.base)}</td>
               </tr>
             ))}
