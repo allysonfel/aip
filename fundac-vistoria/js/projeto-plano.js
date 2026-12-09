@@ -237,9 +237,11 @@ function desenharQuadroPlacas(ctx, [x0, y0, x1, y1], placas) {
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const c = PL.contarPlacas(placas);
   ctx.fillStyle = '#fff'; ctx.font = FC(26); ctx.fillText(`Placas "${PL.PLACA.texto}"`, x0 + 16, y0 + 22);
-  PL.desenharPlaca(ctx, x0 + 30, y0 + 56, 30); ctx.font = FC(23); ctx.fillText(`${PL.PLACA.grande.medida} · portões e estac.: ${c.grandes}`, x0 + 54, y0 + 56);
-  PL.desenharPlaca(ctx, x0 + 30, y0 + 88, 18); ctx.fillText(`${PL.PLACA.pequena.medida} · transversais: ${c.pequenas}`, x0 + 54, y0 + 88);
-  ctx.fillStyle = '#ffb3b8'; ctx.font = FC(22); ctx.fillText(`Total: ${c.total} · ${PL.PLACA.material} · altura ${PL.PLACA.altura}`, x0 + 16, y0 + 116);
+  const [l1, l2, l3] = PL.legendaPlacas(placas);
+  PL.desenharPlaca(ctx, x0 + 30, y0 + 56, 30); ctx.font = FC(23); ctx.fillText(l1, x0 + 54, y0 + 56);
+  PL.desenharPlaca(ctx, x0 + 30, y0 + 88, 18); ctx.fillText(l2, x0 + 54, y0 + 88);
+  ctx.fillStyle = '#ffb3b8'; ctx.font = FC(22); ctx.fillText(l3, x0 + 16, y0 + 116);
+  void c;
 }
 
 /** Rótulos dos lugares, portões, ruas e transversais, procurando lugar livre (sem cobrir câmeras). */
@@ -374,7 +376,9 @@ export async function exportarPlanoPDF({ base, pontos, completo, motor }) {
   // 3 · como vai ficar
   {
     const [cv, ctx] = novaPagMapa();
-    const pe = exist.map((e) => { const r = repos.get(e.id); return Pt(r ? llDe(r) : e.ll); });
+    // Plano 2: as câmeras dos portões que serão substituídas não aparecem (ficariam duplicadas com as novas)
+    const substituidas = new Set(completo ? pontos.filter((p) => !p.apagado && p.tipo === 'substituir' && p.origemId).map((p) => p.origemId) : []);
+    const pe = exist.filter((e) => !substituidas.has(e.id)).map((e) => { const r = repos.get(e.id); return Pt(r ? llDe(r) : e.ll); });
     const pn = novas.map((p) => Pt(llDe(p)));
     rotulos(ctx, base, Pt, [...pe, ...pn], [srvRet]);
     for (const [x, y] of pe) circulo(ctx, x, y, 11, COR.ok);

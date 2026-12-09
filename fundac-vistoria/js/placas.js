@@ -1,8 +1,8 @@
 // Placas de sinalização "Feira Monitorada 24H" (só na proposta completa: transversais + verticais).
 // Regras: 1 placa grande por portão (junto à câmera de dentro da feira, do lado de quem entra),
 // 1 placa grande por acesso de veículos do estacionamento (junto à leitura de placa) e
-// 1 placa pequena a cada 2 ruas (01, 03 … 35) no cruzamento com a avenida principal (Transversal 9, central),
-// alternando o lado do cruzamento (esquerdo = norte, direito = sul de quem anda pela transversal). A posição guardada é a do ponto de referência; o ícone é
+// 2 placas pequenas por quadra (A a D), uma na metade norte e outra na metade sul, junto a câmeras novas.
+// A posição guardada é a do ponto de referência; o ícone é
 // desenhado um pouco deslocado (rumo `lado`) para não esconder a câmera.
 import * as P from './projeto-dados.js';
 
@@ -12,7 +12,14 @@ export const PLACA = {
   pequena: { medida: '30 × 40 cm' },
   material: 'ACM 3 mm', altura: '2,0 a 2,5 m', texto: 'Feira Monitorada 24H',
 };
-export const T_PRINCIPAL = 9; // avenida principal: Transversal 9 (central)
+// Quadras (x na planta, de oeste para leste) e onde termina cada uma ao sul.
+// `alvos`: altura (fração de norte a sul da quadra) procurada para a placa da metade norte e da sul.
+const QUADRAS = [
+  { id: 'A', x0: 300, x1: 778, ySul: P.Y_SUL_OESTE, alvos: [0.22, 0.52] },
+  { id: 'B', x0: 778, x1: 1208, ySul: P.Y_SUL_OESTE, alvos: [0.4, 0.85] },
+  { id: 'C', x0: 1208, x1: 1642, ySul: P.Y_SUL_LESTE, alvos: [0.22, 0.7] },
+  { id: 'D', x0: 1642, x1: 2040, ySul: P.Y_SUL_LESTE, alvos: [0.4, 0.55] },
+];
 const pad2 = (n) => String(n).padStart(2, '0');
 
 /** Placas a partir dos pontos do projeto (câmeras novas dos portões e leituras de placa). */
@@ -36,31 +43,40 @@ export function gerarPlacas(pontos) {
     const d = (p.direcoes || [0])[0] || 0;
     placas.push({ codigo: `E-${pad2(i + 1)}`, grupo: 'estac', grande: true, plano: p.plano, lado: d + 90, junto: p.codigo, local: 'Acesso de veículos do estacionamento (Portão 11)' });
   });
-  // 3. transversais: Ruas 01, 03 … 35 no cruzamento com a avenida principal, alternando o lado
-  const t = P.TRANSVERSAIS.find((q) => q.n === T_PRINCIPAL);
-  const novasT = vivos.filter((q) => q.tipo === 'nova_corredor').map((q) => ({ q, xy: P.px(q.plano) }));
-  P.RUAS.filter((r) => r.n <= 35 && r.n % 2 === 1).forEach((r, i) => {
-    let junto = '';
-    let melhor = Infinity;
-    for (const { q, xy: [x, y] } of novasT) { const dd = Math.hypot(x - r.x, y - t.y); if (dd < melhor) { melhor = dd; junto = q.codigo; } }
-    placas.push({ codigo: `T-${pad2(i + 1)}`, grupo: 'trans', grande: false, plano: P.uv(r.x, t.y), lado: i % 2 === 0 ? 0 : 180, junto, local: `${r.nome} com a ${t.nome}, lado ${i % 2 === 0 ? 'esquerdo (norte)' : 'direito (sul)'} do cruzamento` });
-  });
+  // 3. quadras: 2 placas pequenas por quadra (metade norte e metade sul), junto a uma câmera nova.
+  //    Cada placa procura a câmera mais perto de um ponto-alvo; os alvos mudam de altura de uma quadra
+  //    para a outra, para as placas não ficarem na mesma faixa. Preferência: câmera de cruzamento
+  //    (rua × transversal); a vertical do complemento entra quando fica bem mais perto do alvo.
+  const cams = vivos.filter((q) => q.tipo === 'nova_corredor' || q.tipo === 'complemento').map((q) => ({ q, xy: P.px(q.plano), t: Number((q.codigo.match(/^T(\d+)-/) || [])[1]) }))
+    .filter((c) => c.q.tipo === 'complemento' || (c.t !== 0 && c.t !== 14)); // fora os corredores do perímetro
+  const usadas = new Set();
+  for (const qd of QUADRAS) {
+    const yMeio = (P.Y_NORTE + qd.ySul) / 2, cx = (qd.x0 + qd.x1) / 2;
+    qd.alvos.forEach((f, k) => {
+      const ty = P.Y_NORTE + f * (qd.ySul - P.Y_NORTE);
+      const custo = ({ q, xy: [x, y] }) => Math.abs(y - ty) + 0.5 * Math.abs(x - cx) + (q.tipo === 'complemento' ? 40 : 0);
+      const c = cams.filter(({ q, xy: [x, y] }) => !usadas.has(q.id) && x >= qd.x0 && x < qd.x1 && (k === 0 ? y < yMeio : y >= yMeio)).sort((a, b) => custo(a) - custo(b))[0];
+      if (!c) return;
+      usadas.add(c.q.id);
+      placas.push({ codigo: `Q-${qd.id}${k + 1}`, grupo: 'quadras', grande: false, plano: c.q.plano, lado: c.q.tipo === 'complemento' ? 60 : 330, junto: c.q.codigo, local: `Quadra ${qd.id}, metade ${k === 0 ? 'norte' : 'sul'}: ${c.q.local || ''}`.trim() });
+    });
+  }
   return placas;
 }
 
 export function contarPlacas(placas) {
-  const c = { portoes: 0, estac: 0, trans: 0 };
+  const c = { portoes: 0, estac: 0, quadras: 0 };
   for (const p of placas) c[p.grupo]++;
-  return { ...c, grandes: c.portoes + c.estac, pequenas: c.trans, total: placas.length };
+  return { ...c, grandes: c.portoes + c.estac, pequenas: c.quadras, total: placas.length };
 }
 
 /** Textos da legenda (com as quantidades reais). */
 export function legendaPlacas(placas) {
   const c = contarPlacas(placas);
   return [
-    `Placa '${PLACA.texto}' – ${PLACA.grande.medida} (portões e estacionamento): ${c.grandes}`,
-    `Placa '${PLACA.texto}' – ${PLACA.pequena.medida} (transversais): ${c.pequenas}`,
-    `Total de placas: ${c.total} – material ${PLACA.material}, altura de instalação ${PLACA.altura}`,
+    `${PLACA.grande.medida} · portões e estacionamento: ${c.grandes}`,
+    `${PLACA.pequena.medida} · quadras: ${c.pequenas}`,
+    `Total: ${c.total} · ${PLACA.material} · altura ${PLACA.altura}`,
   ];
 }
 
