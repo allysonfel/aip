@@ -306,3 +306,10 @@ textarea.txt.pj-curto { min-height: 64px; }
 .selo-feirante.talvez { border-color: var(--alerta); color: var(--alerta); }
 .selo-feirante.nao { border-color: var(--erro); color: var(--erro); }
 .chip-v.ativo.comp { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }
+
+/* placas "Feira Monitorada 24H" (proposta completa) */
+.pj-placa { pointer-events: none; }
+.pj-placa svg { display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+.pj-placa .cod { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 1px; font-family: var(--titulo); font-weight: 600; font-size: 10px; color: #ffb3b8; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 6px #000; }
+#mapa:not(.zoom-perto) .pj-placa .cod { display: none; }
+.pj-leg-placa { display: flex; align-items: center; gap: 6px; }

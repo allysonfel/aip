@@ -3,6 +3,7 @@ import * as D from './dados.js';
 import { fotos as dbFotos } from './db.js';
 import { imagemTile, urlTile } from './offline.js';
 import { baixarFoto } from './sync.js';
+import { desenharPlaca, deslocamento, COR_PLACA } from './placas.js';
 
 const carimbo = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
 const dataBR = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR').replace(',', '') : '');
@@ -101,7 +102,8 @@ export async function exportarPNG(est) {
   const k = 2 ** (zr - zt);
   const cantos = est.encaixe.map((c) => mundo(c, zr));
   const novas = est.novas || [];
-  const margem = 70, topo = 96, base = novas.length ? (est.notaLegenda ? 150 : 116) : 70;
+  const extraPlacas = est.legendaPlacas ? 92 : 0;
+  const margem = 70, topo = 96, base = (novas.length ? (est.notaLegenda ? 150 : 116) : 70) + extraPlacas;
   const minx = Math.floor(Math.min(...cantos.map((c) => c[0])) - margem), maxx = Math.ceil(Math.max(...cantos.map((c) => c[0])) + margem);
   const miny = Math.floor(Math.min(...cantos.map((c) => c[1])) - margem), maxy = Math.ceil(Math.max(...cantos.map((c) => c[1])) + margem);
   const W = Math.ceil(maxx - minx), H = Math.ceil(maxy - miny) + topo + base;
@@ -281,6 +283,16 @@ export async function exportarPNG(est) {
     }
   }
 
+  // placas "Feira Monitorada 24H" (por cima, um pouco deslocadas para não esconder as câmeras)
+  if (est.placas) {
+    for (const pl of est.placas) {
+      const [x0, y0] = P(pl.ll), h = pl.grande ? 26 : 16;
+      const [dx, dy] = deslocamento(pl, pl.grande ? 22 : 14);
+      desenharPlaca(ctx, x0 + dx, y0 + dy, h);
+      sombra(() => { ctx.font = '700 12px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffb3b8'; ctx.fillText(pl.codigo, x0 + dx, y0 + dy + h / 2 + 8); ctx.textAlign = 'left'; });
+    }
+  }
+
   // cabeçalho e legenda
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, topo); ctx.fillRect(0, H - base, W, base);
   const logo = await carregarImagem('img/aip-logo.png');
@@ -309,8 +321,17 @@ export async function exportarPNG(est) {
       ctx.fillStyle = '#fff'; ctx.fillText(t, nx + 24, ny); nx += 36 + ctx.measureText(t).width;
     }
   }
+  if (est.legendaPlacas) {
+    ctx.font = '600 16px Barlow, sans-serif'; ctx.textBaseline = 'middle';
+    est.legendaPlacas.forEach((t, i) => {
+      const yy = ly + 74 + i * 28;
+      if (i < 2) desenharPlaca(ctx, 36, yy, i === 0 ? 24 : 15);
+      ctx.fillStyle = i < 2 ? '#fff' : '#ffb3b8'; ctx.fillText(t, i < 2 ? 56 : 24, yy);
+    });
+    void COR_PLACA;
+  }
   ctx.fillStyle = '#9a9a9a'; ctx.font = '500 13px Barlow, sans-serif'; ctx.textAlign = 'right';
-  if (est.notaLegenda) { ctx.textAlign = 'left'; ctx.fillStyle = '#fbbf24'; ctx.font = '600 15px Barlow, sans-serif'; ctx.fillText(est.notaLegenda, 24, ly + 76); ctx.textAlign = 'right'; ctx.fillStyle = '#9a9a9a'; ctx.font = '500 13px Barlow, sans-serif'; }
+  if (est.notaLegenda) { ctx.textAlign = 'left'; ctx.fillStyle = '#fbbf24'; ctx.font = '600 15px Barlow, sans-serif'; ctx.fillText(est.notaLegenda, 24, ly + 76 + extraPlacas); ctx.textAlign = 'right'; ctx.fillStyle = '#9a9a9a'; ctx.font = '500 13px Barlow, sans-serif'; }
   ctx.fillText(est.provedor === 'mapbox' ? 'Satélite: © Mapbox © Maxar' : 'Satélite: Esri, Maxar, Earthstar Geographics', W - 20, est.notaLegenda ? H - 12 : ly);
   ctx.textAlign = 'left';
 

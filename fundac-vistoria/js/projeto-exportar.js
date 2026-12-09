@@ -4,6 +4,7 @@ import * as P from './projeto-dados.js';
 import { mundo, triangulo, carregarImagem } from './exportar.js';
 import { imagemTile, urlTile } from './offline.js';
 import { Pdf, quebrar } from './pdf.js';
+import * as PL from './placas.js';
 
 const carimbo = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
 const agoraBR = () => new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -48,7 +49,7 @@ export async function desenharMapaProjeto(est0) {
   const zr = 20;
   const k = 2 ** (zr - zt);
   const cantos = est.encaixe.map((c) => mundo(c, zr));
-  const margem = 60, topo = 150, base = 150;
+  const margem = 60, topo = 150, base = est0.mostrarComplemento ? 240 : 150;
   const minx = Math.floor(Math.min(...cantos.map((c) => c[0])) - margem), maxx = Math.ceil(Math.max(...cantos.map((c) => c[0])) + margem);
   const miny = Math.floor(Math.min(...cantos.map((c) => c[1])) - margem), maxy = Math.ceil(Math.max(...cantos.map((c) => c[1])) + margem);
   const W = Math.ceil(maxx - minx), H = Math.ceil(maxy - miny) + topo + base;
@@ -128,6 +129,16 @@ export async function desenharMapaProjeto(est0) {
     ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(p.codigo, x, y + 12); ctx.fillStyle = '#fff'; ctx.fillText(p.codigo, x, y + 12);
   }
   ctx.textAlign = 'left';
+  // placas "Feira Monitorada 24H": só na proposta completa (com o complemento)
+  const placas = est.mostrarComplemento ? PL.gerarPlacas(est0.pontos) : [];
+  for (const pl of placas) {
+    const [x0, y0] = Pt(est.planoParaLL(pl.plano)), h = pl.grande ? 34 : 20;
+    const [dx, dy] = PL.deslocamento(pl, pl.grande ? 30 : 19);
+    PL.desenharPlaca(ctx, x0 + dx, y0 + dy, h);
+    ctx.font = '600 13px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.strokeText(pl.codigo, x0 + dx, y0 + dy + h / 2 + 3); ctx.fillStyle = '#ffb3b8'; ctx.fillText(pl.codigo, x0 + dx, y0 + dy + h / 2 + 3);
+    ctx.textAlign = 'left';
+  }
   ctx.restore(); // fim do recorte da área do mapa
 
   // cabeçalho
@@ -160,6 +171,16 @@ export async function desenharMapaProjeto(est0) {
   if (lx + 330 > W - 20) { lx = 28; ly += 38; }
   ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 24, ly); ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.fillText('Trecho da malha sem cobertura', lx + 34, ly + 1);
+  if (placas.length) {
+    PL.legendaPlacas(placas).forEach((t, i) => {
+      ctx.font = '600 19px Barlow, sans-serif';
+      const w = 34 + ctx.measureText(t).width + 26;
+      if (lx + w > W - 20) { lx = 28; ly += 38; }
+      if (i < 2) PL.desenharPlaca(ctx, lx + 11, ly, i === 0 ? 26 : 16);
+      ctx.fillStyle = i < 2 ? '#fff' : '#ffb3b8'; ctx.fillText(t, lx + (i < 2 ? 30 : 0), ly + 1);
+      lx += w;
+    });
+  }
   ctx.fillStyle = '#9a9a9a'; ctx.font = '500 15px Barlow, sans-serif'; ctx.textAlign = 'right';
   ctx.fillText(`Ruas em azul, transversais em amarelo. ${est.provedor === 'mapbox' ? 'Satélite: © Mapbox © Maxar' : 'Satélite: Esri, Maxar, Earthstar Geographics'}`, W - 24, H - 18);
   ctx.textAlign = 'left';

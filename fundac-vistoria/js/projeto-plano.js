@@ -4,6 +4,7 @@
 // Cada página é desenhada num canvas (tipografia da AIP) e vira uma imagem JPEG numa página A4 deitada.
 import * as P from './projeto-dados.js';
 import * as J from './projeto.js';
+import * as PL from './placas.js';
 import { mundo, triangulo, carregarImagem } from './exportar.js';
 import { imagemTile, urlTile } from './offline.js';
 import { Pdf } from './pdf.js';
@@ -229,6 +230,18 @@ function desenharQuadroDirecoes(ctx, [x0, y0, x1, y1], completo) {
   ctx.textAlign = 'left';
 }
 
+/** Quadro da legenda das placas "Feira Monitorada 24H". */
+function desenharQuadroPlacas(ctx, [x0, y0, x1, y1], placas) {
+  ctx.fillStyle = '#161616'; ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 12); ctx.fill();
+  ctx.strokeStyle = PL.COR_PLACA; ctx.lineWidth = 3; ctx.stroke();
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const c = PL.contarPlacas(placas);
+  ctx.fillStyle = '#fff'; ctx.font = FC(26); ctx.fillText(`Placas "${PL.PLACA.texto}"`, x0 + 16, y0 + 22);
+  PL.desenharPlaca(ctx, x0 + 30, y0 + 56, 30); ctx.font = FC(23); ctx.fillText(`${PL.PLACA.grande.medida} · portões e estac.: ${c.grandes}`, x0 + 54, y0 + 56);
+  PL.desenharPlaca(ctx, x0 + 30, y0 + 88, 18); ctx.fillText(`${PL.PLACA.pequena.medida} · transversais: ${c.pequenas}`, x0 + 54, y0 + 88);
+  ctx.fillStyle = '#ffb3b8'; ctx.font = FC(22); ctx.fillText(`Total: ${c.total} · ${PL.PLACA.material} · altura ${PL.PLACA.altura}`, x0 + 16, y0 + 116);
+}
+
 /** Rótulos dos lugares, portões, ruas e transversais, procurando lugar livre (sem cobrir câmeras). */
 function rotulos(ctx, base, Pt, obst, ocupados0 = []) {
   const ocupados = [...ocupados0];
@@ -327,6 +340,11 @@ export async function exportarPlanoPDF({ base, pontos, completo, motor }) {
     const posCod = ({ p, xy: [x, y] }) => { const sul = (p.direcoes || []).some((d) => d > 120 && d < 240); return [x, sul ? y - 34 : y + 34]; };
     const obst = [...exist.map((e) => Pt(e.ll)), ...pn.flatMap((q) => [q.xy, posCod(q), ...(q.p.direcoes || []).map((d) => [q.xy[0] + Math.sin((d * Math.PI) / 180) * 40, q.xy[1] - Math.cos((d * Math.PI) / 180) * 40])])];
     const quadro = [30, CH - BASE - 178, completo ? 640 : 380, CH - BASE - 20];
+    // placas "Feira Monitorada 24H": só na proposta completa
+    const placas = completo ? PL.gerarPlacas(pontos) : [];
+    const pp = placas.map((pl) => { const [x, y] = Pt(llDe(pl)); const h = pl.grande ? 40 : 24; const [dx, dy] = PL.deslocamento(pl, pl.grande ? 34 : 22); return { pl, x: x + dx, y: y + dy, h }; });
+    const quadroPl = completo ? [1830, 10, CW - 16, TOPO - 10] : null;
+    for (const q of pp) obst.push([q.x, q.y], [q.x, q.y + q.h / 2 + 14]);
     rotulos(ctx, base, Pt, obst, [srvRet, quadro]);
     for (const e of exist) { const [x, y] = Pt(e.ll); circulo(ctx, x, y, 9, '', { apagado: true }); }
     // visão de cada câmera nova: cone com a abertura da lente e o alcance
@@ -340,11 +358,13 @@ export async function exportarPlanoPDF({ base, pontos, completo, motor }) {
     }
     for (const { p, xy: [x, y] } of pn) for (const d of p.direcoes || []) seta(ctx, x, y, d, corNova(p));
     desenharQuadroDirecoes(ctx, quadro, completo);
+    for (const q of pp) { PL.desenharPlaca(ctx, q.x, q.y, q.h); legendaCodigo(ctx, q.pl.codigo, q.x, q.y + q.h / 2 + 14, '#ffb3b8', 20); }
     for (const { p, xy: [x, y] } of pn) quadrado(ctx, x, y, 12, corNova(p));
     for (const q of pn) { const [x, y] = posCod(q); legendaCodigo(ctx, q.p.codigo, x, y, corNova(q.p), 24); }
     servidor(ctx, srv[0], srv[1]);
     legendaCodigo(ctx, 'Servidor de IA', srv[0], srv[1] - 52, COR.servidor, 30);
-    await cabecalho(ctx, { plano, pagina: 'O que vamos instalar', sub: `${novas.length} câmeras novas${nComp ? ` (${novas.length - nComp} da base + ${nComp} do complemento)` : ''} · o cone mostra para onde cada uma aponta e até onde enxerga` });
+    await cabecalho(ctx, { plano, pagina: 'O que vamos instalar', sub: `${novas.length} câmeras novas${nComp ? ` (${novas.length - nComp} base + ${nComp} complemento)` : ''} · o cone mostra para onde ${nComp ? 'aponta' : 'cada uma aponta'} e até onde enxerga` });
+    if (quadroPl) desenharQuadroPlacas(ctx, quadroPl, placas);
     const itens = [{ forma: 'apagado', texto: 'Câmera que já existe' }, { forma: 'seta', cor: COR.nova, texto: completo ? 'Nova (base)' : 'Câmera nova e direção' }];
     if (completo) itens.push({ forma: 'seta', cor: COR.comp, texto: 'Nova (complemento)' });
     itens.push({ forma: 'servidor', texto: 'Servidor de IA' });

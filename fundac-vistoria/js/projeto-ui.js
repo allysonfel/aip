@@ -5,6 +5,7 @@ import * as P from './projeto-dados.js';
 import * as J from './projeto.js';
 import { exportarProjetoPNG, exportarProjetoCSV, exportarProjetoPDF } from './projeto-exportar.js';
 import { exportarPlanoPDF } from './projeto-plano.js';
+import * as PL from './placas.js';
 
 export function instalarProjeto(ctx) {
   const { map, E, G, abrirFolha, fecharFolha, cabeca, acoesFolha, conteudo, toast, esc, planoParaLL, llParaPlano, db, agendarSync, agoraISO, novoId, kv, dadosVistoria, compartilharOuBaixar, estadoBase, aplicarCamadas, ultimoPull, folha } = ctx;
@@ -29,7 +30,7 @@ export function instalarProjeto(ctx) {
   const lista = (c = S.cenario) => [...S.pontos.values()].filter((p) => doCenario(p, c));
 
   // ---------------------------------------------------------------- camadas no mapa
-  const gRuas = L.layerGroup(), gPontos = L.layerGroup(), gCones = L.layerGroup(), gCegos = L.layerGroup(), gOrigem = L.layerGroup();
+  const gPlacas = L.layerGroup(), gRuas = L.layerGroup(), gPontos = L.layerGroup(), gCones = L.layerGroup(), gCegos = L.layerGroup(), gOrigem = L.layerGroup();
   const marc = new Map();
   function desenharRuas() {
     gRuas.clearLayers();
@@ -84,7 +85,21 @@ export function instalarProjeto(ctx) {
     }
     marc.set(p.id, { m, cones, orig });
   }
+  // placas "Feira Monitorada 24H": só na proposta completa (com o complemento ligado)
+  function desenharPlacas() {
+    gPlacas.clearLayers();
+    if (!S.camadas.complemento) return;
+    for (const pl of PL.gerarPlacas(lista())) {
+      const h = pl.grande ? 26 : 16, w = Math.round(h * 0.75);
+      const [dx, dy] = PL.deslocamento(pl, pl.grande ? 22 : 14);
+      L.marker(llDe(pl.plano), {
+        interactive: false, keyboard: false, zIndexOffset: 1300,
+        icon: L.divIcon({ className: 'pj-placa', iconSize: [w, h], iconAnchor: [w / 2 - dx, h / 2 - dy], html: `${PL.svgPlaca(h)}<span class="cod">${esc(pl.codigo)}</span>` }),
+      }).addTo(gPlacas);
+    }
+  }
   function redesenhar() {
+    desenharPlacas();
     for (const id of [...marc.keys()]) { const p = S.pontos.get(id); if (!p || !visivel(p)) { const x = marc.get(id); x.m.remove(); x.cones.forEach((c) => c.remove()); x.orig?.remove(); marc.delete(id); } }
     for (const p of S.pontos.values()) if (visivel(p)) desenharPonto(p);
     agendarCobertura();
@@ -111,6 +126,7 @@ export function instalarProjeto(ctx) {
     tog(gCones, S.camadas.pontos && S.camadas.cones);
     tog(gOrigem, S.camadas.pontos);
     tog(gCegos, S.camadas.cegos);
+    tog(gPlacas, S.camadas.pontos && S.camadas.complemento);
   }
 
   // ---------------------------------------------------------------- barra e botões do modo projeto
@@ -144,7 +160,7 @@ export function instalarProjeto(ctx) {
     if (b.dataset.pjC === 'complemento') {
       S.camadas.complemento = !S.camadas.complemento;
       await kv.set('projetoCamadas', S.camadas);
-      redesenhar();
+      redesenhar(); aplicar();
       return toast(S.camadas.complemento ? 'Enxuto + Complemento' : 'Só o Enxuto');
     }
     S.cenario = b.dataset.pjC;
@@ -474,7 +490,7 @@ export function instalarProjeto(ctx) {
     if (el.dataset.pjCamada === 'cegos') atualizarCobertura();
     if (el.dataset.pjCamada === 'feirantes' || el.dataset.pjCamada === 'complemento') redesenhar();
   });
-  const legendaHTML = () => `<div class="pj-legenda">${P.TIPOS_PJ.map((t) => `<span><span class="pj-pino ${t.forma} pj-lista-ico pj-mini-ico" style="--c:${t.cor}"><span class="pj-f">${t.icone}</span></span>${esc(t.nome)}</span>`).join('')}<span><i class="pj-cego"></i>Sem cobertura</span></div>`;
+  const legendaHTML = () => `<div class="pj-legenda">${P.TIPOS_PJ.map((t) => `<span><span class="pj-pino ${t.forma} pj-lista-ico pj-mini-ico" style="--c:${t.cor}"><span class="pj-f">${t.icone}</span></span>${esc(t.nome)}</span>`).join('')}<span><i class="pj-cego"></i>Sem cobertura</span>${S.camadas.complemento ? PL.legendaPlacas(PL.gerarPlacas(lista())).map((t, i) => `<span class="pj-leg-placa">${i < 2 ? PL.svgPlaca(i === 0 ? 18 : 12) : ''}${esc(t)}</span>`).join('') : ''}</div>`;
 
   // ---------------------------------------------------------------- exportar
   function telaExportar() {
@@ -546,7 +562,10 @@ export function instalarProjeto(ctx) {
       const pct = (v) => `${Math.round(v)}%`;
       subtitulo = `Identificação: ${pct(m.pctId)} da área da feira · Detecção: ${pct(m.pctDet)} · ${base}`;
     }
+    // placas só na proposta completa (com complemento) e nunca no mapa de visão
+    const placas = comp && !visao ? PL.gerarPlacas(lista(cenario)) : null;
     return ctx.pngVistoriaComNovas({
+      placas: placas && placas.map((pl) => ({ ...pl, ll: llDe(pl.plano) })), legendaPlacas: placas && PL.legendaPlacas(placas),
       novas, visao: vis, ocultarIds, direcaoNova, cinzaIds, semCones: visao, iconesPequenos: visao,
       titulo: `Projeto de cobertura · Feira da Fundac, Caruaru · ${nomeCen}${visao ? ' · Visão' : ''}`,
       subtitulo,
