@@ -122,11 +122,13 @@ export const RADAR_AIP = [
   { id: 'R-0128', identificacao: 'Indivíduo R-0128 · feminino, 20–30 anos', origem: 'Divulgação oficial da polícia', fonte: 'Portal SDS-PE · 04/11/2026', inclusao: '04/11/2026', ultima: 'Sem registro na feira' },
   { id: 'R-0114', identificacao: 'Indivíduo R-0114 · masculino, 18–25 anos', origem: 'Divulgação oficial da polícia', fonte: 'Polícia Militar de PE · 21/10/2026', inclusao: '21/10/2026', ultima: 'Estacionamento · 15/11 17:40' },
 ];
-// Lista negra Fundac: origem sempre em boletim de ocorrência (número do BO).
-export const LISTA_NEGRA = [
-  { id: 'LN-0032', identificacao: 'Registro LN-0032 · masculino, 35–45 anos', origem: 'Boletim de ocorrência', fonte: 'BO nº 26E0412000873', inclusao: '30/11/2026', ultima: 'Portão 02 · 08/12 14:44' },
-  { id: 'LN-0029', identificacao: 'Registro LN-0029 · masculino, 25–35 anos', origem: 'Boletim de ocorrência', fonte: 'BO nº 26E0412000751', inclusao: '12/11/2026', ultima: 'Portão 11 · 07/12 11:46' },
-  { id: 'LN-0021', identificacao: 'Registro LN-0021 · feminino, 30–40 anos', origem: 'Boletim de ocorrência', fonte: 'BO nº 26E0412000418', inclusao: '25/09/2026', ultima: 'Sem registro na feira' },
+// Lista negra Fundac: origem em texto livre; número do BO só quando existir.
+export type RegistroLista = { id: string; identificacao: string; origem: string; fonte?: string; inclusao: string; ultima: string };
+export const LISTA_NEGRA: RegistroLista[] = [
+  { id: 'LN-0032', identificacao: 'Registro LN-0032 · masculino, 35–45 anos', origem: 'Ocorrência interna nº 2026-118', fonte: 'BO nº 26E0412000873', inclusao: '30/11/2026', ultima: 'Portão 02 · 08/12 14:44' },
+  { id: 'LN-0029', identificacao: 'Registro LN-0029 · masculino, 25–35 anos', origem: 'Registro da administração', inclusao: '12/11/2026', ultima: 'Portão 11 · 07/12 11:46' },
+  { id: 'LN-0021', identificacao: 'Registro LN-0021 · feminino, 30–40 anos', origem: 'Furto de mercadoria em box (Quadra A)', fonte: 'BO nº 26E0412000418', inclusao: '25/09/2026', ultima: 'Sem registro na feira' },
+  { id: 'LN-0017', identificacao: 'Registro LN-0017 · masculino, 20–30 anos', origem: 'Pedido da associação de feirantes', inclusao: '02/09/2026', ultima: 'Quadra D · 21/11 09:15' },
 ];
 
 // ------------------------------------------------------------------ veículos
@@ -187,14 +189,90 @@ export const MOVIMENTO = {
 export const CATEGORIAS_BOLETIM = ['Operação policial', 'Furto/roubo', 'Golpe', 'Trânsito/evento'] as const;
 export type CategoriaBoletim = (typeof CATEGORIAS_BOLETIM)[number];
 export const BOLETIM: { id: string; titulo: string; fonte: string; regiao: string; categoria: CategoriaBoletim; horasAtras: number; resumo: string }[] = [
-  { id: 'B-218', titulo: 'Operação contra receptação de celulares no centro de Caruaru', fonte: 'Polícia Civil de PE', regiao: 'Centro · Caruaru', categoria: 'Operação policial', horasAtras: 3, resumo: 'Ação em lojas de assistência técnica próximas à feira; reforço de viaturas na Av. Agamenon Magalhães durante a tarde.' },
-  { id: 'B-217', titulo: 'Furtos de celular em ônibus de excursão no estacionamento', fonte: 'Grupo de segurança dos feirantes', regiao: 'Parque 18 de Maio', categoria: 'Furto/roubo', horasAtras: 9, resumo: 'Três relatos entre 5 h e 7 h, na chegada dos ônibus. Atenção às câmeras EN-P1 a EN-P3 no início da feira.' },
-  { id: 'B-216', titulo: 'Falsa cobrança de taxa de box por mensagem de celular', fonte: 'Administração da feira', regiao: 'Feira da Sulanca', categoria: 'Golpe', horasAtras: 20, resumo: 'Mensagens pedem PIX em nome da administração. Orientar feirantes a não pagar fora dos canais oficiais.' },
-  { id: 'B-215', titulo: 'Interdição parcial da BR-104 para obras na quarta-feira', fonte: 'PRF', regiao: 'BR-104 · acesso norte', categoria: 'Trânsito/evento', horasAtras: 30, resumo: 'Desvio pelo acesso sul deve aumentar o fluxo de veículos no Portão 11 entre 6 h e 10 h.' },
-  { id: 'B-214', titulo: 'Preso suspeito de roubos a feirantes na saída da feira', fonte: 'Polícia Militar de PE', regiao: 'Salgado · Caruaru', categoria: 'Operação policial', horasAtras: 52, resumo: 'Suspeito abordava feirantes com dinheiro do dia no caminho para o ponto de ônibus.' },
-  { id: 'B-213', titulo: 'Arrastão em feira de Santa Cruz do Capibaribe', fonte: 'Imprensa regional', regiao: 'Santa Cruz do Capibaribe', categoria: 'Furto/roubo', horasAtras: 76, resumo: 'Grupo agiu em corredor com aglomeração. Padrão semelhante já foi visto em feiras da região.' },
-  { id: 'B-212', titulo: 'Golpe da maquininha com valor alterado', fonte: 'Procon Caruaru', regiao: 'Caruaru', categoria: 'Golpe', horasAtras: 120, resumo: 'Compradores digitam valor maior no visor. Orientar conferência do valor antes da senha.' },
-  { id: 'B-211', titulo: 'Evento de fim de ano no Pátio do Forró aumenta movimento', fonte: 'Prefeitura de Caruaru', regiao: 'Centro · Caruaru', categoria: 'Trânsito/evento', horasAtras: 150, resumo: 'Público extra no sábado; prever reforço na saída pelos Portões 01 e 02 após as 17 h.' },
+  { id: 'B-221', titulo: 'Furtos de celular em ônibus de excursão no estacionamento da feira', fonte: 'g1 Caruaru e Região', regiao: 'Parque 18 de Maio', categoria: 'Furto/roubo', horasAtras: 4, resumo: 'Três relatos entre 5 h e 7 h, na chegada dos ônibus. Atenção às câmeras EN-P1 a EN-P3 no início da feira.' },
+  { id: 'B-220', titulo: 'Operação contra receptação de celulares no centro de Caruaru', fonte: 'TV Asa Branca', regiao: 'Centro · Caruaru', categoria: 'Operação policial', horasAtras: 9, resumo: 'Ação em lojas de assistência técnica próximas à feira; reforço de viaturas na Av. Agamenon Magalhães durante a tarde.' },
+  { id: 'B-219', titulo: 'Falsa cobrança de taxa de box circula por mensagem de celular', fonte: 'Rádio local de Caruaru', regiao: 'Feira da Sulanca', categoria: 'Golpe', horasAtras: 20, resumo: 'Mensagens pedem PIX em nome da administração. Orientar feirantes a não pagar fora dos canais oficiais.' },
+  { id: 'B-218', titulo: 'Programação de Natal no Pátio do Forró começa no sábado', fonte: 'Blog de notícias do Agreste', regiao: 'Centro · Caruaru', categoria: 'Trânsito/evento', horasAtras: 28, resumo: 'Shows a partir das 18 h; prever saída mais lenta pelos Portões 01 e 02 no fim da tarde.' },
+  { id: 'B-217', titulo: 'Interdição parcial da BR-104 para obras na quarta-feira', fonte: 'PRF', regiao: 'BR-104 · acesso norte', categoria: 'Trânsito/evento', horasAtras: 34, resumo: 'Desvio pelo acesso sul deve aumentar o fluxo de veículos no Portão 11 entre 6 h e 10 h.' },
+  { id: 'B-216', titulo: 'Suspeito de roubos a feirantes é preso no Salgado', fonte: 'g1 Caruaru e Região', regiao: 'Salgado · Caruaru', categoria: 'Operação policial', horasAtras: 52, resumo: 'Suspeito abordava feirantes com o dinheiro do dia no caminho para o ponto de ônibus. Informação confirmada pela Polícia Civil.' },
+  { id: 'B-215', titulo: 'Arrastão em feira de Santa Cruz do Capibaribe', fonte: 'Imprensa regional do Agreste', regiao: 'Santa Cruz do Capibaribe', categoria: 'Furto/roubo', horasAtras: 76, resumo: 'Grupo agiu em corredor com aglomeração. Padrão semelhante já foi visto em feiras da região.' },
+  { id: 'B-214', titulo: 'Golpe da maquininha com valor alterado volta a ser registrado', fonte: 'TV Asa Branca', regiao: 'Caruaru', categoria: 'Golpe', horasAtras: 98, resumo: 'Compradores digitam valor maior no visor. O Procon orienta conferir o valor antes de digitar a senha.' },
+  { id: 'B-213', titulo: 'Polícia Militar reforça policiamento nas feiras em dezembro', fonte: 'Polícia Militar de PE', regiao: 'Agreste', categoria: 'Operação policial', horasAtras: 120, resumo: 'Operação de fim de ano com rondas a pé nas feiras de Caruaru, Toritama e Santa Cruz.' },
+  { id: 'B-212', titulo: 'Trânsito lento na Av. Agamenon Magalhães em dias de feira', fonte: 'Blog de trânsito de Caruaru', regiao: 'Centro · Caruaru', categoria: 'Trânsito/evento', horasAtras: 150, resumo: 'Fila de ônibus de excursão chega ao viaduto entre 4 h e 6 h; reflexo no acesso ao estacionamento.' },
+];
+
+// ------------------------------------------------------------------ boletim AIP · panorama da semana (exemplo)
+export type Nivel = 'NORMAL' | 'ELEVADO' | 'ALTO';
+export const PANORAMA = {
+  semana: '07/12 a 13/12/2026',
+  publicado: '07/12/2026 · 07:00',
+  nivel: 'ELEVADO' as Nivel,
+  motivo: 'Movimento de fim de ano acima da média e programação de Natal no Pátio do Forró no sábado.',
+  resumo: [
+    'A semana passada teve 11% mais pessoas nos portões e 8% menos alertas que a anterior.',
+    'Os furtos no estacionamento caíram depois do reforço das câmeras EN-P1 a EN-P3 nas primeiras horas.',
+    'Aglomeração segue concentrada na Transv. 6 (Quadra C) entre 9 h e 11 h.',
+    'Começo do mês e 13º salário tendem a aumentar o fluxo de compradores e de ônibus de excursão.',
+  ],
+  tendencias: [
+    { tipo: 'atencao' as const, descricao: 'Fluxo acima de 30 mil pessoas no sábado (12/12), com pico entre 8 h e 10 h nos Portões 02 e 04.', probabilidade: 80, confianca: 'Alta', base: 'Começo do mês + 13º salário + histórico dos sábados de dezembro de 2025' },
+    { tipo: 'atencao' as const, descricao: 'Saída mais lenta pelos Portões 01 e 02 no sábado, das 17 h às 19 h.', probabilidade: 70, confianca: 'Média', base: 'Evento no Pátio do Forró + histórico de sábados com evento no centro' },
+    { tipo: 'atencao' as const, descricao: 'Aglomeração na Transv. 6 (Quadra C) entre 9 h e 11 h na segunda e na terça.', probabilidade: 65, confianca: 'Média', base: '4 alertas de aglomeração no mesmo trecho e horário nas últimas 2 semanas' },
+    { tipo: 'positiva' as const, descricao: 'Furtos no estacionamento seguem em queda (−30% em relação à média do mês).', probabilidade: 75, confianca: 'Média', base: 'Ocorrências das últimas 3 semanas depois do reforço de câmeras' },
+    { tipo: 'positiva' as const, descricao: 'Menos veículos parados após o fechamento no estacionamento.', probabilidade: 60, confianca: 'Baixa', base: 'Queda de 3 para 1 caso por semana; poucos dados ainda' },
+  ],
+  numeros: [
+    { rotulo: 'Alertas', valor: 142, anterior: 154 },
+    { rotulo: 'Ocorrências', valor: 23, anterior: 22 },
+    { rotulo: 'Pessoas nos portões', valor: 96420, anterior: 86870 },
+    { rotulo: 'Veículos no estacionamento', valor: 7380, anterior: 6770 },
+  ],
+  acerto: { percentual: 72, confirmadas: 13, total: 18, periodo: 'novembro de 2026' },
+  historico: [
+    { semana: '30/11 a 06/12', descricao: 'Pico acima de 25 mil pessoas no sábado', probabilidade: 75, resultado: 'Confirmou' },
+    { semana: '30/11 a 06/12', descricao: 'Aglomeração na Transv. 6 entre 9 h e 11 h', probabilidade: 60, resultado: 'Confirmou' },
+    { semana: '30/11 a 06/12', descricao: 'Aumento de furtos no estacionamento', probabilidade: 40, resultado: 'Não confirmou' },
+    { semana: '23/11 a 29/11', descricao: 'Fluxo maior no Portão 11 com a obra na BR-104', probabilidade: 70, resultado: 'Confirmou' },
+    { semana: '23/11 a 29/11', descricao: 'Queda de alertas de câmera offline após manutenção', probabilidade: 80, resultado: 'Confirmou' },
+    { semana: '16/11 a 22/11', descricao: 'Chuva concentrando público no Camelódromo', probabilidade: 55, resultado: 'Não confirmou' },
+  ],
+  fontes: ['Alertas, ocorrências e contagem de pessoas da própria central', 'Leitura de placas do Portão 11 e do estacionamento', 'Denúncias do app dos feirantes', 'g1 Caruaru e Região, TV Asa Branca, rádios e blogs locais', 'Agenda de eventos da Prefeitura de Caruaru', 'Avisos da PRF e da Polícia Militar de PE'],
+};
+
+// ------------------------------------------------------------------ boletim AIP · recomendações (geradas pelos dados do sistema)
+export const RECOMENDACOES = {
+  rondas: [
+    { trecho: 'Quadra C · Transv. 6 → Transv. 9 → Camelódromo', quando: 'Seg e ter · 9 h às 11 h', motivo: 'Aglomeração e correria recorrentes', base: '4 alertas de aglomeração na Transv. 6 entre 9 h e 11 h nas últimas 2 semanas' },
+    { trecho: 'Estacionamento · pistas centrais e cerca sul', quando: 'Seg a sáb · 5 h às 7 h', motivo: 'Chegada dos ônibus de excursão', base: '3 furtos de celular registrados nesse horário no mês' },
+    { trecho: 'Portão 02 → Transv. 3 → Quadra B (Ruas 10–18)', quando: 'Sáb · 8 h às 10 h', motivo: 'Maior fluxo de entrada da semana', base: 'Contagem média de 3.100 entradas por hora no pico de sábado' },
+    { trecho: 'Estacionamento → Portão 11 → ADM', quando: 'Diário · 17 h 30 às 18 h', motivo: 'Veículos após o fechamento', base: '3 casos na semana passada, 1 nesta semana' },
+  ],
+  cameras: [
+    { codigo: 'T06-3', local: 'Transv. 6 · Rua 20', motivo: 'Ponto quente de aglomeração', base: '6 alertas nas últimas 2 semanas, 2 de briga/correria' },
+    { codigo: 'EN-P2', local: 'Estacionamento · pista central', motivo: 'Furtos na chegada dos ônibus', base: '3 ocorrências no mês entre 5 h e 7 h' },
+    { codigo: 'P02-E', local: 'Portão 02 · vão do portão', motivo: 'Entrada de maior fluxo e reconhecimentos da Lista negra', base: '2 reconhecimentos no mês; 3.120 entradas ontem' },
+    { codigo: 'C01-36', local: 'Rua 01 · Transv. 3–6', motivo: 'Câmera offline em área com denúncias', base: 'Offline desde 08/12 14:05; 2 denúncias do app na Quadra A na semana' },
+  ],
+  avisos: [
+    { id: 'AS-1', texto: 'Movimento maior no sábado (12/12). Guarde o dinheiro do caixa em local seguro e evite contar valores à vista.', publico: 'Todos', base: 'Tendência de fluxo acima de 30 mil pessoas no sábado (80%)' },
+    { id: 'AS-2', texto: 'Atenção a furtos de celular na chegada dos ônibus, entre 5 h e 7 h.', publico: 'Quadra A, Estacionamento', base: '3 furtos no estacionamento nesse horário no mês' },
+    { id: 'AS-3', texto: 'A administração não cobra taxa por mensagem. Pague só no balcão da ADM.', publico: 'Todos', base: '5 denúncias do app sobre cobrança falsa nas últimas 2 semanas' },
+  ],
+};
+
+// ------------------------------------------------------------------ notificações (sino)
+export type TipoNotificacao = 'Alerta crítico' | 'Denúncia do app' | 'Panorama publicado' | 'Câmera offline';
+export const NOTIFICACOES: { id: string; tipo: TipoNotificacao; texto: string; local: string; hora: string; lida: boolean; href: string }[] = [
+  { id: 'N-12', tipo: 'Alerta crítico', texto: 'Briga/correria', local: 'Quadra C · Transv. 6', hora: '14:52', lida: false, href: '/fundac' },
+  { id: 'N-11', tipo: 'Alerta crítico', texto: 'Radar AIP · reconhecimento', local: 'Portão 05', hora: '14:49', lida: false, href: '/fundac' },
+  { id: 'N-10', tipo: 'Denúncia do app', texto: 'Movimentação suspeita perto da banca', local: 'Quadra B · Rua 14', hora: '14:47', lida: false, href: '/fundac/feirantes' },
+  { id: 'N-09', tipo: 'Alerta crítico', texto: 'Fumaça e fogo', local: 'Quadra D · Rua 33', hora: '14:37', lida: false, href: '/fundac' },
+  { id: 'N-08', tipo: 'Denúncia do app', texto: 'Porta de box arrombada', local: 'Quadra D · Rua 30', hora: '14:26', lida: false, href: '/fundac/feirantes' },
+  { id: 'N-07', tipo: 'Câmera offline', texto: 'C01-36 sem sinal', local: 'Rua 01 · Transv. 3–6', hora: '14:05', lida: true, href: '/fundac/cameras' },
+  { id: 'N-06', tipo: 'Panorama publicado', texto: 'Panorama da semana 07/12 a 13/12', local: 'Boletim AIP', hora: '07:00', lida: true, href: '/fundac/boletim' },
+  { id: 'N-05', tipo: 'Câmera offline', texto: 'P10-S sem sinal', local: 'Portão 10', hora: '04:40', lida: true, href: '/fundac/cameras' },
+  { id: 'N-04', tipo: 'Câmera offline', texto: 'QB16-01 sem sinal', local: 'Quadra B · Rua 16', hora: 'ontem 18:12', lida: true, href: '/fundac/cameras' },
+  { id: 'N-03', tipo: 'Denúncia do app', texto: 'Furto de mercadoria', local: 'Quadra A · Rua 06', hora: 'ontem 10:02', lida: true, href: '/fundac/feirantes' },
 ];
 
 // ------------------------------------------------------------------ feirantes

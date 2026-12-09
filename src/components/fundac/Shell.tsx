@@ -7,11 +7,22 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { LogoA, LogoAIP } from '@/components/shopping/Logo';
 import { PERFIS, perfilDe, pode, type ItemId, type PerfilId } from './perfis';
+import { NOTIFICACOES } from '@/lib/fundac/dados';
 import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, IcMovimento, IcOcorrencia, IcSair, IcUsuarios, IcVeiculo, IcLua, IcSol, IcRecolher, IcExpandir, IcPerfil } from './Icones';
 
 type Tema = 'escuro' | 'claro';
-const Contexto = createContext<{ perfil: PerfilId }>({ perfil: 'admin' });
+type Notificacao = (typeof NOTIFICACOES)[number];
+const Contexto = createContext<{ perfil: PerfilId; notificacoes: Notificacao[]; marcarLida: (id?: string) => void }>({
+  perfil: 'admin',
+  notificacoes: NOTIFICACOES,
+  marcarLida: () => {},
+});
 export const usePerfil = () => useContext(Contexto).perfil;
+/** Notificações do sino; o estado de lida vale para todas as páginas da sessão. */
+export const useNotificacoes = () => {
+  const { notificacoes, marcarLida } = useContext(Contexto);
+  return { notificacoes, marcarLida };
+};
 
 const MENU: { secao: string; itens: { href: string; nome: string; item: ItemId; Icone: typeof IcMapa; restrito?: boolean }[] }[] = [
   {
@@ -66,6 +77,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [tema, setTema] = useState<Tema>('escuro');
   const [recolhido, setRecolhido] = useState(false);
   const [pronto, setPronto] = useState(false);
+  const [notificacoes, setNotificacoes] = useState(NOTIFICACOES);
+  const marcarLida = (id?: string) => setNotificacoes((l) => l.map((x) => (!id || x.id === id ? { ...x, lida: true } : x)));
 
   useEffect(() => {
     try {
@@ -94,12 +107,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const p = perfilDe(perfil);
 
   return (
-    <Contexto.Provider value={{ perfil }}>
+    <Contexto.Provider value={{ perfil, notificacoes, marcarLida }}>
       <div className="fx" data-tema={tema} data-menu={recolhido ? 'recolhido' : 'expandido'} data-pronto={pronto ? '' : undefined}>
         <aside className="fx-lateral">
-          <button type="button" className="fx-recolher" onClick={alternarMenu} aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'} title={recolhido ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!recolhido}>
-            {recolhido ? <IcExpandir tamanho={13} /> : <IcRecolher tamanho={13} />}
-          </button>
           <div className="fx-marca">
             <div className="fx-marca-logos so-expandido">
               <LogoAIP className="aip" />
@@ -130,6 +140,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+          <button type="button" className="fx-recolher" onClick={alternarMenu} aria-expanded={!recolhido} aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'} data-dica="Expandir menu">
+            {recolhido ? <IcExpandir tamanho={15} /> : <IcRecolher tamanho={15} />}
+            <span className="so-expandido">Recolher menu</span>
+          </button>
           <div className="fx-rodape">
             <div className="so-recolhido">
               <button type="button" className="fx-icone-btn" onClick={proximoPerfil} aria-label={`Perfil: ${p.nome}. Trocar perfil`} data-dica={`${p.usuario} · ${p.nome} (clique para trocar)`}>

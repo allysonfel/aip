@@ -3,6 +3,7 @@
 // Peças reutilizáveis da central: cabeçalho de página, relógio, status, vídeo vazio, restrição por perfil.
 import { useEffect, useState } from 'react';
 import { usePerfil } from './Shell';
+import { Sino } from './Sino';
 import { pode, type ItemId } from './perfis';
 import { GRAVIDADES, type Gravidade } from '@/lib/fundac/dados';
 
@@ -23,9 +24,12 @@ export function Relogio() {
   const hora = agora ? agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--:--';
   const data = agora ? agora.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace('.', '') : '';
   return (
-    <div className="fx-relogio">
-      <div className="hora">{hora}</div>
-      <div className="data">{data}</div>
+    <div className="fx-topo-dir">
+      <Sino />
+      <div className="fx-relogio">
+        <div className="hora">{hora}</div>
+        <div className="data">{data}</div>
+      </div>
     </div>
   );
 }
