@@ -168,7 +168,22 @@ export async function garantirSchema() {
       em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     ALTER TABLE motor_status ADD COLUMN IF NOT EXISTS detector TEXT;
+    -- Modo pausa da IA: perfil do usuário (só admin liga/pausa) e registro de quem ligou/pausou.
+    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS perfil TEXT NOT NULL DEFAULT 'operador';
+    CREATE TABLE IF NOT EXISTS ia_registro (
+      id BIGSERIAL PRIMARY KEY,
+      acao TEXT NOT NULL CHECK (acao IN ('ativar', 'pausar')),
+      usuario_id INT,
+      usuario_nome TEXT NOT NULL,
+      detalhe TEXT,
+      em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS ia_registro_em ON ia_registro (em);
   `);
+
+  // Modo pausa (padrão): a IA só roda quando um admin liga pelo painel.
+  // preservar_dados: o motor não apaga eventos, recortes nem sequências antigas.
+  await sql`INSERT INTO config (chave, valor) VALUES ('ia', ${sql.json({ ativa: false, desde: new Date().toISOString(), desligar_em: null })}), ('ia_auto_desligar_h', '4'), ('preservar_dados', 'true') ON CONFLICT DO NOTHING`;
 
 
   await sql`INSERT INTO config (chave, valor) VALUES ('borrar_rostos', 'false'), ('retencao_dias', '30'), ('limiar_confianca', '0.7') ON CONFLICT DO NOTHING`;
@@ -193,7 +208,8 @@ export async function garantirSchema() {
   const senha = process.env.ADMIN_SENHA ?? '';
   if (login && senha) {
     const hash = await bcrypt.hash(senha, 11);
-    await sql`INSERT INTO usuarios (login, senha_hash, nome) VALUES (${login}, ${hash}, 'Administrador') ON CONFLICT (login) DO NOTHING`;
+    await sql`INSERT INTO usuarios (login, senha_hash, nome, perfil) VALUES (${login}, ${hash}, 'Administrador', 'admin') ON CONFLICT (login) DO NOTHING`;
+    await sql`UPDATE usuarios SET perfil = 'admin' WHERE login = ${login} AND perfil <> 'admin'`;
   }
   // Migração 2 (uma vez só): sem borrão por padrão (sistema interno) e as 5
   // câmeras ligadas, com quadros por segundo conforme a necessidade de cada uma.

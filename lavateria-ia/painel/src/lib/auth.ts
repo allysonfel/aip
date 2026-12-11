@@ -7,7 +7,7 @@ import { sql } from './db';
 export const COOKIE = 'lav_sessao';
 const DIAS = 7;
 
-export type Usuario = { id: number; login: string; nome: string };
+export type Usuario = { id: number; login: string; nome: string; perfil: string };
 
 export async function criarSessao(usuarioId: number) {
   const token = randomBytes(32).toString('base64url');
@@ -18,13 +18,19 @@ export async function criarSessao(usuarioId: number) {
 export async function usuarioAtual(): Promise<Usuario | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
-  const [u] = await sql<Usuario[]>`SELECT u.id, u.login, u.nome FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.token = ${token} AND s.expira > now()`;
+  const [u] = await sql<Usuario[]>`SELECT u.id, u.login, u.nome, u.perfil FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.token = ${token} AND s.expira > now()`;
   return u ?? null;
 }
 
 export async function exigirUsuario(): Promise<Usuario> {
   const u = await usuarioAtual();
   if (!u) redirect('/login');
+  return u;
+}
+
+export async function exigirAdmin(): Promise<Usuario> {
+  const u = await exigirUsuario();
+  if (u.perfil !== 'admin') throw new Error('Só o administrador pode fazer isso.');
   return u;
 }
 

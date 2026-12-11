@@ -2,12 +2,13 @@ import { Numero, Secao, Tabela, TituloPagina } from '@/components/Comum';
 import { Atualizar } from '@/components/Atualizar';
 import { LinhaCpu } from '@/components/Graficos';
 import { statusMotor } from '@/lib/dados';
+import { estadoIA, registroIA } from '@/lib/ia';
 
 const LIMITE_VCPU = 2;
 const v = (n: number | null | undefined, casas = 1) => (n == null ? '—' : n.toFixed(casas).replace('.', ','));
 
 export default async function Motor() {
-  const { status, amostras, cpuMedia30, cpuPico30 } = await statusMotor();
+  const [{ status, amostras, cpuMedia30, cpuPico30 }, registro, ia] = await Promise.all([statusMotor(), registroIA(20), estadoIA()]);
   const vcpu = status?.cpu_pct != null ? status.cpu_pct / 100 : null;
   const atrasado = !status?.atualizado_em || Date.now() - new Date(status.atualizado_em).getTime() > 30_000;
   const cams = Object.entries(status?.cameras ?? {});
@@ -21,7 +22,7 @@ export default async function Motor() {
     <>
       <Atualizar segundos={10} />
       <TituloPagina titulo="Uso do servidor" descricao={`Quanto o motor de visão consome na VPS (limite de ${LIMITE_VCPU} vCPU no Coolify). Base para decidir se dá para ligar as 5 câmeras.`} />
-      {atrasado && <p className="mb-4 rounded-sm border border-warning bg-warning-container px-4 py-2 text-sm text-on-warning-container">O motor não manda notícia há mais de 30 segundos (pode estar subindo ou parado).</p>}
+      {atrasado && ia.ativa && <p className="mb-4 rounded-sm border border-warning bg-warning-container px-4 py-2 text-sm text-on-warning-container">O motor não manda notícia há mais de 30 segundos (pode estar subindo ou parado).</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Secao titulo="CPU agora">
           <Numero rotulo={`vCPU em uso (de ${LIMITE_VCPU})`} valor={v(vcpu, 2)} detalhe={vcpu != null ? `${Math.round((vcpu / LIMITE_VCPU) * 100)}% do limite` : undefined} />
@@ -38,6 +39,21 @@ export default async function Motor() {
       </div>
       <Secao titulo="Últimas 2 horas" className="mt-4">
         {dados.length ? <LinhaCpu dados={dados} /> : <p className="text-sm text-on-surface-variant">Sem amostras ainda.</p>}
+      </Secao>
+      <Secao titulo="Liga e pausa da IA" descricao="Quem ativou ou pausou a IA e quando (inclusive o desligamento automático)." className="mt-4">
+        {registro.length ? (
+          <Tabela
+            cabecalho={['Quando', 'Ação', 'Quem', 'Detalhe']}
+            linhas={registro.map((r) => [
+              new Date(r.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }),
+              r.acao === 'ativar' ? 'Ativou' : 'Pausou',
+              r.usuario_nome,
+              r.detalhe ?? '',
+            ])}
+          />
+        ) : (
+          <p className="text-sm text-on-surface-variant">Nenhuma mudança registrada ainda.</p>
+        )}
       </Secao>
       <Secao titulo="Por câmera" className="mt-4">
         <Tabela

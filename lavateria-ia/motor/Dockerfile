@@ -22,4 +22,5 @@ RUN mkdir -p /app/modelo/omz && cd /app/modelo/omz \
 
 COPY *.py ./
 ENV PYTHONUNBUFFERED=1
-CMD ["python", "motor.py"]
+# O supervisor é leve e só liga o motor (motor.py) quando o painel manda.
+CMD ["python", "supervisor.py"]

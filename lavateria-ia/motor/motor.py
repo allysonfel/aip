@@ -671,6 +671,8 @@ class Motor:
         self.cameras: dict[str, Camera] = {}
         self.borrar = True
         self.retencao_dias = 30
+        # Modo demonstração: não apaga eventos, recortes nem sequências antigas.
+        self.preservar = True
         self.ms_inferencia: list[float] = []
         self.proc = psutil.Process()
         self.proc.cpu_percent(None)
@@ -716,6 +718,7 @@ class Motor:
             cfg = {k: v for k, v in c.fetchall()}
             self.borrar = bool(cfg.get("borrar_rostos", True))
             self.retencao_dias = int(cfg.get("retencao_dias", 30))
+            self.preservar = bool(cfg.get("preservar_dados", True))
             c.execute("SELECT canal, caminho, nome, ativa, fps, tipo_linha, linha, calibracao, interna, fachada, zona_totem, conf_min, exclusao, zona_atributos, area_interna FROM cameras ORDER BY canal")
             linhas = c.fetchall()
             c.execute("SELECT valor FROM config WHERE chave = 'loja'")
@@ -1176,12 +1179,14 @@ class Motor:
 
     def limpar(self) -> None:
         with self.db.cursor() as c:
+            c.execute("DELETE FROM motor_amostras WHERE em < now() - interval '30 days'")
+            if self.preservar:
+                return
             c.execute("DELETE FROM eventos WHERE ocorrido_em < now() - make_interval(days => %s)", (self.retencao_dias,))
             c.execute("DELETE FROM pessoas WHERE inicio < now() - make_interval(days => %s)", (self.retencao_dias,))
             c.execute("DELETE FROM veiculos WHERE inicio < now() - make_interval(days => %s)", (self.retencao_dias,))
             c.execute("DELETE FROM quadros_momento WHERE ts < now() - make_interval(days => %s)", (self.retencao_dias,))
             c.execute("DELETE FROM alertas WHERE quando < now() - make_interval(days => %s)", (self.retencao_dias,))
-            c.execute("DELETE FROM motor_amostras WHERE em < now() - interval '30 days'")
 
     def rodar(self) -> None:
         self.esperar_schema()
@@ -1201,7 +1206,7 @@ class Motor:
                     self.limpar()
                 dia_br = time.strftime("%Y-%m-%d", time.gmtime(agora - 3 * 3600))
                 if self._dia_limpeza != dia_br:
-                    if self._dia_limpeza is not None:  # virou o dia (não roda no boot)
+                    if self._dia_limpeza is not None and not self.preservar:  # virou o dia (não roda no boot)
                         self.limpeza_diaria()
                     self._dia_limpeza = dia_br
                 trabalhou = False
