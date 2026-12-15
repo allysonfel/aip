@@ -9,6 +9,19 @@ const nextConfig: NextConfig = {
   },
   // O painel do Shopping Caruaru fica todo em /shopping-caruaru (login
   // incluso). Os endereços antigos continuam funcionando e levam para lá.
+  // Apresentação oculta da proposta da Fundac (arquivos estáticos em
+  // public/proposta/fundac, com service worker para funcionar offline).
+  async rewrites() {
+    return { beforeFiles: [{ source: '/proposta/fundac', destination: '/proposta/fundac/index.html' }], afterFiles: [], fallback: [] };
+  },
+  async headers() {
+    const oculta = { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' };
+    return [
+      { source: '/proposta/fundac', headers: [oculta, { key: 'Cache-Control', value: 'no-cache' }] },
+      { source: '/proposta/fundac/:caminho*', headers: [oculta] },
+      { source: '/proposta/fundac/sw.js', headers: [oculta, { key: 'Service-Worker-Allowed', value: '/proposta/fundac' }, { key: 'Cache-Control', value: 'no-cache' }] },
+    ];
+  },
   async redirects() {
     return [
       { source: '/shopping', destination: '/shopping-caruaru', permanent: false },
