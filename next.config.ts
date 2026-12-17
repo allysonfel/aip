@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
     return [
       { source: '/proposta/fundac', headers: [oculta, { key: 'Cache-Control', value: 'no-cache' }] },
       { source: '/proposta/fundac/:caminho*', headers: [oculta] },
+      // Landing de campanha e painel de leads: fora dos buscadores.
+      { source: '/forms', headers: [oculta] },
+      { source: '/admin/:caminho*', headers: [oculta] },
       { source: '/proposta/fundac/sw.js', headers: [oculta, { key: 'Service-Worker-Allowed', value: '/proposta/fundac' }, { key: 'Cache-Control', value: 'no-cache' }] },
     ];
   },

@@ -39,6 +39,9 @@ const FORA = [
   "/setor-publico",
   "/tecnologia",
   "/solucoes/estacionamentos",
+  // Landing de campanha (noindex) e painel interno de leads.
+  "/forms",
+  "/admin",
 ];
 
 const ROBO = /bot\b|bot\/|crawler|spider|slurp|facebookexternalhit|facebot|whatsapp|telegram|linkedin|twitter|slack|discord|skype|embedly|pinterest|quora|vkshare|yandex|baidu|duckduck|bingpreview|googlebot|google-inspectiontool|applebot|petalbot|semrush|ahrefs|lighthouse|preview/i;

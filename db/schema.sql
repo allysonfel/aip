@@ -469,3 +469,61 @@ CREATE TABLE IF NOT EXISTS est_tickets (
   importado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_est_tickets ON est_tickets(empresa_id, entrada);
+
+-- ============================================================
+-- LEADS DA LANDING /forms (2026-12-17)
+-- ============================================================
+-- Formulário de captação em aipbrasil.com/forms e painel /admin/leads.
+-- whatsapp guarda só os 11 dígitos (DDD + número). duplicado_de aponta
+-- para o lead mais antigo com o mesmo WhatsApp; mesclado_em_id marca o
+-- lead que foi juntado a outro (some da lista, nada é apagado).
+CREATE TABLE IF NOT EXISTS leads (
+  id                   SERIAL PRIMARY KEY,
+  nome                 TEXT NOT NULL,
+  whatsapp             TEXT NOT NULL,
+  segmento             TEXT NOT NULL,
+  cargo                TEXT NOT NULL,
+  faixa_cameras        TEXT NOT NULL,
+  status               TEXT NOT NULL DEFAULT 'novo',
+  consentimento_em     TIMESTAMPTZ,
+  pagina               TEXT,
+  referencia           TEXT,
+  utm_source           TEXT,
+  utm_medium           TEXT,
+  utm_campaign         TEXT,
+  utm_content          TEXT,
+  utm_term             TEXT,
+  fbclid               TEXT,
+  gclid                TEXT,
+  dispositivo          TEXT,
+  user_agent           TEXT,
+  meta_event_id        TEXT,
+  duplicado_de         INT,
+  mesclado_em_id       INT,
+  mesclado_em          TIMESTAMPTZ,
+  primeiro_contato_em  TIMESTAMPTZ,
+  visto_em             TIMESTAMPTZ,
+  criado_em            TIMESTAMPTZ NOT NULL DEFAULT now(),
+  atualizado_em        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_leads_criado ON leads(criado_em DESC);
+CREATE INDEX IF NOT EXISTS idx_leads_whatsapp ON leads(whatsapp);
+
+CREATE TABLE IF NOT EXISTS leads_historico (
+  id         SERIAL PRIMARY KEY,
+  lead_id    INT NOT NULL REFERENCES leads(id),
+  de         TEXT,
+  para       TEXT NOT NULL,
+  por        TEXT NOT NULL,
+  criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_leads_historico_lead ON leads_historico(lead_id, criado_em);
+
+CREATE TABLE IF NOT EXISTS leads_notas (
+  id         SERIAL PRIMARY KEY,
+  lead_id    INT NOT NULL REFERENCES leads(id),
+  texto      TEXT NOT NULL,
+  por        TEXT NOT NULL,
+  criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_leads_notas_lead ON leads_notas(lead_id, criado_em);
