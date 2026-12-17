@@ -35,8 +35,8 @@ function Destaques({ itens }: { itens: [keyof typeof ICONES, string][] }) {
   );
 }
 
-/** `botao`: o botão de cada página, com o texto de cameras.economiaBotao. */
-export default function Economia({ idioma, botao }: { idioma: Idioma; botao: ReactNode }) {
+/** `botao`: o botão de cada página, com o texto de cameras.economiaBotao (sem botão, a seção fica só com o texto). */
+export default function Economia({ idioma, botao }: { idioma: Idioma; botao?: ReactNode }) {
   const d = dicionario(idioma);
   const t = d.cameras;
   const preco = faixaPreco(idioma);
@@ -48,7 +48,7 @@ export default function Economia({ idioma, botao }: { idioma: Idioma; botao: Rea
           <p className="rotulo mb-4">{t.economiaRotulo}</p>
           <h2 className="titulo-secao">{t.economiaTitulo}</h2>
           <p className="corpo mt-6">{f(t.economiaTexto, { min: moeda(preco.minimo), max: moeda(preco.maximo) })}</p>
-          <div className="mt-8">{botao}</div>
+          {botao ? <div className="mt-8">{botao}</div> : null}
         </Reveal>
         <Reveal atraso={120}>
           <Calculadora />

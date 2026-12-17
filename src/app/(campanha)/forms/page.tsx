@@ -144,7 +144,35 @@ export default async function PaginaForms() {
           </div>
         </section>
 
-        {/* 3. PARA QUEM */}
+        {/* 3. O QUE A IA FAZ */}
+        <section className="secao border-t border-[var(--aip-linha)] bg-[var(--aip-painel)]">
+          <div className="margem">
+            <div className="max-w-[46rem]">
+              <Rotulo>O que a IA faz</Rotulo>
+              <h2 className="titulo-secao mt-5">A câmera passa a ver, entender e avisar.</h2>
+            </div>
+            <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+              {SOLUCOES.map((s, i) => {
+                const ultimo = i === SOLUCOES.length - 1;
+                return (
+                  <li key={s.titulo} className={ultimo ? "sm:col-span-2 lg:col-span-3" : undefined}>
+                    <CartaoSolucao titulo={s.titulo} texto={s.texto} visual={s.visual} novo={s.novo} destaque={ultimo} />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        {/* 4. COMO FUNCIONA (o mesmo componente da página Câmeras IA) */}
+        <section className="secao border-t border-[var(--aip-linha)]">
+          <div className="margem">
+            <Cabecalho titulo={d.cameras.comoFuncionaTitulo} />
+            <ComoFunciona />
+          </div>
+        </section>
+
+        {/* 5. PARA QUEM */}
         <section className="secao border-t border-[var(--aip-linha)]">
           <div className="margem">
             <Rotulo>Para quem</Rotulo>
@@ -166,36 +194,8 @@ export default async function PaginaForms() {
           </div>
         </section>
 
-        {/* 4. O QUE A IA FAZ */}
-        <section className="secao border-t border-[var(--aip-linha)] bg-[var(--aip-painel)]">
-          <div className="margem">
-            <div className="max-w-[46rem]">
-              <Rotulo>O que a IA faz</Rotulo>
-              <h2 className="titulo-secao mt-5">A câmera passa a ver, entender e avisar.</h2>
-            </div>
-            <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-              {SOLUCOES.map((s, i) => {
-                const ultimo = i === SOLUCOES.length - 1;
-                return (
-                  <li key={s.titulo} className={ultimo ? "sm:col-span-2 lg:col-span-3" : undefined}>
-                    <CartaoSolucao titulo={s.titulo} texto={s.texto} visual={s.visual} novo={s.novo} destaque={ultimo} />
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-
-        {/* 5. COMO FUNCIONA (o mesmo componente da página Câmeras IA) */}
-        <section className="secao border-t border-[var(--aip-linha)]">
-          <div className="margem">
-            <Cabecalho titulo={d.cameras.comoFuncionaTitulo} />
-            <ComoFunciona />
-          </div>
-        </section>
-
         {/* 6. ECONOMIA (o mesmo componente da página Câmeras IA) */}
-        <Economia idioma="pt" botao={<BotaoDiagnostico>{d.cameras.economiaBotao}</BotaoDiagnostico>} />
+        <Economia idioma="pt" />
 
         {/* 7. CHAMADA FINAL */}
         <section className="secao relative overflow-hidden border-t border-[var(--aip-linha)]">
