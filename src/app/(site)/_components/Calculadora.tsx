@@ -7,7 +7,7 @@ import { f } from "../_i18n/dicionario";
 import { LOCALE, type Idioma } from "../_i18n/idiomas";
 
 const MIN = 4;
-const MAX = 200;
+const MAX = 500;
 
 /** "R$ 130 mil", "R$ 1,3 milhão", "R$ 4,2 milhões"; em inglês e russo, dólares no formato compacto de cada idioma ("$22K", "22 тыс. $"). */
 function valorCurto(v: number, idioma: Idioma) {
