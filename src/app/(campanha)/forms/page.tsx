@@ -122,7 +122,7 @@ export default async function PaginaForms() {
               <Rotulo>O problema</Rotulo>
               <h2 className="titulo-secao mt-5">Câmera comum só grava.</h2>
             </div>
-            <ul className="grid gap-px overflow-hidden rounded-[4px] border border-[var(--aip-linha)] bg-[var(--aip-linha)]">
+            <ul className="grid gap-px overflow-hidden border border-[var(--aip-linha)] bg-[var(--aip-linha)]">
               {[
                 ["Ninguém está olhando", "São muitas telas e pouca gente. Na maior parte do tempo, nenhuma pessoa está vendo o que a câmera mostra."],
                 ["Quando alguém vê, já aconteceu", "A gravação só é aberta depois do prejuízo, quando não dá mais para agir."],
@@ -179,7 +179,7 @@ export default async function PaginaForms() {
             <h2 className="titulo-secao mt-5 max-w-[46rem]">Para quem precisa proteger pessoas, patrimônio e operação.</h2>
             <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {PUBLICOS.map((p) => (
-                <li key={p.titulo} className="group relative overflow-hidden rounded-[4px] border border-[var(--aip-linha)]">
+                <li key={p.titulo} className="group relative overflow-hidden border border-[var(--aip-linha)]">
                   <div className="relative aspect-[4/3] sm:aspect-[4/5]">
                     <Image src={p.foto} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/0" />

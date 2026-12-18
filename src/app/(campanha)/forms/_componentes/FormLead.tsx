@@ -30,12 +30,12 @@ function lerCampanha(): Record<string, string> {
 }
 
 const CAMPO =
-  "w-full rounded-[3px] border border-white/20 bg-white/[0.04] px-4 py-3 text-[1rem] text-white outline-none transition-colors placeholder:text-white/35 focus:border-white aria-invalid:border-[#ff8a80]";
+  "w-full rounded-none border border-white/15 bg-[#1c1c1c] px-5 py-3.5 text-[1rem] text-white outline-none transition-colors placeholder:text-white/35 focus:border-white aria-invalid:border-[#ff8a80]";
 
 function Rotulo({ id, texto, erro, children }: { id: string; texto: string; erro?: string; children: ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm text-white/85">
+      <label htmlFor={id} className="mb-2 block font-[family-name:var(--shield-mono)] text-[0.6875rem] uppercase tracking-[0.14em] text-white/70">
         {texto} <span className="text-white/45" aria-hidden>*</span>
       </label>
       {children}
@@ -251,7 +251,7 @@ export default function FormLead({ pixelId }: { pixelId: string }) {
       </div>
 
       {erroGeral ? (
-        <p id="lead-erro-geral" role="alert" className="rounded-[3px] border border-[#ff8a80]/40 bg-[#ff8a80]/10 px-4 py-3 text-sm text-[#ffb4ab]">
+        <p id="lead-erro-geral" role="alert" className="border border-[#ff8a80]/40 bg-[#ff8a80]/10 px-4 py-3 text-sm text-[#ffb4ab]">
           {erroGeral}
         </p>
       ) : null}

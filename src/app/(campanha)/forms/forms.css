@@ -1,4 +1,5 @@
-/* Landing /forms: complementos da identidade do site (site-theme.css). */
+/* Landing /forms: complementos da identidade do site (site-theme.css +
+   identidade.css): botões e cartões retos, rótulos em mono, sem sombras. */
 
 /* Em @layer components: utilitários do Tailwind (hidden, w-full...) podem ajustar. */
 @layer components {
@@ -10,26 +11,25 @@
   justify-content: center;
   gap: 0.875rem;
   border: 1px solid #fff;
-  border-radius: 3px;
+  border-radius: 0;
   background: #fff;
   padding: 0 1.75rem;
   color: #000;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-family: var(--shield-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   text-align: center;
   transition:
     background-color 0.25s ease,
     color 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+    border-color 0.25s ease;
 }
 
 .botao-cta:hover {
   border-color: var(--aip-visao);
   background: var(--aip-visao);
-  box-shadow: 0 0 0 4px rgb(92 225 230 / 0.15);
 }
 
 .botao-cta:focus-visible {
@@ -57,29 +57,22 @@
   font-size: 0.6875rem;
 }
 
-/* Brilho de fundo do topo, na cor da "visão da IA". */
+/* Identidade nova: sem brilhos/degradês de fundo (topo e chamada final). */
 .topo-forms::before {
-  content: "";
-  position: absolute;
-  inset: -20% -10% auto auto;
-  width: 60rem;
-  height: 40rem;
-  background: radial-gradient(closest-side, rgb(92 225 230 / 0.12), transparent);
-  pointer-events: none;
+  content: none;
 }
 
 .cartao-form {
   border: 1px solid var(--aip-linha);
-  border-radius: 6px;
-  background: rgb(13 13 13 / 0.92);
-  padding: clamp(1.5rem, 3vw, 2.25rem);
-  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.8);
+  border-radius: 0;
+  background: #111111;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
 }
 
 .moldura-ia {
   overflow: hidden;
   border: 1px solid var(--aip-linha);
-  border-radius: 4px;
+  border-radius: 0;
   background: #050505;
 }
 
@@ -92,10 +85,6 @@
 }
 
 .final-brilho {
-  position: absolute;
-  inset: auto 0 -40% 0;
-  height: 70%;
-  background: radial-gradient(closest-side, rgb(92 225 230 / 0.14), transparent);
-  pointer-events: none;
+  display: none;
 }
 }
