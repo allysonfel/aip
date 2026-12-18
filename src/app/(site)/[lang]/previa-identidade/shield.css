@@ -1,0 +1,200 @@
+/*
+ * Prévia da identidade "editorial técnica" (guia Shield X-BAT) com as cores da
+ * AIP: preto, branco, cinzas e o ciano só na visão da IA. Muda tipografia,
+ * formas e ritmo; não muda cor. Tudo preso a html:has(.id-shield), então só
+ * vale na página /previa-identidade (a home de verdade não muda).
+ */
+
+html:has(.id-shield) {
+  --sh-editorial: var(--shield-editorial), system-ui, sans-serif;
+  --sh-mono: var(--shield-mono), ui-monospace, monospace;
+  --sh-superficie: #111111;
+  --sh-superficie-2: #1c1c1c;
+  --sh-borda: rgb(255 255 255 / 0.15);
+}
+
+html:has(.id-shield) body {
+  font-family: var(--sh-editorial);
+  letter-spacing: 0;
+  counter-reset: secao;
+}
+
+/* ---------- títulos: grandes, finos, bem justos ---------- */
+
+html:has(.id-shield) :is(.titulo-hero, .titulo-tela, .titulo-secao, .titulo-coluna, .font-titulo) {
+  font-family: var(--sh-editorial);
+  font-weight: 400;
+}
+
+html:has(.id-shield) .titulo-hero {
+  font-size: clamp(3rem, 8.4vw, 6.25rem); /* até 100px */
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+html:has(.id-shield) .titulo-tela {
+  font-size: clamp(2.5rem, 5.6vw, 4.25rem); /* até 68px */
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+html:has(.id-shield) .titulo-secao {
+  font-size: clamp(2.125rem, 4vw, 3rem); /* até 48px */
+  line-height: 1.16;
+  letter-spacing: -0.035em;
+}
+
+/* Numeração de seção em mono, como índice técnico: [ 01 ] */
+html:has(.id-shield) .titulo-secao {
+  counter-increment: secao;
+}
+
+html:has(.id-shield) .titulo-secao::before {
+  content: "[ " counter(secao, decimal-leading-zero) " ]";
+  display: block;
+  margin-bottom: 1.5rem;
+  font-family: var(--sh-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: var(--aip-cinza);
+}
+
+html:has(.id-shield) .id-shield h3.font-titulo {
+  letter-spacing: -0.03em;
+}
+
+/* ---------- corpo ---------- */
+
+html:has(.id-shield) .corpo {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+html:has(.id-shield) .titulo-hero + p,
+html:has(.id-shield) .titulo-tela + p {
+  font-size: clamp(1.0625rem, 1.6vw, 1.375rem); /* até 22px */
+  line-height: 1.5;
+  font-weight: 300;
+}
+
+/* ---------- rótulos, navegação e botões em mono, caixa alta ---------- */
+
+html:has(.id-shield) .rotulo {
+  font-family: var(--sh-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+}
+
+html:has(.id-shield) header nav > ul :is(a, button),
+html:has(.id-shield) header nav > div:last-child > :first-child {
+  font-family: var(--sh-mono);
+  font-size: 0.6875rem; /* 11px */
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+html:has(.id-shield) header nav > ul :is(a, button) {
+  border-radius: 0;
+}
+
+/* Menu suspenso: painel reto, sem sombra nem desfoque. */
+html:has(.id-shield) header .rounded-2xl,
+html:has(.id-shield) header .rounded-xl {
+  border-radius: 0;
+}
+
+html:has(.id-shield) header .shadow-2xl {
+  box-shadow: none;
+}
+
+html:has(.id-shield) header [class*="backdrop-blur"] {
+  backdrop-filter: none;
+  background: var(--sh-superficie);
+  border-color: var(--sh-borda);
+}
+
+/* Menu do celular: títulos finos e justos. */
+html:has(.id-shield) #menu-movel .font-titulo {
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+/* Botões: retangulares, preenchidos com superfície escura, texto mono. */
+html:has(.id-shield) .botao {
+  min-height: 3rem;
+  gap: 1rem;
+  border: 1px solid var(--sh-borda);
+  border-radius: 0;
+  background: var(--sh-superficie-2);
+  padding: 0 1.5rem;
+  font-family: var(--sh-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+}
+
+html:has(.id-shield) .botao:hover {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+
+html:has(.id-shield) .botao-pequeno {
+  min-height: 2.5rem;
+  padding: 0 1.125rem;
+  font-size: 0.6875rem;
+}
+
+/* Setas do carrossel: quadradas. */
+html:has(.id-shield) .id-shield button.rounded-full {
+  border-radius: 0;
+  border-color: var(--sh-borda);
+  background: var(--sh-superficie);
+}
+
+/* ---------- formas: tudo reto ---------- */
+
+html:has(.id-shield) .id-shield :is(.rounded-2xl, .rounded-xl, .rounded-lg) {
+  border-radius: 0;
+}
+
+/* Cartões de segmento: moldura fina e rótulo mono no botão. */
+html:has(.id-shield) .id-shield .aspect-\[3\/4\] {
+  outline: 1px solid var(--sh-borda);
+  outline-offset: -1px;
+}
+
+/* Vídeo da seção "mais": moldura de mira nos cantos, como um HUD. */
+html:has(.id-shield) .id-shield video:not([aria-hidden]) {
+  border-radius: 0;
+}
+
+/* ---------- rodapé ---------- */
+
+html:has(.id-shield) footer .rotulo {
+  color: var(--aip-cinza);
+}
+
+html:has(.id-shield) footer ul {
+  font-size: 0.875rem;
+}
+
+html:has(.id-shield) footer > div:last-child > div {
+  font-family: var(--sh-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ---------- ritmo: 12 / 20 / 40 / 80 / 128 ---------- */
+
+html:has(.id-shield) .id-shield .secao {
+  padding-block: clamp(5rem, 10vw, 8rem); /* 80 → 128 */
+}
+
+/* Linhas finas entre seções, no lugar de degradês. */
+html:has(.id-shield) .id-shield > section + section,
+html:has(.id-shield) .id-shield section.secao {
+  border-top: 1px solid var(--aip-linha);
+}
