@@ -21,7 +21,6 @@ const nextConfig: NextConfig = {
       { source: '/proposta/fundac/:caminho*', headers: [oculta] },
       // Landing de campanha e painel de leads: fora dos buscadores.
       { source: '/forms', headers: [oculta] },
-      { source: '/previa-identidade', headers: [oculta] },
       { source: '/admin/:caminho*', headers: [oculta] },
       { source: '/proposta/fundac/sw.js', headers: [oculta, { key: 'Service-Worker-Allowed', value: '/proposta/fundac' }, { key: 'Cache-Control', value: 'no-cache' }] },
     ];
@@ -37,6 +36,8 @@ const nextConfig: NextConfig = {
       { source: '/empresas', destination: '/solucoes/shoppings-e-varejo', permanent: true },
       { source: '/setor-publico', destination: '/solucoes/setor-publico', permanent: true },
       { source: '/tecnologia', destination: '/', permanent: true },
+      // Prévia da identidade nova, que agora vale no site todo.
+      { source: '/previa-identidade', destination: '/', permanent: false },
       { source: '/solucoes/estacionamentos', destination: '/', permanent: true },
     ];
   },

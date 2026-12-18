@@ -27,20 +27,16 @@ export default async function Rodape() {
     <footer className="border-t border-linha">
       <div className="margem grid grid-cols-2 gap-x-6 gap-y-12 py-16 sm:gap-x-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.1fr] lg:gap-x-12">
         <div className="col-span-2 flex flex-col items-start gap-8 lg:col-span-1">
-          {/* Assinatura: o nome centralizado embaixo do AIP, no mesmo desenho das
-              apresentações comerciais (texto com ~18% da altura do logo, espaçado). */}
-          <Link
-            href="/"
-            aria-label={d.rodape.inicio}
-            className="inline-flex flex-col items-center"
-          >
+          {/* Assinatura: o nome embaixo do AIP, com exatamente a largura do logo
+              (SVG com textLength: o espaçamento se ajusta sozinho a qualquer fonte).
+              "w-0 min-w-full": o SVG não alarga o bloco, só ocupa a largura do logo. */}
+          <Link href="/" aria-label={d.rodape.inicio} className="inline-grid">
             <LogoAIP className="h-11 text-white" />
-            <span
-              aria-hidden
-              className="mt-[0.55em] whitespace-nowrap text-[8px] font-medium uppercase tracking-[0.14em] text-white/70"
-            >
-              {d.comum.assinatura}
-            </span>
+            <svg aria-hidden viewBox="0 0 1000 52" className="mt-1.5 block w-0 min-w-full text-white/70">
+              <text x="0" y="42" textLength="1000" lengthAdjust="spacing" fill="currentColor" fontSize="50" fontWeight="500">
+                {d.comum.assinatura.toLocaleUpperCase("pt-BR")}
+              </text>
+            </svg>
           </Link>
           {/* Redes sociais: embaixo da marca, separadas dos canais de contato */}
           {INSTAGRAM && (

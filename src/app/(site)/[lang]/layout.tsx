@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Barlow, Barlow_Condensed, Roboto, Roboto_Condensed } from "next/font/google";
+import { Geist_Mono, Inter_Tight } from "next/font/google";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "../_config/contato";
 import Navegacao from "../_components/Navegacao";
@@ -8,13 +8,12 @@ import { ProvedorIdioma } from "../_i18n/Contexto";
 import { dicionario } from "../_i18n/dicionario";
 import { ehIdioma, HTML_LANG, IDIOMAS } from "../_i18n/idiomas";
 import "../site-theme.css";
+import "../identidade.css";
 
-const barlow = Barlow({ subsets: ["latin"], weight: ["300", "400", "500", "600"], variable: "--font-barlow", display: "swap" });
-const barlowCondensed = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-barlow-condensed", display: "swap" });
-// A Barlow não tem cirílico: nas páginas em russo o tema troca para a Roboto
-// (ver html:lang(ru) em site-theme.css). Sem preload: só baixa se for usada.
-const cirilico = Roboto({ subsets: ["cyrillic", "latin"], variable: "--font-cirilico", display: "swap", preload: false });
-const cirilicoTitulo = Roboto_Condensed({ subsets: ["cyrillic", "latin"], variable: "--font-cirilico-titulo", display: "swap", preload: false });
+// Identidade "editorial técnica" (ver identidade.css): Inter Tight nos textos e
+// Geist Mono nos rótulos, menu e botões. As duas têm cirílico (páginas em russo).
+const editorial = Inter_Tight({ subsets: ["latin", "cyrillic"], weight: ["300", "400", "500", "600"], variable: "--shield-editorial", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin", "cyrillic"], weight: ["400"], variable: "--shield-mono", display: "swap" });
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -43,7 +42,7 @@ export default async function SiteLayout({ children, params }: { children: React
   if (!ehIdioma(lang)) notFound();
   const d = dicionario(lang);
   return (
-    <html lang={HTML_LANG[lang]} data-scroll-behavior="smooth" className={`${barlow.variable} ${barlowCondensed.variable} ${cirilico.variable} ${cirilicoTitulo.variable}`}>
+    <html lang={HTML_LANG[lang]} data-scroll-behavior="smooth" className={`id-shield ${editorial.variable} ${mono.variable}`}>
       <body className="min-h-full">
         {/* Altura da tela medida uma vez (--vh-fixo = 1% dela). No navegador do Instagram a barra de baixo
             some e volta durante a rolagem e muda o svh: as seções de tela cheia mudavam de altura e a página

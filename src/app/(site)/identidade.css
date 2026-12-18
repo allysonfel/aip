@@ -1,11 +1,19 @@
 /*
- * Prévia da identidade "editorial técnica" (guia Shield X-BAT) com as cores da
- * AIP: preto, branco, cinzas e o ciano só na visão da IA. Muda tipografia,
- * formas e ritmo; não muda cor. Tudo preso a html:has(.id-shield), então só
- * vale na página /previa-identidade (a home de verdade não muda).
+ * Identidade "editorial técnica" (inspirada no guia Shield X-BAT) com as cores
+ * da AIP: preto, branco, cinzas e o ciano só na visão da IA. Muda tipografia,
+ * formas e ritmo; não muda cor. Vale onde o <html> tem a classe id-shield
+ * (site institucional e landing /forms). Fontes: Inter Tight (textos) e
+ * Geist Mono (rótulos), carregadas nos layouts como --shield-editorial e
+ * --shield-mono; elas têm cirílico, então valem também no russo.
  */
 
-html:has(.id-shield) {
+html.id-shield,
+html.id-shield:lang(ru) {
+  --font-barlow: var(--shield-editorial);
+  --font-barlow-condensed: var(--shield-editorial);
+}
+
+html.id-shield {
   --sh-editorial: var(--shield-editorial), system-ui, sans-serif;
   --sh-mono: var(--shield-mono), ui-monospace, monospace;
   --sh-superficie: #111111;
@@ -13,7 +21,7 @@ html:has(.id-shield) {
   --sh-borda: rgb(255 255 255 / 0.15);
 }
 
-html:has(.id-shield) body {
+html.id-shield body {
   font-family: var(--sh-editorial);
   letter-spacing: 0;
   counter-reset: secao;
@@ -21,35 +29,35 @@ html:has(.id-shield) body {
 
 /* ---------- títulos: grandes, finos, bem justos ---------- */
 
-html:has(.id-shield) :is(.titulo-hero, .titulo-tela, .titulo-secao, .titulo-coluna, .font-titulo) {
+html.id-shield :is(.titulo-hero, .titulo-tela, .titulo-secao, .titulo-coluna, .font-titulo) {
   font-family: var(--sh-editorial);
   font-weight: 400;
 }
 
-html:has(.id-shield) .titulo-hero {
+html.id-shield .titulo-hero {
   font-size: clamp(3rem, 8.4vw, 6.25rem); /* até 100px */
   line-height: 1;
   letter-spacing: -0.04em;
 }
 
-html:has(.id-shield) .titulo-tela {
+html.id-shield .titulo-tela {
   font-size: clamp(2.5rem, 5.6vw, 4.25rem); /* até 68px */
   line-height: 1.1;
   letter-spacing: -0.045em;
 }
 
-html:has(.id-shield) .titulo-secao {
+html.id-shield .titulo-secao {
   font-size: clamp(2.125rem, 4vw, 3rem); /* até 48px */
   line-height: 1.16;
   letter-spacing: -0.035em;
 }
 
 /* Numeração de seção em mono, como índice técnico: [ 01 ] */
-html:has(.id-shield) .titulo-secao {
+html.id-shield .titulo-secao {
   counter-increment: secao;
 }
 
-html:has(.id-shield) .titulo-secao::before {
+html.id-shield .titulo-secao::before {
   content: "[ " counter(secao, decimal-leading-zero) " ]";
   display: block;
   margin-bottom: 1.5rem;
@@ -60,19 +68,19 @@ html:has(.id-shield) .titulo-secao::before {
   color: var(--aip-cinza);
 }
 
-html:has(.id-shield) .id-shield h3.font-titulo {
+html.id-shield h3.font-titulo {
   letter-spacing: -0.03em;
 }
 
 /* ---------- corpo ---------- */
 
-html:has(.id-shield) .corpo {
+html.id-shield .corpo {
   font-size: 1.0625rem;
   line-height: 1.55;
 }
 
-html:has(.id-shield) .titulo-hero + p,
-html:has(.id-shield) .titulo-tela + p {
+html.id-shield .titulo-hero + p,
+html.id-shield .titulo-tela + p {
   font-size: clamp(1.0625rem, 1.6vw, 1.375rem); /* até 22px */
   line-height: 1.5;
   font-weight: 300;
@@ -80,49 +88,49 @@ html:has(.id-shield) .titulo-tela + p {
 
 /* ---------- rótulos, navegação e botões em mono, caixa alta ---------- */
 
-html:has(.id-shield) .rotulo {
+html.id-shield .rotulo {
   font-family: var(--sh-mono);
   font-size: 0.75rem;
   font-weight: 400;
   letter-spacing: 0.14em;
 }
 
-html:has(.id-shield) header nav > ul :is(a, button),
-html:has(.id-shield) header nav > div:last-child > :first-child {
+html.id-shield header nav > ul :is(a, button),
+html.id-shield header nav > div:last-child > :first-child {
   font-family: var(--sh-mono);
   font-size: 0.6875rem; /* 11px */
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
-html:has(.id-shield) header nav > ul :is(a, button) {
+html.id-shield header nav > ul :is(a, button) {
   border-radius: 0;
 }
 
 /* Menu suspenso: painel reto, sem sombra nem desfoque. */
-html:has(.id-shield) header .rounded-2xl,
-html:has(.id-shield) header .rounded-xl {
+html.id-shield header .rounded-2xl,
+html.id-shield header .rounded-xl {
   border-radius: 0;
 }
 
-html:has(.id-shield) header .shadow-2xl {
+html.id-shield header .shadow-2xl {
   box-shadow: none;
 }
 
-html:has(.id-shield) header [class*="backdrop-blur"] {
+html.id-shield header [class*="backdrop-blur"] {
   backdrop-filter: none;
   background: var(--sh-superficie);
   border-color: var(--sh-borda);
 }
 
 /* Menu do celular: títulos finos e justos. */
-html:has(.id-shield) #menu-movel .font-titulo {
+html.id-shield #menu-movel .font-titulo {
   font-weight: 400;
   letter-spacing: -0.035em;
 }
 
 /* Botões: retangulares, preenchidos com superfície escura, texto mono. */
-html:has(.id-shield) .botao {
+html.id-shield .botao {
   min-height: 3rem;
   gap: 1rem;
   border: 1px solid var(--sh-borda);
@@ -134,20 +142,20 @@ html:has(.id-shield) .botao {
   letter-spacing: 0.14em;
 }
 
-html:has(.id-shield) .botao:hover {
+html.id-shield .botao:hover {
   border-color: #fff;
   background: #fff;
   color: #000;
 }
 
-html:has(.id-shield) .botao-pequeno {
+html.id-shield .botao-pequeno {
   min-height: 2.5rem;
   padding: 0 1.125rem;
   font-size: 0.6875rem;
 }
 
 /* Setas do carrossel: quadradas. */
-html:has(.id-shield) .id-shield button.rounded-full {
+html.id-shield button.rounded-full {
   border-radius: 0;
   border-color: var(--sh-borda);
   background: var(--sh-superficie);
@@ -155,32 +163,32 @@ html:has(.id-shield) .id-shield button.rounded-full {
 
 /* ---------- formas: tudo reto ---------- */
 
-html:has(.id-shield) .id-shield :is(.rounded-2xl, .rounded-xl, .rounded-lg) {
+html.id-shield :is(.rounded-2xl, .rounded-xl, .rounded-lg) {
   border-radius: 0;
 }
 
 /* Cartões de segmento: moldura fina e rótulo mono no botão. */
-html:has(.id-shield) .id-shield .aspect-\[3\/4\] {
+html.id-shield .aspect-\[3\/4\] {
   outline: 1px solid var(--sh-borda);
   outline-offset: -1px;
 }
 
 /* Vídeo da seção "mais": moldura de mira nos cantos, como um HUD. */
-html:has(.id-shield) .id-shield video:not([aria-hidden]) {
+html.id-shield video:not([aria-hidden]) {
   border-radius: 0;
 }
 
 /* ---------- rodapé ---------- */
 
-html:has(.id-shield) footer .rotulo {
+html.id-shield footer .rotulo {
   color: var(--aip-cinza);
 }
 
-html:has(.id-shield) footer ul {
+html.id-shield footer ul {
   font-size: 0.875rem;
 }
 
-html:has(.id-shield) footer > div:last-child > div {
+html.id-shield footer > div:last-child > div {
   font-family: var(--sh-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.14em;
@@ -189,12 +197,19 @@ html:has(.id-shield) footer > div:last-child > div {
 
 /* ---------- ritmo: 12 / 20 / 40 / 80 / 128 ---------- */
 
-html:has(.id-shield) .id-shield .secao {
+html.id-shield .secao {
   padding-block: clamp(5rem, 10vw, 8rem); /* 80 → 128 */
 }
 
 /* Linhas finas entre seções, no lugar de degradês. */
-html:has(.id-shield) .id-shield > section + section,
-html:has(.id-shield) .id-shield section.secao {
+html.id-shield .pagina-entra > section + section,
+html.id-shield section.secao {
   border-top: 1px solid var(--aip-linha);
+}
+
+/* Seções que já têm rótulo próprio ("Inovação", "O problema"...) ficam sem o
+   número, para não empilhar dois rótulos. */
+html.id-shield :has(> .rotulo) > .titulo-secao::before,
+html.id-shield .rotulo + * .titulo-secao::before {
+  content: none;
 }
