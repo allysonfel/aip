@@ -32,8 +32,8 @@ export default async function Rodape() {
               "w-0 min-w-full": o SVG não alarga o bloco, só ocupa a largura do logo. */}
           <Link href="/" aria-label={d.rodape.inicio} className="inline-grid">
             <LogoAIP className="h-11 text-white" />
-            <svg aria-hidden viewBox="0 0 1000 52" className="mt-1.5 block w-0 min-w-full text-white/70">
-              <text x="0" y="42" textLength="1000" lengthAdjust="spacing" fill="currentColor" fontSize="50" fontWeight="500">
+            <svg aria-hidden viewBox="0 0 1000 64" className="mt-0.5 block w-0 min-w-full text-white/70">
+              <text x="0" y="54" textLength="1000" lengthAdjust="spacing" fill="currentColor" fontSize="50" fontWeight="500">
                 {d.comum.assinatura.toLocaleUpperCase("pt-BR")}
               </text>
             </svg>
