@@ -5,7 +5,7 @@ import { Icone, type NomeIcone } from "../../_compartilhado/Icones";
 import { LogoAIPNome } from "../../_compartilhado/Logos";
 import { Marca, Moldura, Rotulo, useNavegacao } from "../../_compartilhado/Moldura";
 import { Conta, d, Slide } from "../../_compartilhado/slide";
-import { SimulacaoPlantas } from "./Plantas";
+import { PlantaPiso } from "./Plantas";
 import { AppSeguranca, Mini, Painel, type NomeMini } from "./Visuais";
 
 // Proposta comercial exclusiva do Shopping Difusora (página oculta: sem link no
@@ -13,7 +13,7 @@ import { AppSeguranca, Mini, Painel, type NomeMini } from "./Visuais";
 // anteriores (um slide por tela, setas/PageUp/PageDown/espaço, F para tela
 // cheia), com a identidade nova da AIP.
 
-const TOTAL = 13;
+const TOTAL = 14;
 
 function LogoDifusora({ className = "" }: { className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- logo do cliente em PNG transparente, sem otimização.
@@ -22,17 +22,18 @@ function LogoDifusora({ className = "" }: { className?: string }) {
 
 /* ------------------------------ peças ------------------------------ */
 
-type Cartao = { mini: NomeMini; titulo: string; texto?: string };
+type Cartao = { mini: NomeMini; titulo: string; texto?: string; destaque?: boolean };
 
 function Cartoes({ itens, colunas = "sm:grid-cols-2 lg:grid-cols-3", inicio = 200, deitado = false }: { itens: Cartao[]; colunas?: string; inicio?: number; deitado?: boolean }) {
   return (
     <ul className={`grid gap-[clamp(0.6rem,1vw,1rem)] ${colunas}`}>
       {itens.map((c, i) => (
-        <li key={c.titulo} className={`ap-in df-cartao flex gap-4 p-[clamp(0.8rem,1.2vw,1.2rem)] sm:flex-col sm:gap-3 ${deitado ? "lg:flex-row lg:items-center lg:gap-4" : ""}`} style={d(inicio + i * 70)}>
+        <li key={c.titulo} className={`ap-in df-cartao flex gap-4 p-[clamp(0.8rem,1.2vw,1.2rem)] sm:flex-col sm:gap-3 ${deitado ? "lg:flex-row lg:items-center lg:gap-4" : ""} ${c.destaque ? "!border-[#FF6343]/60 !bg-[#FF6343]/[0.06]" : ""}`} style={d(inicio + i * 70)}>
           <div className={`w-[38%] shrink-0 sm:w-full ${deitado ? "lg:w-[44%]" : ""}`}>
             <Mini nome={c.mini} />
           </div>
           <div className="min-w-0">
+            {c.destaque && <span className="df-mono mb-2 inline-block border border-[#FF6343]/60 px-1.5 py-0.5 text-[0.55rem] text-[#FF6343]">Destaque</span>}
             <h3 className="font-titulo text-[clamp(1.05rem,min(1.3vw,2.3vh),1.45rem)] leading-[1.15] tracking-[-0.02em] text-white">{c.titulo}</h3>
             {c.texto && <p className="mt-1.5 text-[clamp(0.82rem,min(0.92vw,1.7vh),1rem)] leading-snug text-white/55">{c.texto}</p>}
           </div>
@@ -47,7 +48,7 @@ function Fluxo() {
   const etapas: { icone: NomeIcone; titulo: string; texto: string }[] = [
     { icone: "camera", titulo: "Ver", texto: "As câmeras que o shopping já tem passam a ser lidas pela IA, o tempo todo." },
     { icone: "ia", titulo: "Entender", texto: "A IA reconhece pessoas, veículos, comportamentos e movimento." },
-    { icone: "alerta", titulo: "Agir", texto: "O alerta chega na hora a quem precisa, e os dados viram decisão." },
+    { icone: "alerta", titulo: "Agir", texto: "O alerta chega na hora a quem precisa, e tudo fica reunido num painel único." },
   ];
   const inicio = 450;
   const dur = 1400;
@@ -147,14 +148,15 @@ const DESAFIOS: { icone: NomeIcone; titulo: string; texto: string }[] = [
 ];
 
 const SEGURANCA: Cartao[] = [
+  { mini: "fogo", titulo: "Detecção de fumaça e incêndio", texto: "A IA identifica fumaça e fogo e avisa na hora, com foto e local, antes de o incêndio se espalhar.", destaque: true },
   { mini: "placas", titulo: "Leitura de placas no estacionamento", texto: "Na entrada e na saída, com lista de restrição e alerta de veículo parado por tempo anormal." },
   { mini: "cerca", titulo: "Cerca digital fora do horário", texto: "Docas, áreas técnicas, telhado e estacionamento à noite." },
-  { mini: "briga", titulo: "Briga, correria, aglomeração, fumaça e fogo", texto: "Situações fora do normal avisadas na hora." },
+  { mini: "briga", titulo: "Briga, correria e aglomeração repentina", texto: "Situações fora do normal avisadas na hora." },
   { mini: "crianca", titulo: "Criança perdida", texto: "Os pais descrevem a roupa e a busca visual localiza a criança em minutos." },
   { mini: "caida", titulo: "Pessoa caída e emergência", texto: "Alerta imediato para a equipe prestar socorro." },
   { mini: "restricao", titulo: "Lista de restrição do shopping", texto: "Pessoas com histórico de ocorrência no local." },
   { mini: "busca", titulo: "Busca visual por características", texto: "Roupa, cor e horário, sempre com confirmação humana." },
-  { mini: "alertas", titulo: "Alertas na hora", texto: "No aplicativo e no WhatsApp da equipe de segurança." },
+  { mini: "alertas", titulo: "Alertas no app e no WhatsApp", texto: "Da segurança e dos responsáveis do shopping (gerência, administração, manutenção), cada um só com os alertas da sua área." },
   { mini: "orgaos", titulo: "Integração com os órgãos de segurança", texto: "Alertas, imagens e clipes enviados de forma rápida às autoridades da cidade." },
 ];
 
@@ -262,13 +264,16 @@ export default function Apresentacao() {
             <div className="ap-fade mt-[clamp(2rem,7vh,4.5rem)]" style={d(250)}>
               <Fluxo />
             </div>
-            <ul className="mt-[clamp(1.75rem,5.5vh,3.5rem)] flex flex-wrap gap-2.5 md:justify-center">
-              {["Alerta na hora", "Segurança", "Informação para o negócio"].map((c, i) => (
-                <li key={c} className="ap-in df-mono border border-white/15 px-[1.1em] py-[0.55em] text-[0.7rem] text-white/75" style={d(2100 + i * 90)}>
-                  {c}
-                </li>
-              ))}
-            </ul>
+            <div className="ap-in mt-[clamp(1.75rem,5.5vh,3.5rem)] border-t border-white/10 pt-[clamp(1rem,3vh,1.75rem)] md:text-center" style={d(2100)}>
+              <p className="text-[clamp(0.95rem,min(1.15vw,2.1vh),1.25rem)] text-white/85">Tudo centralizado em um painel único, no computador e no celular:</p>
+              <ul className="mt-3 flex flex-wrap gap-2 md:justify-center">
+                {["Alertas", "Mapa das plantas", "Câmeras", "Fluxo", "Relatórios"].map((c) => (
+                  <li key={c} className="df-mono border border-[#5FD3FF]/35 px-[1em] py-[0.5em] text-[0.66rem] text-[#5FD3FF]">
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </Slide>
 
@@ -281,7 +286,7 @@ export default function Apresentacao() {
                 <Titulo className="max-w-[24ch]">Ver antes, agir na hora.</Titulo>
               </div>
             </div>
-            <Cartoes itens={SEGURANCA} deitado />
+            <Cartoes itens={SEGURANCA} colunas="sm:grid-cols-2 lg:grid-cols-5" />
           </div>
         </Slide>
 
@@ -314,29 +319,36 @@ export default function Apresentacao() {
           </div>
         </Slide>
 
-        {/* 7 · Simulação nas plantas */}
-        <Slide id="simulacao" rotulo="Simulação nas plantas do shopping" className="!py-[clamp(3.5rem,7vh,5rem)]">
-          <div className="ap-margem">
-            <div className="mb-[clamp(1rem,2.6vh,1.75rem)]">
-              <Rotulo>Simulação · Shopping Difusora</Rotulo>
-              <Titulo atraso={60} className="max-w-[30ch] !text-[clamp(1.9rem,min(3.4vw,6vh),4.25rem)]">
-                O shopping visto pela IA.
-              </Titulo>
+        {/* 7 e 8 · Simulação nas plantas (um slide por piso, sem cliques: também vira PDF) */}
+        {(
+          [
+            ["simulacao-1-piso", "piso1", "O shopping visto pela IA: 1º piso."],
+            ["simulacao-subsolo", "subsolo", "O shopping visto pela IA: subsolo."],
+          ] as const
+        ).map(([id, piso, titulo]) => (
+          <Slide key={id} id={id} rotulo={titulo} className="!py-[clamp(3.5rem,7vh,5rem)]">
+            <div className="ap-margem">
+              <div className="mb-[clamp(1rem,2.6vh,1.75rem)]">
+                <Rotulo>Simulação · Shopping Difusora</Rotulo>
+                <Titulo atraso={60} className="max-w-[34ch] !text-[clamp(1.9rem,min(3.4vw,6vh),4.25rem)]">
+                  {titulo}
+                </Titulo>
+              </div>
+              <div className="ap-in" style={d(180)}>
+                <PlantaPiso piso={piso} />
+              </div>
             </div>
-            <div className="ap-in" style={d(180)}>
-              <SimulacaoPlantas />
-            </div>
-          </div>
-        </Slide>
+          </Slide>
+        ))}
 
         {/* 8 · Painel e aplicativos */}
         <Slide id="painel-e-aplicativos" rotulo="Painel e aplicativos">
           <div className="ap-margem grid items-center gap-x-[4vw] gap-y-10 lg:grid-cols-[0.7fr_1.3fr]">
             <div>
               <Rotulo>Painel e aplicativos</Rotulo>
-              <Titulo>Tudo num painel só. E a segurança com o alerta na mão.</Titulo>
+              <Titulo>Um painel único para tudo. E o alerta na mão de quem precisa.</Titulo>
               <ul className="mt-[clamp(1.25rem,4vh,2.5rem)] space-y-[clamp(0.5rem,1.6vh,1rem)]">
-                {["Mapa do shopping com as camadas da IA", "Alertas com imagem, local e horário", "Fluxo hora a hora e comparativos", "Relatórios para a diretoria e o comercial", "App da segurança no celular"].map((t, i) => (
+                {["Alertas, mapa das plantas, câmeras, fluxo e relatórios no mesmo painel", "No computador e no celular", "Alertas com imagem, local e horário", "App da segurança no celular", "WhatsApp dos responsáveis: gerência, administração e manutenção, cada um com os alertas da sua área"].map((t, i) => (
                   <li key={t} className="ap-in ap-pequeno flex gap-3.5 text-white/75" style={d(220 + i * 90)}>
                     <Marca />
                     {t}

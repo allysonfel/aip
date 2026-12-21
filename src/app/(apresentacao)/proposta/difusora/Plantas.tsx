@@ -489,37 +489,28 @@ const PISOS: { id: "piso1" | "subsolo"; nome: string; camadas: DefCamada[] }[] =
 
 const TODAS = Object.fromEntries(PISOS.flatMap((p) => p.camadas.map((c) => [c.id, true])));
 
-export function SimulacaoPlantas() {
-  const [piso, setPiso] = useState<"piso1" | "subsolo">("piso1");
-  const [camadas, setCamadas] = useState<Record<string, boolean>>(TODAS);
+/**
+ * Uma planta com todas as camadas ligadas e a legenda fixa ao lado (sem
+ * cliques: a proposta também vira PDF). Um slide por piso.
+ */
+export function PlantaPiso({ piso }: { piso: "piso1" | "subsolo" }) {
   const atual = PISOS.find((p) => p.id === piso)!;
-  const alterna = (id: string) => setCamadas((c) => ({ ...c, [id]: !c[id] }));
-
   return (
-    <div className="grid gap-[clamp(1rem,2.4vh,1.75rem)] lg:grid-cols-[minmax(15rem,0.28fr)_1fr] lg:items-start lg:gap-x-[2.5vw]">
-      {/* controles */}
+    <div className="grid gap-[clamp(1rem,2.4vh,1.75rem)] lg:grid-cols-[minmax(14rem,0.26fr)_1fr] lg:items-start lg:gap-x-[2.5vw]">
       <div className="flex flex-col gap-[clamp(0.9rem,2.2vh,1.5rem)]">
-        <div role="tablist" aria-label="Escolha o piso" className="flex gap-2">
-          {PISOS.map((p) => (
-            <button key={p.id} type="button" role="tab" aria-selected={piso === p.id} aria-controls="df-planta" onClick={() => setPiso(p.id)} className="df-botao flex-1 justify-center">
-              {p.nome}
-            </button>
-          ))}
-        </div>
+        <p className="df-mono border border-white/55 bg-[#1c1f22] px-4 py-2.5 text-center text-[0.75rem] text-white">{atual.nome}</p>
         <div>
-          <p className="df-mono mb-2.5 text-[0.68rem] text-white/45">Camadas · toque para ligar e desligar</p>
-          <ul className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+          <p className="df-mono mb-2.5 text-[0.68rem] text-white/45">Camadas da IA</p>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 lg:grid-cols-1">
             {atual.camadas.map((c) => (
-              <li key={c.id}>
-                <button type="button" aria-pressed={camadas[c.id]} onClick={() => alterna(c.id)} className="df-botao w-full">
-                  <span className="df-ponto" style={{ background: c.cor }} />
-                  <span className="truncate">{c.nome}</span>
-                </button>
+              <li key={c.id} className="df-mono flex items-center gap-2.5 text-[0.7rem] text-white/85">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c.cor }} />
+                {c.nome}
               </li>
             ))}
           </ul>
         </div>
-        <ul className="hidden gap-2 text-[0.78rem] leading-snug text-white/55 lg:grid">
+        <ul className="grid gap-2 border-t border-white/10 pt-4 text-[0.78rem] leading-snug text-white/55">
           <li className="flex items-center gap-2.5">
             <span className="h-2.5 w-2.5 shrink-0" style={{ background: C }} />
             Leitura da IA (fluxo, contagem, busca)
@@ -531,16 +522,14 @@ export function SimulacaoPlantas() {
         </ul>
       </div>
 
-      {/* planta */}
       <div className="min-w-0">
         <div className="relative border border-white/10 bg-[#050607]">
-          <div className="df-rolagem" id="df-planta" role="tabpanel" aria-label={`Planta do ${atual.nome} com as camadas da IA`}>
-            <svg viewBox="0 0 1000 680" className="df-planta block h-auto w-full min-w-[46rem] lg:max-h-[calc(100svh-19rem)] lg:min-w-0" fill="none" role="img" aria-label={`Simulação ilustrativa da planta do ${atual.nome}`}>
+          <div className="df-rolagem">
+            <svg viewBox="0 0 1000 680" className="df-planta block h-auto w-full min-w-[46rem] lg:max-h-[calc(100svh-19rem)] lg:min-w-0" fill="none" role="img" aria-label={`Simulação ilustrativa da planta do ${atual.nome} com as camadas da IA`}>
               <Defs />
-              {piso === "piso1" ? <Piso1 camadas={camadas} /> : <Subsolo camadas={camadas} />}
+              {piso === "piso1" ? <Piso1 camadas={TODAS} /> : <Subsolo camadas={TODAS} />}
             </svg>
           </div>
-          {/* cantos do visor */}
           <span aria-hidden className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l border-t border-white/40" />
           <span aria-hidden className="pointer-events-none absolute right-2 top-2 h-3 w-3 border-r border-t border-white/40" />
           <span aria-hidden className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b border-l border-white/40" />

@@ -44,6 +44,7 @@ export type NomeMini =
   | "placas"
   | "cerca"
   | "briga"
+  | "fogo"
   | "crianca"
   | "caida"
   | "restricao"
@@ -95,10 +96,24 @@ const MINIS: Record<NomeMini, ReactNode> = {
       <g className="df-cruza" style={v({ "--dx": "22px", "--dur": "1.4s", "--atraso": "-.4s" })}>
         <Pessoa x={74} y={62} cor="#fff" />
       </g>
-      <circle cx="128" cy="40" r="10" fill={Q} fillOpacity="0.22" className="ap-respira" />
-      <circle cx="122" cy="30" r="7" fill="rgb(255 255 255 / 0.16)" className="ap-respira" style={{ animationDelay: "1s" }} />
-      <circle cx="134" cy="24" r="5" fill="rgb(255 255 255 / 0.12)" className="ap-respira" style={{ animationDelay: "2s" }} />
-      <path d="M128 66c-6-6 0-10 0-16 6 6 7 10 0 16z" fill={Q} fillOpacity="0.85" />
+      <g className="df-cruza" style={v({ "--dx": "18px", "--dur": "1.3s", "--atraso": "-.8s" })}>
+        <Pessoa x={110} y={60} cor="#fff" />
+      </g>
+      <circle cx="80" cy="50" r="40" stroke={Q} strokeOpacity="0.5" strokeDasharray="3 4" />
+    </>
+  ),
+  fogo: (
+    <>
+      <path d="M20 80H140" stroke={F} />
+      <circle cx="74" cy="34" r="14" fill="rgb(255 255 255 / 0.14)" className="ap-respira" />
+      <circle cx="90" cy="24" r="10" fill="rgb(255 255 255 / 0.1)" className="ap-respira" style={{ animationDelay: "1.2s" }} />
+      <circle cx="62" cy="22" r="8" fill="rgb(255 255 255 / 0.08)" className="ap-respira" style={{ animationDelay: "2.2s" }} />
+      <path d="M80 78c-14-8-12-20-4-30 0 8 4 10 7 10-2-10 4-18 10-22-2 10 8 16 8 26 0 10-8 14-21 16z" fill={Q} fillOpacity="0.9" className="df-pisca" style={v({ "--dur": "1.4s" })} />
+      <path d="M82 78c-6-4-5-10-1-14 1 4 3 5 5 5 0-4 2-7 4-8 0 6 4 8 2 12-1 3-4 5-10 5z" fill="#FFB547" />
+      <Cantos x={52} y={12} w={60} h={70} cor={Q} />
+      <text x="130" y="20" textAnchor="middle" fontSize="7" fill={Q} fontFamily="var(--df-mono)" letterSpacing="1">
+        21:08
+      </text>
     </>
   ),
   crianca: (
@@ -331,7 +346,7 @@ export function Painel() {
         <div className="flex items-center gap-4">
           <LogoAIP className="h-[clamp(0.8rem,1.1vw,1.05rem)] text-white" />
           <div className="df-mono hidden gap-1 text-[0.62rem] text-white/55 sm:flex">
-            {["Mapa", "Alertas", "Fluxo", "Relatórios"].map((u, i) => (
+            {["Mapa", "Alertas", "Câmeras", "Fluxo", "Relatórios"].map((u, i) => (
               <span key={u} className={`px-2.5 py-1 ${i === 0 ? "bg-white/10 text-white" : ""}`}>
                 {u}
               </span>
