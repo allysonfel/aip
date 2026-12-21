@@ -299,18 +299,15 @@ export default function Apresentacao() {
           <div className="ap-margem grid items-center gap-x-[5vw] gap-y-10 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
               <Rotulo>03 · Operação</Rotulo>
-              <Titulo>A rotina do shopping guiada pelo movimento.</Titulo>
+              <Titulo>O estacionamento visto em tempo real.</Titulo>
               <p className="ap-in ap-texto mt-[clamp(0.9rem,2.5vh,1.6rem)] max-w-[36ch]" style={d(160)}>
-                A equipe age quando precisa, e não só pela escala do dia.
+                Quantas vagas estão livres e onde, a qualquer momento.
               </p>
             </div>
             <Cartoes
-              colunas="sm:grid-cols-2"
+              colunas="sm:max-w-[34rem]"
               inicio={260}
-              itens={[
-                { mini: "banheiro", titulo: "Limpeza dos banheiros pelo uso", texto: "O fluxo de uso aciona a equipe de limpeza na hora certa." },
-                { mini: "vagas", titulo: "Vagas do estacionamento em tempo real", texto: "Ocupação ao vivo, por setor, no painel e no aplicativo." },
-              ]}
+              itens={[{ mini: "vagas", titulo: "Vagas do estacionamento em tempo real", texto: "Ocupação ao vivo, por setor, no painel e no aplicativo." }]}
             />
           </div>
         </Slide>

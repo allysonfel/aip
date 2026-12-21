@@ -295,32 +295,6 @@ function Piso1({ camadas }: { camadas: Record<string, boolean> }) {
         <Etiqueta x={330} y={128} w={196} titulo="BUSCA VISUAL · CONFIRMADA" valor="Criança localizada · 2 min" />
       </Camada>
 
-      {/* banheiros: uso e limpeza */}
-      <Camada ligada={camadas.banheiros}>
-        <Uso x={790} y={205} nome="WC 1" />
-        <Uso x={705} y={480} nome="WC 2" atraso={-4.5} />
-      </Camada>
-    </g>
-  );
-}
-
-/** Indicador de uso do banheiro: barra que enche e aviso de limpeza. */
-function Uso({ x, y, nome, atraso = 0 }: { x: number; y: number; nome: string; atraso?: number }) {
-  const s = { animationDelay: `${atraso}s` };
-  return (
-    <g>
-      <rect x={x} y={y} width="90" height="34" fill="rgb(5 6 8 / 0.92)" stroke="rgb(255 255 255 / 0.25)" />
-      <text x={x + 8} y={y + 13} fontSize="9" letterSpacing="1.4" fill="rgb(255 255 255 / 0.6)">
-        {nome} · USO
-      </text>
-      <rect x={x + 8} y={y + 20} width="74" height="6" fill="rgb(255 255 255 / 0.08)" />
-      <rect x={x + 8} y={y + 20} width="74" height="6" fill={C} className="df-enche" style={s} />
-      <g className="df-aviso" style={s}>
-        <rect x={x} y={y + 38} width="118" height="20" fill={Q} fillOpacity="0.14" stroke={Q} strokeOpacity="0.7" />
-        <text x={x + 8} y={y + 52} fontSize="9.5" letterSpacing="1" fill="#fff">
-          LIMPEZA ACIONADA
-        </text>
-      </g>
     </g>
   );
 }
@@ -499,7 +473,6 @@ const PISOS: { id: "piso1" | "subsolo"; nome: string; camadas: DefCamada[] }[] =
       { id: "pouco", nome: "Pouco movimento", cor: "#ffffff" },
       { id: "aglomeracao", nome: "Aglomeração", cor: Q },
       { id: "busca", nome: "Busca visual", cor: C },
-      { id: "banheiros", nome: "Uso dos banheiros", cor: C },
     ],
   },
   {

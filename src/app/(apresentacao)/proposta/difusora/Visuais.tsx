@@ -58,7 +58,6 @@ export type NomeMini =
   | "permanencia"
   | "eventos"
   | "relatorio"
-  | "banheiro"
   | "vagas"
   | "lojista"
   | "furto";
@@ -273,21 +272,6 @@ const MINIS: Record<NomeMini, ReactNode> = {
       ))}
     </>
   ),
-  banheiro: (
-    <>
-      <g stroke="#fff" strokeOpacity="0.7" strokeWidth="1.3">
-        <circle cx="62" cy="26" r="3" />
-        <path d="M62 30v14M57 35h10" />
-        <circle cx="98" cy="26" r="3" />
-        <path d="M98 30l-6 12h12zM98 42v4" />
-      </g>
-      <rect x="30" y="58" width="100" height="8" fill="rgb(255 255 255 / 0.08)" />
-      <rect x="30" y="58" width="100" height="8" fill={C} className="df-enche" />
-      <text x="80" y="80" textAnchor="middle" fontSize="7" fill={Q} fontFamily="var(--df-mono)" letterSpacing="1" className="df-aviso">
-        LIMPEZA ACIONADA
-      </text>
-    </>
-  ),
   vagas: (
     <>
       {Array.from({ length: 16 }, (_, i) => {
@@ -333,7 +317,7 @@ const ALERTAS = [
   { hora: "19:42", local: "Corredor B", tipo: "Criança localizada", status: "Confirmado", aberto: true },
   { hora: "19:37", local: "Praça de Eventos", tipo: "Aglomeração", status: "Em andamento", aberto: true },
   { hora: "19:21", local: "Estacionamento · Entrada", tipo: "Placa em lista de restrição", status: "Equipe avisada", aberto: false },
-  { hora: "18:58", local: "WC 2 · 1º piso", tipo: "Limpeza acionada", status: "Concluído", aberto: false },
+  { hora: "18:58", local: "Estacionamento · Setor C", tipo: "Veículo parado por tempo anormal", status: "Verificado", aberto: false },
 ];
 
 const HORAS = [22, 30, 41, 48, 44, 52, 61, 70, 66, 74, 88, 80];
