@@ -177,14 +177,16 @@ const BENEFICIOS: { icone: NomeIcone; titulo: string }[] = [
   { icone: "semTroca", titulo: "Usa as câmeras que já existem: sem obra e sem trocar tudo" },
 ];
 
-/* Investimento: mesma referência de câmera com IA embarcada da proposta
-   anterior (Intelbras VIP 9460 ULTRA IA FT, menor preço encontrado). */
+/* Investimento: mesma câmera com IA embarcada da proposta anterior
+   (Intelbras VIP 9460 ULTRA IA FT), pelo preço da ata federal. A AIP parte
+   de R$ 200 por câmera/mês e cai com a quantidade: R$ 180 com 40 câmeras. */
 const EXEMPLO_CAMERAS = 40;
-const PRECO_EMBARCADA = 8199;
-const AIP_POR_CAMERA = 200;
-const TOTAL_EMBARCADA = EXEMPLO_CAMERAS * PRECO_EMBARCADA; // 327.960
-const AIP_MES = EXEMPLO_CAMERAS * AIP_POR_CAMERA; // 8.000
-const MESES_EQUIVALENTES = Math.floor(TOTAL_EMBARCADA / AIP_MES); // 40
+const PRECO_EMBARCADA = 13852;
+const AIP_BASE = 200;
+const AIP_POR_CAMERA = 180;
+const TOTAL_EMBARCADA = EXEMPLO_CAMERAS * PRECO_EMBARCADA; // 554.080
+const AIP_MES = EXEMPLO_CAMERAS * AIP_POR_CAMERA; // 7.200
+const MESES_EQUIVALENTES = Math.floor(TOTAL_EMBARCADA / AIP_MES); // 76
 
 const EXCLUSIVO = ["Segurança completa", "Busca visual", "Leitura de placas", "Integração com os órgãos de segurança", "Inteligência do negócio", "Tudo em um só painel", "Atualizações contínuas"];
 
@@ -428,7 +430,7 @@ export default function Apresentacao() {
               <div className="ap-in df-cartao p-[clamp(1rem,1.8vw,1.75rem)]" style={d(280)}>
                 <p className="text-[clamp(0.9rem,min(1.05vw,1.95vh),1.15rem)] text-white/70">Trocar por câmeras com IA embarcada</p>
                 <p className="mt-1 text-[0.8rem] text-white/45">
-                  {EXEMPLO_CAMERAS} × R$ {PRECO_EMBARCADA.toLocaleString("pt-BR")}, só em equipamento, pago no início
+                  {EXEMPLO_CAMERAS} × R$ {PRECO_EMBARCADA.toLocaleString("pt-BR")} (ata federal), só em equipamento, pago no início
                 </p>
                 <div className="mt-3 h-[clamp(1.6rem,3.6vh,2.25rem)] bg-white/[0.05]">
                   <div className="ap-linha-x h-full w-full bg-white/70" style={{ "--d": "500ms", "--t": "1200ms" } as CSSProperties} />
@@ -439,7 +441,10 @@ export default function Apresentacao() {
               </div>
               <div className="ap-in mt-[clamp(0.6rem,1.2vw,1rem)] border border-[#5FD3FF]/45 bg-[#5FD3FF]/[0.05] p-[clamp(1rem,1.8vw,1.75rem)]" style={d(420)}>
                 <p className="text-[clamp(0.9rem,min(1.05vw,1.95vh),1.15rem)] text-white">Com a AIP</p>
-                <p className="mt-1 text-[0.8rem] text-white/55">As mesmas {EXEMPLO_CAMERAS} câmeras que o shopping já tem, a partir de</p>
+                <p className="mt-1 text-[0.8rem] text-white/55">
+                  As mesmas {EXEMPLO_CAMERAS} câmeras que o shopping já tem: valor regressivo de <span className="text-white/40 line-through">R$ {AIP_BASE}</span>{" "}
+                  <span className="text-white">R$ {AIP_POR_CAMERA}</span> por câmera/mês
+                </p>
                 <div className="mt-3 h-[clamp(1.6rem,3.6vh,2.25rem)] bg-white/[0.05]">
                   <div className="ap-linha-x h-full bg-[#5FD3FF]" style={{ width: `${Math.max(3, (AIP_MES / TOTAL_EMBARCADA) * 100)}%`, "--d": "900ms", "--t": "700ms" } as CSSProperties} />
                 </div>
@@ -452,7 +457,7 @@ export default function Apresentacao() {
                 </p>
               </div>
               <p className="ap-fade mt-3 text-[clamp(0.6rem,1.1vh,0.74rem)] leading-relaxed text-white/35" style={d(1200)}>
-                Referência: Intelbras VIP 9460 ULTRA IA FT, menor preço encontrado (R$ 8.199, Rede Loja · redeloja.com.br). Na ata de registro de preço federal (lfcgoverno.com.br) ela sai por R$ 13.852, e o maior preço encontrado foi R$ 17.678 (NJR Tecnologia · njrtecnologia.com.br). Preços consultados em novembro de 2026, sem instalação, servidor e software. Valor da AIP ilustrativo, a partir de R$ 200 por câmera/mês, definido após o mapeamento.
+                Referência: Intelbras VIP 9460 ULTRA IA FT por R$ 13.852 na ata de registro de preço federal (lfcgoverno.com.br). O maior preço encontrado foi R$ 17.678 (NJR Tecnologia · njrtecnologia.com.br). Preços consultados em novembro de 2026, sem instalação, servidor e software. Valor da AIP ilustrativo, com desconto regressivo para 40 câmeras; o valor final é definido após o mapeamento.
               </p>
             </div>
           </div>
