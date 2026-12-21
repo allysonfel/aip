@@ -104,7 +104,7 @@ function Entrada({ x, y, lado, nome }: { x: number; y: number; lado: "baixo" | "
 function Etiqueta({ x, y, w, titulo, valor, cor = C, alinhar = "esquerda" }: { x: number; y: number; w: number; titulo: string; valor: ReactNode; cor?: string; alinhar?: "esquerda" | "direita" }) {
   const x0 = alinhar === "direita" ? x - w : x;
   return (
-    <g>
+    <g className="df-so-desktop">
       <rect x={x0} y={y} width={w} height="38" fill="rgb(5 6 8 / 0.92)" stroke={cor} strokeOpacity="0.55" />
       <rect x={x0} y={y} width="3" height="38" fill={cor} />
       <text x={x0 + 12} y={y + 15} fontSize="9" letterSpacing="1.6" fill="rgb(255 255 255 / 0.55)">
@@ -112,6 +112,18 @@ function Etiqueta({ x, y, w, titulo, valor, cor = C, alinhar = "esquerda" }: { x
       </text>
       <text x={x0 + 12} y={y + 30} fontSize="12.5" fill="#fff">
         {valor}
+      </text>
+    </g>
+  );
+}
+
+/** Marcador numerado: no celular substitui as etiquetas (a lista fica embaixo do mapa). */
+function Marcador({ x, y, n, cor = C }: { x: number; y: number; n: number; cor?: string }) {
+  return (
+    <g className="df-so-celular">
+      <circle cx={x} cy={y} r="30" fill={cor} stroke="#050607" strokeWidth="5" />
+      <text x={x} y={y + 13} textAnchor="middle" fontSize="38" fontWeight="600" fill="#050607">
+        {n}
       </text>
     </g>
   );
@@ -244,6 +256,18 @@ function Piso1({ camadas }: { camadas: Record<string, boolean> }) {
         ESCADAS ROLANTES
       </text>
 
+      {/* fumaça e incêndio: bombeiros notificados */}
+      <Camada ligada={camadas.incendio}>
+        <circle cx="202" cy="512" r="30" fill="url(#df-calor-forte)" className="ap-respira" />
+        <circle cx="196" cy="490" r="12" fill="rgb(255 255 255 / 0.16)" className="ap-respira" />
+        <circle cx="210" cy="480" r="9" fill="rgb(255 255 255 / 0.12)" className="ap-respira" style={{ animationDelay: "1.2s" }} />
+        <path d="M202 530c-12-6-10-16-3-24 0 6 3 8 6 8-2-8 3-14 8-18-2 8 6 12 6 20 0 8-6 12-17 14z" fill={Q} className="df-pisca" style={{ "--dur": "1.4s" } as CSSProperties} />
+        <Cantos x={176} y={470} w={52} h={66} cor={Q} />
+        <circle cx="202" cy="505" r="34" fill="none" stroke={Q} className="ap-onda" />
+        <path d="M228 520H340" stroke={Q} strokeOpacity="0.6" className="df-so-desktop" />
+        <Etiqueta x={340} y={540} w={214} titulo="FUMAÇA DETECTADA · 21:08" valor="Bombeiros notificados" cor={Q} />
+      </Camada>
+
       {/* mapa de calor */}
       <Camada ligada={camadas.calor}>
         <Calor x={430} y={150} r={70} forte />
@@ -295,6 +319,15 @@ function Piso1({ camadas }: { camadas: Record<string, boolean> }) {
         <Etiqueta x={330} y={128} w={196} titulo="BUSCA VISUAL · CONFIRMADA" valor="Criança localizada · 2 min" />
       </Camada>
 
+      {/* marcadores do celular */}
+      <Marcador x={604} y={188} n={1} />
+      <Marcador x={236} y={460} n={2} cor={Q} />
+      <Marcador x={150} y={420} n={3} cor={Q} />
+      <Marcador x={146} y={234} n={4} cor="#ffffff" />
+      <Marcador x={740} y={196} n={5} />
+      <Marcador x={100} y={540} n={6} />
+      <Marcador x={900} y={246} n={6} />
+      <Marcador x={790} y={540} n={6} />
     </g>
   );
 }
@@ -405,18 +438,26 @@ function Subsolo({ camadas }: { camadas: Record<string, boolean> }) {
         </g>
         <line x1="240" y1="575" x2="300" y2="575" stroke="#fff" strokeWidth="3" className="df-cancela" />
         <line x1="450" y1="575" x2="510" y2="575" stroke="#fff" strokeWidth="3" className="df-cancela df-cancela-sai" />
-        <Placa x={166} y={626} placa="QYA4F21" texto="ENTRADA 14:32 · LIBERADO" />
-        <Placa x={380} y={626} placa="PEX7B09" texto="SAÍDA 14:35 · 2H11 NO LOCAL" />
-        <g>
-          <rect x="10" y="420" width="134" height="58" fill={Q} fillOpacity="0.1" stroke={Q} strokeOpacity="0.8" className="ap-respira" />
-          <text x="18" y="437" fontSize="8.5" letterSpacing="0.8" fill="rgb(255 255 255 / 0.7)">
+        <g className="df-so-desktop">
+          <Placa x={166} y={626} placa="QYA4F21" texto="ENTRADA 14:32 · LIBERADO" />
+          <Placa x={380} y={626} placa="PEX7B09" texto="SAÍDA 14:35 · 2H11 NO LOCAL" />
+        </g>
+        <g className="df-so-desktop">
+          <rect x="6" y="404" width="140" height="92" fill={Q} fillOpacity="0.1" stroke={Q} strokeOpacity="0.8" className="ap-respira" />
+          <text x="14" y="421" fontSize="8.5" letterSpacing="0.8" fill="rgb(255 255 255 / 0.7)">
             LISTA DE RESTRIÇÃO
           </text>
-          <text x="18" y="454" fontSize="12.5" fill="#fff">
+          <text x="14" y="438" fontSize="12.5" fill="#fff">
             KLM2C33
           </text>
-          <text x="18" y="469" fontSize="9" fill={Q}>
+          <text x="14" y="455" fontSize="8.5" letterSpacing="0.6" fill={Q}>
             ALERTA ENVIADO
+          </text>
+          <text x="14" y="472" fontSize="8.5" letterSpacing="0.6" fill="#fff">
+            ÓRGÃOS DE SEGURANÇA
+          </text>
+          <text x="14" y="485" fontSize="8.5" letterSpacing="0.6" fill="#fff">
+            NOTIFICADOS
           </text>
         </g>
       </Camada>
@@ -434,6 +475,13 @@ function Subsolo({ camadas }: { camadas: Record<string, boolean> }) {
         <Multidao cx={651} cy={300} rx={34} ry={150} n={46} semente={7} cor={C} />
         <Etiqueta x={706} y={372} w={150} titulo="PRAÇA DE EVENTOS" valor={`${publico} pessoas agora`} />
       </Camada>
+      {/* marcadores do celular */}
+      <Marcador x={214} y={598} n={1} />
+      <Marcador x={424} y={598} n={1} />
+      <Marcador x={70} y={450} n={2} cor={Q} />
+      <Marcador x={440} y={300} n={3} />
+      <Marcador x={880} y={505} n={4} cor={Q} />
+      <Marcador x={651} y={160} n={5} />
     </g>
   );
 }
@@ -468,6 +516,7 @@ const PISOS: { id: "piso1" | "subsolo"; nome: string; camadas: DefCamada[] }[] =
     id: "piso1",
     nome: "1º Piso",
     camadas: [
+      { id: "incendio", nome: "Fumaça e incêndio", cor: Q },
       { id: "calor", nome: "Mapa de calor", cor: Q },
       { id: "fluxo", nome: "Fluxo de pessoas", cor: C },
       { id: "pouco", nome: "Pouco movimento", cor: "#ffffff" },
@@ -486,6 +535,25 @@ const PISOS: { id: "piso1" | "subsolo"; nome: string; camadas: DefCamada[] }[] =
     ],
   },
 ];
+
+/** Lista dos marcadores (celular): o que cada número mostra na planta. */
+const LISTAS: Record<"piso1" | "subsolo", { n: number; cor: string; texto: string }[]> = {
+  piso1: [
+    { n: 1, cor: C, texto: "Busca visual: criança localizada no corredor em 2 minutos" },
+    { n: 2, cor: Q, texto: "Fumaça detectada às 21:08: bombeiros notificados" },
+    { n: 3, cor: Q, texto: "Aglomeração na Praça de Eventos: 86 pessoas" },
+    { n: 4, cor: "#ffffff", texto: "Área pouco movimentada: 38% abaixo da média" },
+    { n: 5, cor: C, texto: "Escadas rolantes: contagem de quem sobe e desce" },
+    { n: 6, cor: C, texto: "Entradas 1, 2 e 3: contagem de pessoas hora a hora" },
+  ],
+  subsolo: [
+    { n: 1, cor: C, texto: "Leitura de placas na entrada e na saída do estacionamento" },
+    { n: 2, cor: Q, texto: "Placa KLM2C33 em lista de restrição: órgãos de segurança notificados" },
+    { n: 3, cor: C, texto: "Vagas livres e ocupadas em tempo real" },
+    { n: 4, cor: Q, texto: "Cerca digital das 22h às 6h: movimento na doca às 02:14" },
+    { n: 5, cor: C, texto: "Praça de Eventos: contagem de público ao vivo" },
+  ],
+};
 
 const TODAS = Object.fromEntries(PISOS.flatMap((p) => p.camadas.map((c) => [c.id, true])));
 
@@ -524,8 +592,8 @@ export function PlantaPiso({ piso }: { piso: "piso1" | "subsolo" }) {
 
       <div className="min-w-0">
         <div className="relative border border-white/10 bg-[#050607]">
-          <div className="df-rolagem">
-            <svg viewBox="0 0 1000 680" className="df-planta block h-auto w-full min-w-[46rem] lg:max-h-[calc(100svh-19rem)] lg:min-w-0" fill="none" role="img" aria-label={`Simulação ilustrativa da planta do ${atual.nome} com as camadas da IA`}>
+          <div>
+            <svg viewBox="0 0 1000 680" className="df-planta block h-auto w-full lg:max-h-[calc(100svh-19rem)]" fill="none" role="img" aria-label={`Simulação ilustrativa da planta do ${atual.nome} com as camadas da IA`}>
               <Defs />
               {piso === "piso1" ? <Piso1 camadas={TODAS} /> : <Subsolo camadas={TODAS} />}
             </svg>
@@ -534,7 +602,7 @@ export function PlantaPiso({ piso }: { piso: "piso1" | "subsolo" }) {
           <span aria-hidden className="pointer-events-none absolute right-2 top-2 h-3 w-3 border-r border-t border-white/40" />
           <span aria-hidden className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b border-l border-white/40" />
           <span aria-hidden className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b border-r border-white/40" />
-          <span className="df-mono pointer-events-none absolute right-4 top-3 flex items-center gap-2 text-[0.62rem] text-white/70">
+          <span className="df-mono pointer-events-none absolute right-4 top-3 hidden items-center gap-2 text-[0.62rem] text-white/70 md:flex">
             <span className="relative flex h-1.5 w-1.5">
               <span className="ap-onda absolute inset-0 rounded-full bg-[#5FD3FF]" />
               <span className="relative h-1.5 w-1.5 rounded-full bg-[#5FD3FF]" />
@@ -542,7 +610,22 @@ export function PlantaPiso({ piso }: { piso: "piso1" | "subsolo" }) {
             {atual.nome}
           </span>
         </div>
-        <p className="df-mono mt-2 text-[0.62rem] text-white/40 lg:hidden">← Arraste para ver a planta inteira →</p>
+        <ol className="mt-3 grid gap-2 md:hidden">
+          {LISTAS[piso].map((l) => (
+            <li key={l.n} className="flex items-start gap-3 text-[0.9rem] leading-snug text-white/85">
+              <span className="df-mono flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-semibold text-[#050607]" style={{ background: l.cor }}>
+                {l.n}
+              </span>
+              {l.texto}
+            </li>
+          ))}
+          {piso === "piso1" && (
+            <li className="flex items-start gap-3 text-[0.9rem] leading-snug text-white/85">
+              <span aria-hidden className="h-6 w-6 shrink-0 rounded-full" style={{ background: "radial-gradient(circle, #FF6343 0%, #FFB547 45%, rgb(95 211 255 / 0.3) 100%)" }} />
+              Mapa de calor: onde o público circula e para
+            </li>
+          )}
+        </ol>
         <p className="mt-3 inline-flex items-center gap-2.5 border border-[#FF6343]/50 bg-[#FF6343]/[0.08] px-3 py-2 text-[clamp(0.78rem,min(0.9vw,1.7vh),0.95rem)] text-white/90">
           <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF6343]" />
           Simulação ilustrativa – posições reais definidas após o mapeamento das câmeras

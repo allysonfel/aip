@@ -13,7 +13,7 @@ import { AppSeguranca, Mini, Painel, type NomeMini } from "./Visuais";
 // anteriores (um slide por tela, setas/PageUp/PageDown/espaço, F para tela
 // cheia), com a identidade nova da AIP.
 
-const TOTAL = 14;
+const TOTAL = 16;
 
 function LogoDifusora({ className = "" }: { className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- logo do cliente em PNG transparente, sem otimização.
@@ -48,7 +48,7 @@ function Fluxo() {
   const etapas: { icone: NomeIcone; titulo: string; texto: string }[] = [
     { icone: "camera", titulo: "Ver", texto: "As câmeras que o shopping já tem passam a ser lidas pela IA, o tempo todo." },
     { icone: "ia", titulo: "Entender", texto: "A IA reconhece pessoas, veículos, comportamentos e movimento." },
-    { icone: "alerta", titulo: "Agir", texto: "O alerta chega na hora a quem precisa, e tudo fica reunido num painel único." },
+    { icone: "alerta", titulo: "Agir", texto: "O alerta chega na hora à segurança e aos responsáveis e, nos casos graves, aos órgãos de segurança da cidade. Tudo num painel único." },
   ];
   const inicio = 450;
   const dur = 1400;
@@ -89,7 +89,7 @@ function Fluxo() {
 const PASSOS: { titulo: string; texto: string; icone: NomeIcone }[] = [
   { titulo: "Reunião de alinhamento", texto: "com a equipe do shopping", icone: "equipe" },
   { titulo: "Mapeamento das câmeras", texto: "quais são viáveis e quais são estratégicas para a IA", icone: "mapa" },
-  { titulo: "Envio do orçamento", texto: "com o valor final por câmera", icone: "painel" },
+  { titulo: "Envio do orçamento", texto: "investimento de implantação (IA, aplicativos e, se necessário, novas câmeras) + mensalidade", icone: "painel" },
   { titulo: "Aprovação", texto: "e agenda de implantação", icone: "visto" },
   { titulo: "Implementação", texto: "em até 15 dias", icone: "conecta" },
   { titulo: "Acompanhamento", texto: "contínuo e evolução da solução", icone: "expansao" },
@@ -126,6 +126,107 @@ function Passos() {
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+/* Integração com os órgãos de segurança: linha do tempo de quatro etapas e
+   diagrama do alerta saindo para segurança, responsáveis e autoridades. */
+const ETAPAS_ORGAOS: { titulo: string; texto: string; icone: NomeIcone }[] = [
+  { titulo: "A IA detecta", texto: "a ocorrência grave nas câmeras", icone: "ia" },
+  { titulo: "O shopping é avisado", texto: "segurança e responsáveis, no painel e no WhatsApp", icone: "alerta" },
+  { titulo: "Os órgãos são acionados", texto: "com o alerta, a imagem e o clipe prontos", icone: "escudo" },
+  { titulo: "Resposta mais rápida", texto: "com informação clara desde o primeiro minuto", icone: "visto" },
+];
+
+function LinhaOrgaos() {
+  const inicio = 500;
+  const dur = 2100;
+  const quando = (i: number) => inicio + (dur * i) / (ETAPAS_ORGAOS.length - 1);
+  return (
+    <div className="relative">
+      <div aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[clamp(1.4rem,3.2vh,1.875rem)] hidden h-px bg-white/15 md:block">
+        <div className="ap-linha-x h-full w-full bg-[#FF6343]" style={{ "--d": `${inicio}ms`, "--t": `${dur}ms`, transitionTimingFunction: "linear" } as CSSProperties} />
+      </div>
+      <div aria-hidden className="absolute bottom-8 left-[clamp(1.4rem,3.2vh,1.875rem)] top-6 w-px bg-white/15 md:hidden">
+        <div className="ap-linha-y h-full w-full bg-[#FF6343]" style={{ "--d": `${inicio}ms`, "--t": `${dur}ms`, transitionTimingFunction: "linear" } as CSSProperties} />
+      </div>
+      <ol className="relative grid gap-6 md:grid-cols-4 md:gap-4">
+        {ETAPAS_ORGAOS.map((e, i) => (
+          <li key={e.titulo} className="flex gap-5 md:flex-col md:items-center md:gap-0 md:text-center">
+            <span className="relative h-[clamp(2.8rem,6.4vh,3.75rem)] w-[clamp(2.8rem,6.4vh,3.75rem)] shrink-0">
+              <span className="absolute inset-0 flex items-center justify-center border border-white/20 bg-black text-white/35">
+                <Icone nome={e.icone} className="h-[44%] w-[44%]" />
+              </span>
+              <span className="ap-fade absolute inset-0 flex items-center justify-center border border-[#FF6343] bg-black text-[#FF6343]" style={d(quando(i))}>
+                <Icone nome={e.icone} className="h-[44%] w-[44%]" />
+              </span>
+            </span>
+            <span className="ap-acende min-w-0 md:mt-4" style={d(quando(i))}>
+              <span className="ap-num block text-[0.78rem] text-[#FF6343]">0{i + 1}</span>
+              <span className="font-titulo mt-1 block text-[clamp(1.15rem,min(1.6vw,2.8vh),1.8rem)] leading-tight tracking-[-0.03em]">{e.titulo}</span>
+              <span className="mt-1 block text-[clamp(0.85rem,min(0.98vw,1.8vh),1.08rem)] leading-snug text-white/60 md:mx-auto md:max-w-[24ch]">{e.texto}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Alerta saindo da ocorrência para os três destinos (linhas tracejadas andando). */
+function DiagramaOrgaos() {
+  const destinos = [
+    { y: 34, t1: "SEGURANÇA DO SHOPPING", t2: "painel e app" },
+    { y: 90, t1: "RESPONSÁVEIS", t2: "WhatsApp, por área" },
+    { y: 146, t1: "ÓRGÃOS DE SEGURANÇA", t2: "Polícia · Guarda Municipal · Bombeiros" },
+  ];
+  return (
+    <div className="relative border border-white/10 bg-[#050607]">
+      <div aria-hidden className="ap-varredura" style={{ "--t": "9s" } as CSSProperties} />
+      {/* celular: ocorrência em cima e os três destinos em lista, com letra legível */}
+      <div className="relative p-4 md:hidden">
+        <div className="flex items-center gap-3">
+          <span className="relative flex h-12 w-12 shrink-0 items-center justify-center border border-[#FF6343]/70 bg-[#FF6343]/[0.06]">
+            <svg viewBox="40 74 48 40" className="h-7 w-7" aria-hidden>
+              <path d="M64 108c-9-5-8-13-2-19 0 5 2 6 5 6-1-6 2-11 6-14-1 6 5 10 5 16 0 6-5 10-14 11z" fill="#FF6343" className="df-pisca" style={{ "--dur": "1.4s" } as CSSProperties} />
+            </svg>
+          </span>
+          <span className="df-mono text-[0.72rem] text-white/70">Ocorrência detectada</span>
+        </div>
+        <ul className="ml-6 mt-2 border-l border-dashed border-white/25 pl-4">
+          {destinos.map((x, i) => (
+            <li key={x.y} className="relative mt-2 border border-white/10 py-2 pl-3 pr-2" style={{ borderLeft: `3px solid ${i === 2 ? "#FF6343" : "#5FD3FF"}` }}>
+              <span aria-hidden className="absolute -left-4 top-1/2 h-px w-4 border-t border-dashed" style={{ borderColor: i === 2 ? "#FF6343" : "#5FD3FF" }} />
+              <span className="df-mono block text-[0.7rem] text-white">{x.t1}</span>
+              <span className="mt-0.5 block text-[0.8rem] text-white/60">{x.t2}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <svg viewBox="0 0 420 180" className="relative hidden h-auto w-full md:block" fill="none" aria-hidden>
+        <path d="M0 60H420M0 120H420M105 0V180M210 0V180M315 0V180" stroke="rgb(95 211 255 / 0.05)" />
+        {/* ocorrência */}
+        <rect x="18" y="56" width="92" height="68" stroke="#FF6343" strokeOpacity="0.7" fill="#FF6343" fillOpacity="0.06" />
+        <path d="M64 108c-9-5-8-13-2-19 0 5 2 6 5 6-1-6 2-11 6-14-1 6 5 10 5 16 0 6-5 10-14 11z" fill="#FF6343" className="df-pisca" style={{ "--dur": "1.4s" } as CSSProperties} />
+        <circle cx="64" cy="90" r="26" stroke="#FF6343" className="ap-onda" />
+        <text x="64" y="142" textAnchor="middle" fontSize="8" letterSpacing="1.2" fill="rgb(255 255 255 / 0.6)" fontFamily="var(--df-mono)">
+          OCORRÊNCIA
+        </text>
+        {destinos.map((x, i) => (
+          <g key={x.y}>
+            <path d={`M112 90C160 90 170 ${x.y} 214 ${x.y}`} stroke={i === 2 ? "#FF6343" : "#5FD3FF"} strokeWidth="1.6" className="df-fluxo" />
+            <rect x="216" y={x.y - 20} width="190" height="40" fill="rgb(5 6 8 / 0.92)" stroke={i === 2 ? "#FF6343" : "#5FD3FF"} strokeOpacity="0.55" />
+            <rect x="216" y={x.y - 20} width="3" height="40" fill={i === 2 ? "#FF6343" : "#5FD3FF"} />
+            <text x="228" y={x.y - 3} fontSize="9" letterSpacing="1.2" fill="#fff" fontFamily="var(--df-mono)">
+              {x.t1}
+            </text>
+            <text x="228" y={x.y + 12} fontSize="8.5" fill="rgb(255 255 255 / 0.6)">
+              {x.t2}
+            </text>
+          </g>
+        ))}
+      </svg>
     </div>
   );
 }
@@ -174,6 +275,7 @@ const NEGOCIO: Cartao[] = [
 const BENEFICIOS: { icone: NomeIcone; titulo: string }[] = [
   { icone: "escudo", titulo: "Mais segurança para clientes e lojistas" },
   { icone: "alerta", titulo: "Resposta mais rápida às ocorrências" },
+  { icone: "escudo", titulo: "Integração rápida com os órgãos de segurança da cidade" },
   { icone: "painel", titulo: "Decisões comerciais com dados reais" },
   { icone: "expansao", titulo: "Valorização do shopping" },
   { icone: "semTroca", titulo: "Usa as câmeras que já existem: sem obra e sem trocar tudo" },
@@ -188,7 +290,6 @@ const AIP_BASE = 200;
 const AIP_POR_CAMERA = 180;
 const TOTAL_EMBARCADA = EXEMPLO_CAMERAS * PRECO_EMBARCADA; // 554.080
 const AIP_MES = EXEMPLO_CAMERAS * AIP_POR_CAMERA; // 7.200
-const MESES_EQUIVALENTES = Math.floor(TOTAL_EMBARCADA / AIP_MES); // 76
 
 const EXCLUSIVO = ["Segurança completa", "Busca visual", "Leitura de placas", "Integração com os órgãos de segurança", "Inteligência do negócio", "Tudo em um só painel", "Atualizações contínuas"];
 
@@ -287,6 +388,37 @@ export default function Apresentacao() {
               </div>
             </div>
             <Cartoes itens={SEGURANCA} colunas="sm:grid-cols-2 lg:grid-cols-5" />
+          </div>
+        </Slide>
+
+        {/* Integração com os órgãos de segurança da cidade */}
+        <Slide id="orgaos-de-seguranca" rotulo="Integração com os órgãos de segurança da cidade">
+          <div className="ap-margem">
+            <div className="grid items-center gap-x-[4vw] gap-y-8 lg:grid-cols-[1fr_0.9fr]">
+              <div>
+                <Rotulo>Integração com os órgãos de segurança</Rotulo>
+                <Titulo className="max-w-[22ch]">Integração com os órgãos de segurança da cidade.</Titulo>
+                <p className="ap-in ap-texto mt-[clamp(0.9rem,2.5vh,1.6rem)] max-w-[46ch]" style={d(160)}>
+                  Em uma ocorrência grave, o alerta, a imagem e o clipe chegam de forma rápida e organizada às autoridades, além da segurança do shopping e dos responsáveis no WhatsApp.
+                </p>
+                <p className="ap-in df-mono mt-4 text-[0.72rem] text-[#FF6343]" style={d(220)}>
+                  A AIP detecta, registra e comunica.
+                </p>
+                <ul className="ap-in mt-4 flex flex-wrap gap-1.5" style={d(280)}>
+                  {["Veículo em lista de restrição", "Incêndio", "Briga", "Pessoa da lista de restrição"].map((t) => (
+                    <li key={t} className="df-mono border border-white/15 px-2 py-1 text-[0.6rem] text-white/70">
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="ap-in" style={d(300)}>
+                <DiagramaOrgaos />
+              </div>
+            </div>
+            <div className="ap-fade mt-[clamp(2rem,6vh,4rem)]" style={d(200)}>
+              <LinhaOrgaos />
+            </div>
           </div>
         </Slide>
 
@@ -398,9 +530,9 @@ export default function Apresentacao() {
           <div className="ap-margem">
             <Rotulo>Benefícios</Rotulo>
             <Titulo className="max-w-[24ch]">O que o Shopping Difusora ganha.</Titulo>
-            <ul className="mt-[clamp(2rem,6vh,4rem)] grid gap-[clamp(0.6rem,1vw,1rem)] sm:grid-cols-2 lg:grid-cols-5">
+            <ul className="mt-[clamp(2rem,6vh,4rem)] grid gap-[clamp(0.6rem,1vw,1rem)] sm:grid-cols-2 lg:grid-cols-3">
               {BENEFICIOS.map((b, i) => (
-                <li key={b.titulo} className="ap-in df-cartao flex flex-col p-[clamp(1.1rem,1.6vw,1.6rem)] lg:min-h-[36vh]" style={d(240 + i * 100)}>
+                <li key={b.titulo} className="ap-in df-cartao flex flex-col p-[clamp(1.1rem,1.6vw,1.6rem)] lg:min-h-[22vh]" style={d(240 + i * 100)}>
                   <Icone nome={b.icone} className="h-[clamp(2rem,5vh,3rem)] w-[clamp(2rem,5vh,3rem)] text-[#5FD3FF]" />
                   <h3 className="font-titulo mt-auto pt-[clamp(1.25rem,5vh,3rem)] text-[clamp(1.25rem,min(1.6vw,2.9vh),1.85rem)] leading-[1.12] tracking-[-0.03em]">{b.titulo}</h3>
                 </li>
@@ -409,16 +541,71 @@ export default function Apresentacao() {
           </div>
         </Slide>
 
-        {/* 11 · Investimento */}
+        {/* 11 · Investimento: implantação (valor único) + mensalidade (recorrente) */}
         <Slide id="investimento" rotulo="Investimento">
+          <div className="ap-margem">
+            <Rotulo>Investimento</Rotulo>
+            <Titulo className="max-w-[24ch]">Implantação uma única vez. Depois, a mensalidade.</Titulo>
+            <p className="ap-in ap-texto mt-[clamp(0.9rem,2.5vh,1.6rem)] max-w-[52ch]" style={d(160)}>
+              O investimento tem duas partes: a implantação, paga uma vez no início, e a mensalidade, que mantém a IA funcionando.
+            </p>
+            <div className="mt-[clamp(1.5rem,4.5vh,3rem)] grid gap-[clamp(0.75rem,1.4vw,1.25rem)] md:grid-cols-2">
+              {/* implantação */}
+              <div className="ap-in df-cartao flex flex-col p-[clamp(1.1rem,2vw,2rem)]" style={d(260)}>
+                <p className="df-mono text-[0.68rem] text-white/55">Implantação · valor único</p>
+                <p className="font-titulo mt-2 text-[clamp(1.5rem,min(2.2vw,3.8vh),2.4rem)] leading-tight tracking-[-0.03em]">Investimento inicial</p>
+                <ul className="mt-[clamp(1rem,2.6vh,1.6rem)] grid gap-[clamp(0.8rem,2vh,1.2rem)]">
+                  {[
+                    { icone: "ia" as NomeIcone, titulo: "Implantação da IA nas câmeras", texto: "Configuração, calibração e ativação. O valor varia conforme a quantidade de câmeras." },
+                    { icone: "dispositivos" as NomeIcone, titulo: "Implementação dos aplicativos", texto: "Painel de gestão, app da equipe de segurança e alertas no WhatsApp dos responsáveis (o app do lojista é opcional, à parte)." },
+                    { icone: "camera" as NomeIcone, titulo: "Novas câmeras, se for necessário", texto: "A AIP dá todo o suporte, do projeto à instalação, com orçamento à parte conforme a necessidade." },
+                  ].map((x) => (
+                    <li key={x.titulo} className="flex gap-3">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-white/20 text-white/80">
+                        <Icone nome={x.icone} className="h-[52%] w-[52%]" />
+                      </span>
+                      <span>
+                        <span className="block text-[clamp(0.95rem,min(1.1vw,2vh),1.15rem)] text-white">{x.titulo}</span>
+                        <span className="mt-0.5 block text-[clamp(0.82rem,min(0.95vw,1.75vh),1rem)] leading-snug text-white/60">{x.texto}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {/* mensalidade */}
+              <div className="ap-in flex flex-col border border-[#5FD3FF]/45 bg-[#5FD3FF]/[0.05] p-[clamp(1.1rem,2vw,2rem)]" style={d(380)}>
+                <p className="df-mono text-[0.68rem] text-[#5FD3FF]">Mensalidade · recorrente</p>
+                <p className="font-titulo mt-2 text-[clamp(1.5rem,min(2.2vw,3.8vh),2.4rem)] leading-tight tracking-[-0.03em]">
+                  A partir de <span className="text-[#5FD3FF]">R$ {AIP_BASE}</span> por câmera/mês
+                </p>
+                <p className="mt-2 text-[clamp(0.85rem,min(1vw,1.85vh),1.05rem)] leading-snug text-white/65">
+                  Valor regressivo: quanto mais câmeras, menor o valor por câmera.
+                </p>
+                <p className="df-mono mt-[clamp(1rem,2.6vh,1.6rem)] text-[0.62rem] text-white/45">Inclui</p>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {["IA funcionando 24 horas", "Hospedagem", "Atualizações contínuas", "Integração com os órgãos de segurança da cidade", "Suporte", "Relatórios"].map((t) => (
+                    <li key={t} className="flex gap-2 text-[clamp(0.85rem,min(0.98vw,1.8vh),1.02rem)] leading-snug text-white/85">
+                      <span aria-hidden className="mt-[0.45em] h-1.5 w-1.5 shrink-0 bg-[#5FD3FF]" />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <p className="ap-in mt-[clamp(1rem,2.6vh,1.6rem)] max-w-[70ch] border-l border-white/25 pl-4 text-[clamp(0.85rem,min(1vw,1.85vh),1.05rem)] leading-snug text-white/60" style={d(500)}>
+              Os valores de implantação e da mensalidade são definidos após o mapeamento das câmeras, de acordo com a quantidade e a necessidade do shopping.
+            </p>
+          </div>
+        </Slide>
+
+        {/* 12 · Comparativo com a câmera de IA embarcada */}
+        <Slide id="comparativo" rotulo="Comparativo">
           <div className="ap-margem grid gap-x-[4vw] gap-y-10 lg:grid-cols-[1fr_1fr] lg:items-center">
             <div>
-              <Rotulo>Investimento</Rotulo>
-              <h2 className="ap-in ap-titulo-m" style={d(80)}>
-                A partir de <span className="text-[#5FD3FF]">R$ 200</span> por câmera/mês.
-              </h2>
-              <p className="ap-in ap-texto mt-[clamp(0.9rem,2.5vh,1.6rem)] max-w-[40ch]" style={d(160)}>
-                Valor regressivo: quanto mais câmeras, menor o valor por câmera. O valor final é definido depois do mapeamento das câmeras.
+              <Rotulo>Comparativo</Rotulo>
+              <Titulo className="max-w-[20ch]">Muito abaixo de trocar todas as câmeras.</Titulo>
+              <p className="ap-in ap-texto mt-[clamp(0.9rem,2.5vh,1.6rem)] max-w-[42ch]" style={d(160)}>
+                Com a AIP existe a implantação e a mensalidade. Ainda assim, o investimento fica muito abaixo de trocar as câmeras por modelos com IA embarcada.
               </p>
               <div className="ap-in mt-[clamp(1.5rem,4vh,2.5rem)] border-l border-[#5FD3FF] pl-5" style={d(260)}>
                 <p className="text-[clamp(0.95rem,min(1.15vw,2.1vh),1.25rem)] leading-snug text-white/80">
@@ -452,24 +639,29 @@ export default function Apresentacao() {
                 </p>
               </div>
               <div className="ap-in mt-[clamp(0.6rem,1.2vw,1rem)] border border-[#5FD3FF]/45 bg-[#5FD3FF]/[0.05] p-[clamp(1rem,1.8vw,1.75rem)]" style={d(420)}>
-                <p className="text-[clamp(0.9rem,min(1.05vw,1.95vh),1.15rem)] text-white">Com a AIP</p>
+                <p className="text-[clamp(0.9rem,min(1.05vw,1.95vh),1.15rem)] text-white">Com a AIP: implantação + mensalidade</p>
                 <p className="mt-1 text-[0.8rem] text-white/55">
-                  As mesmas {EXEMPLO_CAMERAS} câmeras que o shopping já tem: valor regressivo de <span className="text-white/40 line-through">R$ {AIP_BASE}</span>{" "}
+                  As mesmas {EXEMPLO_CAMERAS} câmeras que o shopping já tem. Implantação paga uma vez e mensalidade com valor regressivo de <span className="text-white/40 line-through">R$ {AIP_BASE}</span>{" "}
                   <span className="text-white">R$ {AIP_POR_CAMERA}</span> por câmera/mês
                 </p>
-                <div className="mt-3 h-[clamp(1.6rem,3.6vh,2.25rem)] bg-white/[0.05]">
-                  <div className="ap-linha-x h-full bg-[#5FD3FF]" style={{ width: `${Math.max(3, (AIP_MES / TOTAL_EMBARCADA) * 100)}%`, "--d": "900ms", "--t": "700ms" } as CSSProperties} />
+                <div className="mt-3 flex h-[clamp(1.6rem,3.6vh,2.25rem)] bg-white/[0.05]">
+                  <div className="ap-linha-x h-full bg-[repeating-linear-gradient(135deg,rgb(95_211_255/0.55)_0_4px,transparent_4px_8px)]" style={{ width: "4%", "--d": "900ms", "--t": "500ms" } as CSSProperties} />
+                  <div className="ap-linha-x h-full bg-[#5FD3FF]" style={{ width: `${Math.max(2, (AIP_MES / TOTAL_EMBARCADA) * 100)}%`, "--d": "1300ms", "--t": "400ms" } as CSSProperties} />
                 </div>
-                <p className="ap-num mt-2 text-[clamp(1.6rem,min(2.6vw,4.6vh),2.8rem)] leading-none text-[#5FD3FF]">
-                  R$ <Conta ate={AIP_MES} milhar atraso={900} />
-                  <span className="text-[0.45em] text-white/60"> /mês</span>
-                </p>
+                <div className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-1">
+                  <p className="df-mono text-[0.7rem] text-white/70">Implantação (valor único)</p>
+                  <span className="ap-num text-[clamp(1.1rem,min(1.6vw,2.8vh),1.6rem)] leading-none text-white/50">+</span>
+                  <p className="ap-num text-[clamp(1.6rem,min(2.6vw,4.6vh),2.8rem)] leading-none text-[#5FD3FF]">
+                    R$ <Conta ate={AIP_MES} milhar atraso={1300} />
+                    <span className="text-[0.45em] text-white/60"> /mês</span>
+                  </p>
+                </div>
                 <p className="mt-3 text-[0.85rem] leading-snug text-white/65">
-                  O valor das câmeras com IA embarcada equivale a <span className="text-white">{MESES_EQUIVALENTES} meses</span> de AIP, com muito mais funções e sem trocar nenhum equipamento.
+                  Mesmo somando a implantação e a mensalidade, fica muito abaixo de trocar todas as câmeras, com muito mais funções e sem obra.
                 </p>
               </div>
-              <p className="ap-fade mt-3 text-[clamp(0.6rem,1.1vh,0.74rem)] leading-relaxed text-white/35" style={d(1200)}>
-                Referência: Intelbras VIP 9460 ULTRA IA FT por R$ 13.852 na ata de registro de preço federal (lfcgoverno.com.br). O maior preço encontrado foi R$ 17.678 (NJR Tecnologia · njrtecnologia.com.br). Preços consultados em novembro de 2026, sem instalação, servidor e software. Valor da AIP ilustrativo, com desconto regressivo para 40 câmeras; o valor final é definido após o mapeamento.
+              <p className="ap-fade mt-3 text-[clamp(0.6rem,1.1vh,0.74rem)] leading-relaxed text-white/35" style={d(1400)}>
+                Referência: Intelbras VIP 9460 ULTRA IA FT por R$ 13.852 na ata de registro de preço federal (lfcgoverno.com.br). O maior preço encontrado foi R$ 17.678 (NJR Tecnologia · njrtecnologia.com.br). Preços consultados em novembro de 2026, sem instalação, servidor e software. Mensalidade da AIP ilustrativa, com desconto regressivo para 40 câmeras; a implantação e o valor final são definidos após o mapeamento.
               </p>
             </div>
           </div>

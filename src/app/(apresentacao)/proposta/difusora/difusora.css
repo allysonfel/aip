@@ -381,3 +381,26 @@ html:has(.ap-difusora) .ap-rotulo,
     opacity: 1;
   }
 }
+
+/* ---------- celular: planta inteira na largura, sem textos minúsculos ---------- */
+
+.df-so-celular {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .df-so-desktop,
+  .df-planta text {
+    display: none;
+  }
+
+  .df-so-celular,
+  .df-planta .df-so-celular text {
+    display: inline;
+  }
+
+  /* Logo fixo da moldura: no celular ficava por cima do conteúdo. */
+  .ap-difusora > div[aria-hidden].pointer-events-none.fixed {
+    display: none;
+  }
+}
