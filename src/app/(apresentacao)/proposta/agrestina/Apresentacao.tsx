@@ -13,7 +13,7 @@ import { Cantos, CelularGestor, LogoF360, MiniOffline, PainelCidade, SimboloF360
 // sem link no site, fora do sitemap, noindex. Mesmo modo apresentação das
 // propostas anteriores, com a identidade nova da AIP.
 
-const TOTAL = 14;
+const TOTAL = 15;
 const C = "#5FD3FF";
 const Q = "#FF6343";
 const BRL = (n: number) => n.toLocaleString("pt-BR");
@@ -90,7 +90,7 @@ function PilhaCamadas() {
   const camadas = [
     { n: "04", t: "Integração com os órgãos de segurança", s: "Polícia · Guarda Municipal · Bombeiros", cor: Q },
     { n: "03", t: "Painel integrado", s: "Tudo em uma tela, no computador e no celular", cor: "#fff" },
-    { n: "02", t: "5 totens Atalaia", s: "Presença visível nos pontos-chave", cor: C },
+    { n: "02", t: "8 totens Atalaia", s: "Em cada entrada da cidade e no centro", cor: C },
     { n: "01", t: "60 câmeras com IA", s: "O cerco e os pontos estratégicos", cor: C },
   ];
   return (
@@ -262,20 +262,21 @@ const BENEFICIOS: { grupo: string; icone: NomeIcone; itens: string[] }[] = [
 ];
 
 const IMPLANTACAO: [string, string, number][] = [
-  ["Implantação da IA", "60 × R$ 320", 19200],
-  ["Instalação das câmeras", "60 × R$ 260", 15600],
-  ["Instalação dos totens Atalaia", "5 × R$ 4.500", 22500],
-  ["Projeto técnico, painel e aplicativos", "", 28000],
-  ["Logística e deslocamento técnico", "", 2500],
+  ["Implantação da IA", "60 × R$ 1.000", 60 * 1000],
+  ["Instalação das câmeras", "60 × R$ 350", 60 * 350],
+  ["Instalação dos totens Atalaia", "8 × R$ 6.000", 8 * 6000],
+  ["Projeto técnico, painel e aplicativos", "", 49000],
+  ["Logística e deslocamento técnico", "", 3500],
 ];
-const SUBTOTAL_SERVICOS = IMPLANTACAO.reduce((s, [, , v]) => s + v, 0); // 87.800
+const SUBTOTAL_SERVICOS = IMPLANTACAO.reduce((s, [, , v]) => s + v, 0); // 181.500
 const CAMERAS = 60 * 329; // 19.740
-const TOTAL_IMPLANTACAO = SUBTOTAL_SERVICOS + CAMERAS; // 107.540
+const TOTAL_IMPLANTACAO = SUBTOTAL_SERVICOS + CAMERAS; // 201.240
 const MENSAL: [string, string, number][] = [
   ["IA por câmera", "60 × R$ 250", 15000],
-  ["Totens Atalaia", "5 × R$ 1.500", 7500],
+  ["Totens Atalaia", "8 × R$ 1.500", 8 * 1500],
 ];
-const TOTAL_MENSAL = MENSAL.reduce((s, [, , v]) => s + v, 0); // 22.500
+const TOTAL_MENSAL = MENSAL.reduce((s, [, , v]) => s + v, 0); // 27.000
+const CENTRAL = 60 * 150; // 9.000 · opcional
 
 const PASSOS: { titulo: string; texto: string; icone: NomeIcone }[] = [
   { titulo: "Reunião de alinhamento", texto: "com a prefeitura", icone: "equipe" },
@@ -431,9 +432,9 @@ export default function Apresentacao() {
                 cabecalho={
                   <div>
                     <Rotulo>O mapa estratégico</Rotulo>
-                    <Titulo className="max-w-[18ch] lg:!text-[clamp(1.7rem,min(2.4vw,4.2vh),2.7rem)]">60 câmeras e 5 Atalaias: o cerco de Agrestina.</Titulo>
+                    <Titulo className="max-w-[18ch] lg:!text-[clamp(1.7rem,min(2.4vw,4.2vh),2.7rem)]">60 câmeras e 8 Atalaias: o cerco de Agrestina.</Titulo>
                     <p className="ap-in mt-3 max-w-[44ch] text-[clamp(0.85rem,min(0.95vw,1.75vh),1rem)] leading-snug text-white/55" style={d(160)}>
-                      As câmeras de placa fecham as entradas onde as rodovias chegam à área construída. Dentro do anel, o centro, a BR-104, os prédios públicos, as praças e os bairros.
+                      Em cada entrada, onde as rodovias chegam à área construída, câmeras de placa e um totem Atalaia fecham o cerco. Dentro do anel, o centro, a BR-104, os prédios públicos, as praças e os bairros.
                     </p>
                   </div>
                 }
@@ -463,9 +464,9 @@ export default function Apresentacao() {
             </div>
             <div>
               <Rotulo>Totens Atalaia</Rotulo>
-              <Titulo className="max-w-[20ch]">A sentinela da cidade, visível de longe.</Titulo>
+              <Titulo className="max-w-[22ch]">Um totem Atalaia em cada porta de entrada da cidade.</Titulo>
               <p className="ap-in ap-texto mt-[clamp(0.9rem,2.5vh,1.6rem)] max-w-[46ch]" style={d(160)}>
-                O Atalaia é o totem de segurança da AIP: quatro câmeras com IA olhando em 360°, LED, giroflex e sirene acionados pela central. Sua presença já inibe a ação criminosa.
+                O Atalaia é o totem de segurança da AIP: quatro câmeras com IA olhando em 360°, LED, giroflex e sirene acionados pela central. Nas cinco entradas, ele recebe quem chega; no centro, protege a praça, a feira e o parque. Sua presença já inibe a ação criminosa.
               </p>
               <div className="mt-[clamp(1.25rem,3vh,2rem)] grid gap-[clamp(0.6rem,1vw,1rem)] sm:grid-cols-2">
                 <div className="ap-in df-cartao p-4" style={d(260)}>
@@ -480,9 +481,9 @@ export default function Apresentacao() {
                   </ul>
                 </div>
                 <div className="ap-in df-cartao p-4" style={d(360)}>
-                  <p className="df-mono text-[0.62rem] text-[#5FD3FF]">Onde fica · 5 totens</p>
-                  <ol className="mt-2 space-y-1.5 text-[0.9rem] leading-snug text-white/80">
-                    {["Entrada da cidade · BR-104 norte", "Saída · BR-104 sul", "Praça Padre Cícero", "Centro comercial e feira", "Parque Ambiental João Alves"].map((t, i) => (
+                  <p className="df-mono text-[0.62rem] text-[#5FD3FF]">Onde fica · 8 totens</p>
+                  <ol className="mt-2 space-y-1 text-[0.86rem] leading-snug text-white/80">
+                    {["Entrada · BR-104 norte", "Entrada · BR-104 sul", "Entrada · PE-149", "Entrada · PE-124", "Entrada · PE-120", "Praça Padre Cícero", "Centro comercial e feira", "Parque Ambiental João Alves"].map((t, i) => (
                       <li key={t} className="flex gap-2.5">
                         <span className="ap-num text-[0.75rem] text-white/45">0{i + 1}</span>
                         {t}
@@ -527,6 +528,41 @@ export default function Apresentacao() {
             <div className="ap-fade mt-[clamp(2rem,6vh,4rem)]" style={d(200)}>
               <Linha etapas={ETAPAS_ORGAOS} cor={Q} />
             </div>
+          </div>
+        </Slide>
+
+        {/* 8b · Opcional: Central AIP */}
+        <Slide id="central-aip" rotulo="Opcional: Central AIP">
+          <div className="ap-margem grid items-center gap-x-[4vw] gap-y-8 lg:grid-cols-[1fr_1fr]">
+            <div>
+              <Rotulo>Opcional</Rotulo>
+              <Titulo className="max-w-[18ch]">Monitoramento 24h pela Central AIP.</Titulo>
+              <p className="ap-in ap-texto mt-[clamp(0.9rem,2.5vh,1.6rem)] max-w-[46ch]" style={d(160)}>
+                Quando a Central de Monitoramento da AIP for inaugurada, a equipe da AIP passa a acompanhar os alertas de Agrestina 24 horas por dia e aciona a prefeitura, a segurança e os órgãos públicos.
+              </p>
+              <div className="ap-in mt-[clamp(1.1rem,3vh,1.8rem)] flex flex-wrap items-center gap-3" style={d(260)}>
+                <span className="df-mono border border-[#5FD3FF]/50 px-3 py-1.5 text-[0.62rem] text-[#5FD3FF]">Previsão · 1º semestre de 2027</span>
+                <span className="text-[0.9rem] text-white/70">
+                  60 × R$ 150 = <span className="ap-num text-white">R$ {BRL(CENTRAL)}/mês</span>
+                </span>
+              </div>
+            </div>
+            <ol className="grid gap-[clamp(0.6rem,1vw,0.9rem)]">
+              {[
+                { t: "A IA detecta", s: "o alerta chega na hora à Central AIP, com imagem, local e horário", i: "ia" as NomeIcone },
+                { t: "A equipe confere", s: "operadores da AIP olham as câmeras e confirmam a ocorrência, 24 horas", i: "equipe" as NomeIcone },
+                { t: "A Central aciona", s: "prefeitura, Polícia, Guarda Municipal, Bombeiros e os responsáveis", i: "alerta" as NomeIcone },
+              ].map((e, k) => (
+                <li key={e.t} className="ap-in df-cartao flex items-start gap-4 p-[clamp(1rem,1.5vw,1.4rem)]" style={d(300 + k * 120)}>
+                  <span className="ap-num text-[0.75rem] text-white/40">0{k + 1}</span>
+                  <Icone nome={e.i} className="h-6 w-6 shrink-0 text-[#5FD3FF]" />
+                  <span>
+                    <span className="block text-[1rem] text-white">{e.t}</span>
+                    <span className="mt-0.5 block text-[0.85rem] leading-snug text-white/60">{e.s}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
         </Slide>
 
@@ -636,7 +672,7 @@ export default function Apresentacao() {
                     <li key={n} className="flex items-baseline justify-between gap-3 py-2">
                       <span className="text-white/80">
                         {n}
-                        {conta && <span className="ml-2 text-white/40">{conta}</span>}
+                        {conta && <span className="ml-2 whitespace-nowrap text-white/40">{conta}</span>}
                       </span>
                       <span className="ap-num shrink-0 text-white">R$ {BRL(v)}</span>
                     </li>
@@ -668,7 +704,7 @@ export default function Apresentacao() {
                     <li key={n} className="flex items-baseline justify-between gap-3 py-2">
                       <span className="text-white/80">
                         {n}
-                        <span className="ml-2 text-white/40">{conta}</span>
+                        <span className="ml-2 whitespace-nowrap text-white/40">{conta}</span>
                       </span>
                       <span className="ap-num shrink-0 text-white">R$ {BRL(v)}</span>
                     </li>
@@ -678,7 +714,7 @@ export default function Apresentacao() {
                   R$ <Conta ate={TOTAL_MENSAL} milhar atraso={500} />
                   <span className="text-[0.4em] text-white/60"> /mês</span>
                 </p>
-                <p className="df-mono mt-5 text-[0.6rem] text-white/45">Inclui</p>
+                <p className="df-mono mt-4 text-[0.6rem] text-white/45">Inclui</p>
                 <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                   {["IA funcionando 24 horas", "Hospedagem", "Banco de dados e backup", "Atualizações", "Integração com os órgãos de segurança", "Suporte e relatórios"].map((t) => (
                     <li key={t} className="flex gap-2 text-[0.85rem] leading-snug text-white/85">
@@ -687,6 +723,17 @@ export default function Apresentacao() {
                     </li>
                   ))}
                 </ul>
+                <div className="mt-4 border border-dashed border-white/25 p-3">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                    <span className="text-[0.85rem] leading-snug text-white/85">
+                      <span className="df-mono mr-2 text-[0.58rem] text-[#5FD3FF]">Opcional</span>
+                      Monitoramento 24h pela Central AIP
+                      <span className="ml-2 whitespace-nowrap text-white/40">60 × R$ 150</span>
+                    </span>
+                    <span className="ap-num shrink-0 text-white">+ R$ {BRL(CENTRAL)}<span className="text-[0.7em] text-white/55">/mês</span></span>
+                  </div>
+                  <p className="mt-1 text-[0.72rem] leading-snug text-white/45">A partir da inauguração da Central, prevista para o 1º semestre de 2027.</p>
+                </div>
               </div>
             </div>
             <p className="ap-in mt-[clamp(0.9rem,2.2vh,1.4rem)] max-w-[80ch] border-l border-white/25 pl-4 text-[clamp(0.8rem,min(0.95vw,1.75vh),0.98rem)] leading-snug text-white/60" style={d(460)}>

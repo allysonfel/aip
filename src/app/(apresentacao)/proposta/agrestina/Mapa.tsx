@@ -2,12 +2,14 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { MAPA } from "./dados";
+import { Cena3D } from "./Cena3D";
 
 /* Mapa estratégico de Agrestina · Fortaleza 360.
    Ruas, rodovias e quadras vêm do OpenStreetMap (dados.ts, gerado por script);
-   a área construída foi traçada sobre a imagem de satélite. Duas vistas: 2D
-   limpo e 3D oblíquo com volume nas quadras e o domo do cerco. */
+   a área construída foi traçada sobre a imagem de satélite. Três abas: mapa 2D,
+   satélite e uma cena 3D interativa (Cena3D, three.js). */
 
+type Modo = "2d" | "3d" | "sat";
 export type Camada = "cerco" | "centro" | "corredor" | "predios" | "pracas" | "bairros" | "atalaias";
 
 export const CAMADAS: { id: Camada; nome: string; cor: string; n: number; desc: string }[] = [
@@ -17,7 +19,7 @@ export const CAMADAS: { id: Camada; nome: string; cor: string; n: number; desc: 
   { id: "predios", nome: "Prédios públicos", cor: "#FFB547", n: 12, desc: "Escolas, UBS e secretarias, com cerca digital à noite" },
   { id: "pracas", nome: "Praças e lazer", cor: "#3DDC97", n: 6, desc: "Parque Ambiental, Arena Andorinhas e praças" },
   { id: "bairros", nome: "Bairros", cor: "#A98BFF", n: 7, desc: "Ruas principais dos bairros mais populosos" },
-  { id: "atalaias", nome: "Totens Atalaia", cor: "#FFFFFF", n: 5, desc: "Entradas norte e sul, praça, feira e parque" },
+  { id: "atalaias", nome: "Totens Atalaia", cor: "#FFFFFF", n: 8, desc: "As 5 entradas da cidade, praça, feira e parque" },
 ];
 const COR = Object.fromEntries(CAMADAS.map((c) => [c.id, c.cor])) as Record<Camada, string>;
 const TODAS = Object.fromEntries(CAMADAS.map((c) => [c.id, true])) as Record<Camada, boolean>;
@@ -170,96 +172,6 @@ function Vista2D({ ligada, satelite }: { ligada: Record<Camada, boolean>; sateli
   );
 }
 
-function Vista3D({ ligada }: { ligada: Record<Camada, boolean> }) {
-  const { d3 } = MAPA;
-  const dom = (cam: Camada) => ({ className: "df-camada", "data-ligada": String(ligada[cam]) });
-  const { cx, cy, rx, ry } = d3.domo;
-  const alt = rx * 0.5; // altura do domo
-  return (
-    <svg viewBox={`0 0 ${d3.w} ${d3.h}`} className="block h-auto w-full" fill="none" role="img" aria-label="Mapa estratégico 3D de Agrestina com o domo de proteção do Fortaleza 360">
-      <defs>
-        <linearGradient id="ag-domo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5FD3FF" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#5FD3FF" stopOpacity="0.02" />
-        </linearGradient>
-        <linearGradient id="ag-cortina" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#5FD3FF" stopOpacity="0" />
-          <stop offset="1" stopColor="#5FD3FF" stopOpacity="0.25" />
-        </linearGradient>
-      </defs>
-      <rect width={d3.w} height={d3.h} fill="#050607" />
-      <path d={d3.area} fill="rgb(255 255 255 / 0.04)" stroke="rgb(255 255 255 / 0.12)" strokeWidth="0.7" />
-      <path d={d3.vias.res} stroke="rgb(255 255 255 / 0.2)" strokeWidth="0.6" />
-      <path d={d3.vias.ter} stroke="rgb(255 255 255 / 0.42)" strokeWidth="1.1" />
-      <path d={d3.vias.pe} stroke="rgb(255 255 255 / 0.7)" strokeWidth="2" />
-      <path d={d3.vias.br} stroke="#fff" strokeWidth="2.8" />
-      <g {...dom("cerco")}>
-        <path d={d3.cerco} stroke="#5FD3FF" strokeOpacity="0.18" strokeWidth="8" />
-        <path d={d3.cerco} stroke="#5FD3FF" strokeOpacity="0.8" strokeWidth="1.3" className="df-fluxo" />
-        <path d={d3.cerco} pathLength={1000} stroke="#fff" strokeWidth="2.2" strokeLinecap="round" className="ag-varre" />
-      </g>
-      {/* quadras com volume, de trás para a frente */}
-      <g>
-        {d3.blocos.map(([pa, pb, teto, k], i) => (
-          <g key={i}>
-            {pb && <path d={pb} fill="#0e1418" stroke="#0e1418" strokeWidth="0.3" />}
-            {pa && <path d={pa} fill="#18222a" stroke="#18222a" strokeWidth="0.3" />}
-            <path d={teto} fill={`rgb(${Math.round(30 + 40 * k)} ${Math.round(44 + 60 * k)} ${Math.round(54 + 70 * k)})`} stroke="rgb(95 211 255 / 0.35)" strokeWidth="0.4" />
-          </g>
-        ))}
-      </g>
-      {/* pinos */}
-      {CAMADAS.filter((c) => c.id !== "atalaias").map((c) => (
-        <g key={c.id} {...dom(c.id)}>
-          {MAPA.pontos
-            .filter((p) => p.c === c.id)
-            .map((p, i) => (
-              <g key={i}>
-                <line x1={p.x3} y1={p.y3} x2={p.x3} y2={p.y3 - 16} stroke={c.cor} strokeOpacity="0.7" strokeWidth="0.9" />
-                <ellipse cx={p.x3} cy={p.y3} rx="3.5" ry="1.6" fill={c.cor} fillOpacity="0.5" />
-                <Marcador c={c.id} x={p.x3} y={p.y3 - 16} s={0.9} />
-              </g>
-            ))}
-        </g>
-      ))}
-      <g {...dom("atalaias")}>
-        {MAPA.atalaias.map((a, i) => (
-          <g key={i}>
-            <line x1={a.x3} y1={a.y3} x2={a.x3} y2={a.y3 - 30} stroke="#5FD3FF" strokeWidth="1.2" />
-            <Atalaia x={a.x3} y={a.y3 - 30} s={0.95} />
-          </g>
-        ))}
-      </g>
-      {/* domo do cerco */}
-      <g {...dom("cerco")}>
-        <path d={`M${cx - rx} ${cy}A${rx} ${alt} 0 0 1 ${cx + rx} ${cy}A${rx} ${ry} 0 0 1 ${cx - rx} ${cy}Z`} fill="url(#ag-domo)" />
-        <path d={`M${cx - rx} ${cy}A${rx} ${alt} 0 0 1 ${cx + rx} ${cy}`} stroke="#5FD3FF" strokeOpacity="0.55" strokeWidth="1" />
-        {[0.72, 0.42].map((k) => (
-          <path key={k} d={`M${cx - rx * k} ${cy - alt * Math.sqrt(1 - k * k) * 0.02}A${rx * k} ${alt * k * 0.55} 0 0 1 ${cx + rx * k} ${cy}`} stroke="#5FD3FF" strokeOpacity="0.18" strokeWidth="0.7" strokeDasharray="3 5" transform={`translate(0 ${-alt * Math.sqrt(1 - k * k)})`} />
-        ))}
-        <path d={`M${cx} ${cy - alt}V${cy}`} stroke="#5FD3FF" strokeOpacity="0.14" strokeDasharray="2 6" />
-        <ellipse cx={cx} cy={cy} rx={rx} ry={ry} stroke="#5FD3FF" strokeOpacity="0.25" strokeDasharray="4 6" className="df-fluxo" />
-        <g className="ag-domo-varre" style={v({ transformOrigin: `${cx}px ${cy}px` })}>
-          <path d={`M${cx - rx} ${cy}A${rx} ${alt} 0 0 1 ${cx + rx} ${cy}`} stroke="#fff" strokeOpacity="0.5" strokeWidth="1.6" pathLength={100} strokeDasharray="10 90" className="ag-varre-domo" />
-        </g>
-      </g>
-      {MAPA.rotulos.map((r, i) => (
-        <g key={i}>
-          <Escudo x={r.x3} y={r.y3} t={r.t} className="ag-so-desktop" />
-          <Escudo x={r.x3} y={r.y3} t={r.t} s={2.1} className="ag-so-celular" />
-        </g>
-      ))}
-      <g className="ag-so-desktop">
-        {MAPA.marcos.map((m) => (
-          <text key={m.t} x={m.x3} y={m.y3 - 22} textAnchor="middle" fontSize="9.5" fill="rgb(255 255 255 / 0.85)" letterSpacing="1.4" className="ag-txt" stroke="#050607" strokeWidth="3" paintOrder="stroke">
-            {m.t.toUpperCase()}
-          </text>
-        ))}
-      </g>
-    </svg>
-  );
-}
-
 /* ------------------------------ componente ------------------------------ */
 
 function Botao({ ativo, onClick, children, rotulo }: { ativo: boolean; onClick: () => void; children: ReactNode; rotulo?: string }) {
@@ -270,40 +182,43 @@ function Botao({ ativo, onClick, children, rotulo }: { ativo: boolean; onClick: 
   );
 }
 
-export function MapaEstrategico({ inicial = "2d", estatico = false, cabecalho }: { inicial?: "2d" | "3d"; estatico?: boolean; cabecalho?: ReactNode }) {
-  const [modo, setModo] = useState<"2d" | "3d">(inicial);
+export function MapaEstrategico({ inicial = "2d", estatico = false, cabecalho }: { inicial?: Modo; estatico?: boolean; cabecalho?: ReactNode }) {
+  const [modo, setModo] = useState<Modo>(inicial);
+  const [abriu3d, setAbriu3d] = useState(inicial === "3d");
   const [ligada, setLigada] = useState<Record<Camada, boolean>>(TODAS);
-  const [satelite, setSatelite] = useState(false);
   const alterna = (c: Camada) => setLigada((l) => ({ ...l, [c]: !l[c] }));
+  const escolhe = (m: Modo) => {
+    setModo(m);
+    if (m === "3d") setAbriu3d(true);
+  };
+  const em3d = modo === "3d";
 
   return (
     <div className="grid gap-[clamp(1rem,2vh,1.5rem)] lg:grid-cols-[auto_minmax(16rem,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-[2.5vw]">
       {cabecalho && <div className="lg:col-start-2 lg:row-start-1">{cabecalho}</div>}
       <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:w-[min(calc((100svh-14.5rem)*1.138),60vw)]">
         {!estatico && (
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <div role="group" aria-label="Vista do mapa" className="flex">
-              <Botao ativo={modo === "2d"} onClick={() => setModo("2d")}>
-                Mapa 2D
-              </Botao>
-              <Botao ativo={modo === "3d"} onClick={() => setModo("3d")}>
-                Vista 3D
-              </Botao>
-            </div>
-            {modo === "2d" && (
-              <Botao ativo={satelite} onClick={() => setSatelite((s) => !s)}>
-                <span className="df-ponto bg-white" /> Satélite
-              </Botao>
-            )}
+          <div role="group" aria-label="Vista do mapa" className="mb-3 flex">
+            <Botao ativo={modo === "2d"} onClick={() => escolhe("2d")}>
+              Mapa 2D
+            </Botao>
+            <Botao ativo={em3d} onClick={() => escolhe("3d")}>
+              Vista 3D
+            </Botao>
+            <Botao ativo={modo === "sat"} onClick={() => escolhe("sat")}>
+              Satélite
+            </Botao>
           </div>
         )}
         <div className="relative border border-white/10 bg-[#050607]">
-          <div className={`transition-opacity duration-500 ${modo === "2d" ? "relative opacity-100" : "pointer-events-none absolute inset-0 opacity-0"}`} aria-hidden={modo !== "2d"}>
-            <Vista2D ligada={ligada} satelite={satelite} />
+          <div className={`transition-opacity duration-500 ${!em3d ? "relative opacity-100" : "pointer-events-none absolute inset-0 opacity-0"}`} aria-hidden={em3d}>
+            <Vista2D ligada={ligada} satelite={modo === "sat"} />
           </div>
-          <div className={`transition-opacity duration-500 ${modo === "3d" ? "relative opacity-100" : "pointer-events-none absolute inset-0 opacity-0"}`} aria-hidden={modo !== "3d"}>
-            <Vista3D ligada={ligada} />
-          </div>
+          {abriu3d && (
+            <div className={`transition-opacity duration-500 ${em3d ? "relative opacity-100" : "pointer-events-none absolute inset-0 opacity-0"}`} aria-hidden={!em3d}>
+              <Cena3D ligada={ligada} ativo={em3d} />
+            </div>
+          )}
           {["left-2 top-2 border-l border-t", "right-2 top-2 border-r border-t", "bottom-2 left-2 border-b border-l", "bottom-2 right-2 border-b border-r"].map((p) => (
             <span key={p} aria-hidden className={`pointer-events-none absolute h-3 w-3 border-white/40 ${p}`} />
           ))}
@@ -346,7 +261,7 @@ export function MapaEstrategico({ inicial = "2d", estatico = false, cabecalho }:
         <div className="mt-3 border-t border-white/10 pt-3">
           <p className="ag-mono text-[0.62rem] leading-relaxed text-white/55">13 + 16 + 6 + 12 + 6 + 7</p>
           <p className="mt-1 text-[1.05rem] text-white">
-            <span className="ap-num text-[#5FD3FF]">60</span> câmeras com IA · <span className="ap-num text-[#5FD3FF]">5</span> Atalaias
+            <span className="ap-num text-[#5FD3FF]">60</span> câmeras com IA · <span className="ap-num text-[#5FD3FF]">8</span> Atalaias
           </p>
         </div>
       </div>
