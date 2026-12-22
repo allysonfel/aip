@@ -1,0 +1,109 @@
+/*
+ * Proposta Agrestina · Fortaleza 360. Usa a identidade nova da AIP já definida
+ * em ../difusora/difusora.css (escopo html:has(.ap-difusora)); aqui ficam só
+ * as peças do mapa estratégico e da marca Fortaleza 360.
+ */
+
+.ag-mono {
+  font-family: var(--df-mono);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ag-txt {
+  font-family: var(--df-mono);
+}
+
+/* rótulos do mapa: pequenos no computador, poucos e grandes no celular */
+.ag-so-celular {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .ag-so-desktop {
+    display: none;
+  }
+
+  .ag-so-celular {
+    display: inline;
+  }
+}
+
+/* varredura do cerco: um traço claro percorre o anel */
+@keyframes ag-varre {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1000;
+  }
+}
+
+.ag-varre {
+  stroke-dasharray: 70 930;
+  animation: ag-varre 7s linear infinite;
+  filter: drop-shadow(0 0 4px rgb(95 211 255 / 0.9));
+}
+
+@keyframes ag-varre-domo {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+.ag-varre-domo {
+  animation: ag-varre-domo 4.5s ease-in-out infinite alternate;
+}
+
+/* radar girando dentro do cerco (2D) e símbolo do logo */
+@keyframes ag-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ag-radar,
+.ag-gira {
+  transform-box: view-box;
+  animation: ag-gira 9s linear infinite;
+}
+
+.ag-gira {
+  animation-duration: 6s;
+}
+
+.ag-camada-botao:focus-visible {
+  outline: 2px solid #5fd3ff;
+  outline-offset: 2px;
+}
+
+/* camadas do conceito: entram empilhadas */
+.ag-pilha > * {
+  transition:
+    transform 0.9s var(--ap-curva),
+    opacity 0.9s var(--ap-curva);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-varre,
+  .ag-varre-domo,
+  .ag-radar,
+  .ag-gira {
+    animation: none;
+  }
+
+  .ag-varre {
+    stroke-dasharray: none;
+    opacity: 0.6;
+  }
+}
+
+/* anéis pulsantes no SVG: escalam a partir do próprio centro */
+.ap-agrestina svg .ap-onda {
+  transform-box: fill-box;
+  transform-origin: center !important;
+}
