@@ -6,8 +6,9 @@ import { LogoAIPNome } from "../../_compartilhado/Logos";
 import { Marca, Moldura, Rotulo, useNavegacao } from "../../_compartilhado/Moldura";
 import { Conta, d, Slide } from "../../_compartilhado/slide";
 import { Mini, type NomeMini } from "../difusora/Visuais";
+import { IlustraIA } from "./IlustracoesIA";
 import { MapaEstrategico } from "./Mapa";
-import { Cantos, CelularGestor, LogoF360, MiniOffline, PainelCidade, SimboloF360 } from "./Visuais";
+import { Cantos, CelularGestor, LogoF360, PainelCidade, SimboloF360 } from "./Visuais";
 
 // Proposta à Prefeitura de Agrestina (PE) com o Fortaleza 360. Página oculta:
 // sem link no site, fora do sitemap, noindex. Mesmo modo apresentação das
@@ -30,12 +31,12 @@ function Titulo({ children, atraso = 80, className = "" }: { children: ReactNode
 
 type Cartao = { mini?: NomeMini; visual?: ReactNode; titulo: string; texto?: string; destaque?: boolean };
 
-function Cartoes({ itens, colunas = "sm:grid-cols-2 lg:grid-cols-3", inicio = 200 }: { itens: Cartao[]; colunas?: string; inicio?: number }) {
+function Cartoes({ itens, colunas = "sm:grid-cols-2 lg:grid-cols-3", inicio = 200, empilha = false }: { itens: Cartao[]; colunas?: string; inicio?: number; empilha?: boolean }) {
   return (
     <ul className={`grid gap-[clamp(0.6rem,1vw,1rem)] ${colunas}`}>
       {itens.map((c, i) => (
-        <li key={c.titulo} className={`ap-in df-cartao flex gap-4 p-[clamp(0.8rem,1.2vw,1.2rem)] sm:flex-col sm:gap-3 ${c.destaque ? "!border-[#FF6343]/60 !bg-[#FF6343]/[0.06]" : ""}`} style={d(inicio + i * 70)}>
-          <div className="w-[38%] shrink-0 sm:w-full">{c.visual ?? (c.mini && <Mini nome={c.mini} />)}</div>
+        <li key={c.titulo} className={`ap-in df-cartao flex p-[clamp(0.8rem,1.2vw,1.2rem)] sm:flex-col sm:gap-3 ${empilha ? "flex-col gap-3" : "gap-4"} ${c.destaque ? "!border-[#FF6343]/60 !bg-[#FF6343]/[0.06]" : ""}`} style={d(inicio + i * 70)}>
+          <div className={`shrink-0 sm:w-full ${empilha ? "w-full" : "w-[38%]"}`}>{c.visual ?? (c.mini && <Mini nome={c.mini} />)}</div>
           <div className="min-w-0">
             {c.destaque && <span className="df-mono mb-2 inline-block border border-[#FF6343]/60 px-1.5 py-0.5 text-[0.55rem] text-[#FF6343]">Destaque</span>}
             <h3 className="font-titulo text-[clamp(1.05rem,min(1.3vw,2.3vh),1.4rem)] leading-[1.15] tracking-[-0.02em] text-white">{c.titulo}</h3>
@@ -198,15 +199,15 @@ const DESAFIOS: { icone: NomeIcone; titulo: string; texto: string }[] = [
 ];
 
 const IA: Cartao[] = [
-  { mini: "fogo", titulo: "Detecção de fumaça e incêndio", texto: "Fumaça e fogo avisados na hora, com foto e local, antes de o incêndio se espalhar. Bombeiros acionados com a imagem.", destaque: true },
-  { mini: "placas", titulo: "Leitura de placas nas entradas e saídas", texto: "Todo veículo que entra e sai da cidade, com lista de restrição de veículos e alerta imediato." },
-  { mini: "busca", titulo: "Busca visual", texto: "Criança ou idoso perdido, suspeito pela roupa, cor e horário, sempre com confirmação humana." },
-  { mini: "briga", titulo: "Briga, correria e aglomeração", texto: "Situações fora do normal avisadas na hora, em praças, feira e eventos." },
-  { mini: "cerca", titulo: "Cerca digital nos prédios públicos", texto: "Escolas, UBS e secretarias protegidas fora do horário de funcionamento." },
-  { mini: "caida", titulo: "Pessoa caída e emergência", texto: "Alerta imediato para o socorro chegar mais rápido." },
-  { mini: "restricao", titulo: "Lista de restrição", texto: "Pessoas e veículos indicados pelas autoridades, avisados assim que aparecem." },
-  { visual: <MiniOffline />, titulo: "Câmera offline avisada na hora", texto: "Se uma câmera para, a equipe técnica sabe no mesmo minuto." },
-  { mini: "relatorio", titulo: "Relatórios para a gestão", texto: "Fluxo de veículos e pessoas, horários e pontos críticos para decidir com dados." },
+  { visual: <IlustraIA nome="fogo" />, titulo: "Detecção de fumaça e incêndio", texto: "Fumaça e fogo avisados na hora, com foto e local, antes de o incêndio se espalhar. Bombeiros acionados com a imagem.", destaque: true },
+  { visual: <IlustraIA nome="placas" />, titulo: "Leitura de placas nas entradas e saídas", texto: "Todo veículo que entra e sai da cidade, com lista de restrição de veículos e alerta imediato." },
+  { visual: <IlustraIA nome="busca" />, titulo: "Busca visual", texto: "Criança ou idoso perdido, suspeito pela roupa, cor e horário, sempre com confirmação humana." },
+  { visual: <IlustraIA nome="briga" />, titulo: "Briga, correria e aglomeração", texto: "Situações fora do normal avisadas na hora, em praças, feira e eventos." },
+  { visual: <IlustraIA nome="cerca" />, titulo: "Cerca digital nos prédios públicos", texto: "Escolas, UBS e secretarias protegidas fora do horário de funcionamento." },
+  { visual: <IlustraIA nome="caida" />, titulo: "Pessoa caída e emergência", texto: "Alerta imediato para o socorro chegar mais rápido." },
+  { visual: <IlustraIA nome="restricao" />, titulo: "Lista de restrição", texto: "Pessoas e veículos indicados pelas autoridades, avisados assim que aparecem." },
+  { visual: <IlustraIA nome="offline" />, titulo: "Câmera offline avisada na hora", texto: "Se uma câmera para, a equipe técnica sabe no mesmo minuto." },
+  { visual: <IlustraIA nome="relatorio" />, titulo: "Relatórios para a gestão", texto: "Fluxo de veículos e pessoas, horários e pontos críticos para decidir com dados." },
 ];
 
 const ETAPAS_ORGAOS: { titulo: string; texto: string; icone: NomeIcone }[] = [
@@ -503,7 +504,7 @@ export default function Apresentacao() {
               <Rotulo>O que a IA faz pela cidade</Rotulo>
               <Titulo className="max-w-[24ch]">Ver antes, agir na hora.</Titulo>
             </div>
-            <Cartoes itens={IA} colunas="sm:grid-cols-2 lg:grid-cols-5" />
+            <Cartoes itens={IA} colunas="sm:grid-cols-2 lg:grid-cols-5" empilha />
           </div>
         </Slide>
 

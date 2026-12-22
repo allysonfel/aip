@@ -107,3 +107,42 @@
   transform-box: fill-box;
   transform-origin: center !important;
 }
+
+/* ------------------------------ ilustrações da IA ------------------------------ */
+.ap-agrestina .ag-ia-scan { animation: ag-ia-scan 4.5s linear infinite; }
+@keyframes ag-ia-scan { from { transform: translateY(0); } to { transform: translateY(104px); } }
+
+.ap-agrestina .ag-ia-trava { transform-box: fill-box; transform-origin: center; animation: ag-ia-trava 5s cubic-bezier(.2,.7,.2,1) infinite; }
+@keyframes ag-ia-trava {
+  0% { transform: scale(1.3); opacity: 0; }
+  14%, 88% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.ap-agrestina .ag-ia-surge { animation: ag-ia-surge 5s ease infinite; }
+@keyframes ag-ia-surge { 0%, 22% { opacity: 0; } 32%, 88% { opacity: 1; } 100% { opacity: 0; } }
+
+.ap-agrestina .ag-ia-junta { animation: ag-ia-junta 3.2s ease-in-out infinite; }
+@keyframes ag-ia-junta { 0%, 100% { opacity: 0.25; } 30%, 70% { opacity: 1; } }
+
+.ap-agrestina .ag-ia-calor { transform-box: fill-box; transform-origin: center; animation: ag-ia-calor 6s ease-in-out infinite; }
+@keyframes ag-ia-calor { 0% { transform: scale(0.35); opacity: 0.2; } 60%, 90% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(0.35); opacity: 0.2; } }
+
+.ap-agrestina .ag-ia-junta-se { animation: ag-ia-junta-se 6s ease-in-out infinite; }
+@keyframes ag-ia-junta-se { 0%, 100% { transform: translate(var(--dx), var(--dy)); } 60%, 90% { transform: translate(0, 0); } }
+
+.ap-agrestina .ag-ia-alerta { animation: ag-ia-alerta 6s ease infinite; }
+@keyframes ag-ia-alerta { 0%, 48% { opacity: 0; } 56%, 72%, 88% { opacity: 1; } 64%, 80% { opacity: 0.45; } 100% { opacity: 0; } }
+
+.ap-agrestina .ag-ia-entra { animation: ag-ia-entra 6s ease-in-out infinite; }
+@keyframes ag-ia-entra { 0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: 1; } 55%, 90% { transform: translate(var(--dx), var(--dy)); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+
+.ap-agrestina .ag-ia-perimetro { animation: ag-ia-perimetro 6s ease infinite; }
+@keyframes ag-ia-perimetro { 0%, 40% { opacity: 0; } 46%, 60%, 74%, 88% { opacity: 1; } 53%, 67%, 81% { opacity: 0.3; } 100% { opacity: 0; } }
+
+.ap-agrestina .ag-ia-selo { transform-box: fill-box; transform-origin: center; animation: ag-ia-selo 5s cubic-bezier(.2,.7,.2,1) infinite; }
+@keyframes ag-ia-selo { 0%, 10% { transform: scale(1.5); opacity: 0; } 20%, 92% { transform: scale(1); opacity: 1; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-agrestina [class*="ag-ia-"] { animation: none !important; }
+  .ap-agrestina .ag-ia-scan { display: none; }
+}
