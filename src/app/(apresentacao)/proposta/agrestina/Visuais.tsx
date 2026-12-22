@@ -14,9 +14,9 @@ const v = (o: Record<string, string | number>) => o as CSSProperties;
 // de um anel tracejado: o cerco de 360°.
 const FORTE = "M24.65 21.89 L27.99 17.03 L32.00 9.00 L36.01 17.03 L39.35 21.89 L45.00 23.56 L53.87 24.89 L47.48 31.19 L43.89 35.86 L44.05 41.75 L45.52 50.61 L37.55 46.47 L32.00 44.50 L26.45 46.47 L18.48 50.61 L19.95 41.75 L20.11 35.86 L16.52 31.19 L10.13 24.89 L19.00 23.56Z";
 
-export function SimboloF360({ className = "", animado = false }: { className?: string; animado?: boolean }) {
+export function SimboloF360({ className = "", animado = false, x, y, tam }: { className?: string; animado?: boolean; x?: number; y?: number; tam?: number }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden>
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden x={x} y={y} width={tam} height={tam}>
       <circle cx="32" cy="32" r="29" stroke={C} strokeOpacity="0.35" strokeWidth="1" strokeDasharray="2 3.2" />
       {animado && (
         <g className="ag-gira" style={{ transformOrigin: "32px 32px" }}>

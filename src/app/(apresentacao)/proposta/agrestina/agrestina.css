@@ -146,3 +146,24 @@
   .ap-agrestina [class*="ag-ia-"] { animation: none !important; }
   .ap-agrestina .ag-ia-scan { display: none; }
 }
+
+/* ------------------------------ ganhos e campanha ------------------------------ */
+.ap-agrestina .ag-g-ponteiro { transform-box: view-box; transform-origin: 24px 26px; animation: ag-gira 3s linear infinite; }
+.ap-agrestina .ag-g-scan { animation: ag-g-scan 2.6s ease-in-out infinite; }
+@keyframes ag-g-scan { 0%, 100% { transform: translateY(0); opacity: 0.2; } 50% { transform: translateY(30px); opacity: 1; } }
+.ap-agrestina .ag-g-sobe { animation: ag-g-sobe 2.4s ease-in-out infinite; }
+@keyframes ag-g-sobe { 0%, 100% { transform: translateY(2px); opacity: 0.5; } 50% { transform: translateY(-2px); opacity: 1; } }
+.ap-agrestina .ag-g-cerca { animation: ag-g-cerca 1.6s linear infinite; }
+@keyframes ag-g-cerca { to { stroke-dashoffset: -10; } }
+.ap-agrestina .ag-g-barra { transform-box: fill-box; transform-origin: bottom; animation: ag-g-barra 3.2s ease-in-out infinite; }
+@keyframes ag-g-barra { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1); } }
+.ap-agrestina .ag-g-linha { animation: ag-g-linha 3.2s ease-in-out infinite; }
+@keyframes ag-g-linha { 0% { stroke-dashoffset: 60; } 50%, 100% { stroke-dashoffset: 0; } }
+.ap-agrestina .ag-g-farol { transform-box: view-box; transform-origin: 200px 140px; animation: ag-g-farol 4s ease-in infinite; }
+@keyframes ag-g-farol { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(66px) scale(3.2); opacity: 0; } }
+.ap-agrestina .ag-g-progresso { stroke-dasharray: 280; animation: ag-g-progresso 9s linear infinite; }
+@keyframes ag-g-progresso { from { stroke-dashoffset: 280; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ap-agrestina [class*="ag-g-"] { animation: none !important; }
+  .ap-agrestina .ag-g-progresso { stroke-dashoffset: 112; }
+}

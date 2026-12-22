@@ -6,6 +6,7 @@ import { LogoAIPNome } from "../../_compartilhado/Logos";
 import { Marca, Moldura, Rotulo, useNavegacao } from "../../_compartilhado/Moldura";
 import { Conta, d, Slide } from "../../_compartilhado/slide";
 import { Mini, type NomeMini } from "../difusora/Visuais";
+import { IconeGanho, MockupPlaca, MockupPost, MockupVideo, Selo, type NomeGanho } from "./Campanha";
 import { IlustraIA } from "./IlustracoesIA";
 import { MapaEstrategico } from "./Mapa";
 import { Cantos, CelularGestor, LogoF360, PainelCidade, SimboloF360 } from "./Visuais";
@@ -14,7 +15,7 @@ import { Cantos, CelularGestor, LogoF360, PainelCidade, SimboloF360 } from "./Vi
 // sem link no site, fora do sitemap, noindex. Mesmo modo apresentação das
 // propostas anteriores, com a identidade nova da AIP.
 
-const TOTAL = 15;
+const TOTAL = 16;
 const C = "#5FD3FF";
 const Q = "#FF6343";
 const BRL = (n: number) => n.toLocaleString("pt-BR");
@@ -256,10 +257,31 @@ const REFERENCIAS: { nome: string; sub: string; valor: string; detalhe: string; 
   },
 ];
 
-const BENEFICIOS: { grupo: string; icone: NomeIcone; itens: string[] }[] = [
-  { grupo: "Para o cidadão", icone: "equipe", itens: ["Mais segurança nas ruas, praças e escolas", "Socorro mais rápido em emergências e incêndios", "Criança ou idoso perdido localizado em minutos"] },
-  { grupo: "Para o comércio", icone: "local", itens: ["Centro e feira monitorados o tempo todo", "Efeito inibidor contra furtos e roubos", "Mais movimento com uma cidade mais segura"] },
-  { grupo: "Para a gestão", icone: "escudo", itens: ["Cidade moderna, referência no Agreste", "Prédios públicos protegidos à noite", "Dados para planejar segurança, trânsito e eventos"] },
+const GANHOS: { icone: NomeGanho; titulo: string; texto: string }[] = [
+  { icone: "dissuasao", titulo: "Menos furtos e assaltos", texto: "Câmeras com IA em todas as entradas e no centro inibem o crime: quem pensa em agir sabe que a cidade inteira é monitorada." },
+  { icone: "resposta", titulo: "Resposta mais rápida", texto: "A ocorrência é detectada na hora. Polícia, Guarda e Bombeiros recebem as imagens em segundos, sem esperar alguém ligar." },
+  { icone: "veiculo", titulo: "Veículo roubado identificado na entrada", texto: "O cerco de placas avisa assim que um veículo de interesse entra na cidade." },
+  { icone: "prova", titulo: "Prova e investigação", texto: "Clipes prontos e busca por características esclarecem ocorrências em minutos, não em dias." },
+  { icone: "comercio", titulo: "Comércio mais seguro", texto: "Centro e feira protegidos atraem investimento e movimento para a cidade." },
+  { icone: "patrimonio", titulo: "Patrimônio público protegido à noite", texto: "Escolas, UBS e prédios públicos com menos vandalismo e menos prejuízo para os cofres públicos." },
+  { icone: "dados", titulo: "Gestão com dados", texto: "Relatórios mensais de ocorrências, fluxo de veículos e pontos críticos para planejar a segurança." },
+  { icone: "referencia", titulo: "Agrestina como referência", texto: "Uma das primeiras cidades do Agreste com um cerco inteligente por IA: moderna, tecnológica e segura." },
+];
+
+const IMPACTO: { n: string; t: string; conta?: number }[] = [
+  { n: "70", t: "câmeras com IA", conta: 70 },
+  { n: "9", t: "acessos com leitura de placas", conta: 9 },
+  { n: "8", t: "totens Atalaia", conta: 8 },
+  { n: "Na hora", t: "alerta e imagens em segundos" },
+  { n: "24h", t: "por dia, todos os dias" },
+];
+
+const LANCAMENTO: { titulo: string; texto: string }[] = [
+  { titulo: "Placas nas entradas da cidade", texto: "“Cidade monitorada por inteligência artificial”. Arte criada pela AIP; a produção física entra na infraestrutura. A placa já inibe o crime." },
+  { titulo: "Vídeo institucional", texto: "O cerco, os Atalaias e o painel funcionando, prontos para a Prefeitura apresentar." },
+  { titulo: "Kit de lançamento", texto: "Release para a imprensa, posts para as redes sociais e material para o evento de anúncio oficial." },
+  { titulo: "Relatório trimestral de resultados", texto: "Dados prontos para a Prefeitura divulgar à população." },
+  { titulo: "Selo “Agrestina Fortaleza 360 · Cidade Protegida”", texto: "Identidade para a comunicação institucional." },
 ];
 
 const IMPLANTACAO: [string, string, number][] = [
@@ -338,6 +360,9 @@ export default function Apresentacao() {
             </h1>
             <p className="ap-in ap-texto mt-[clamp(1rem,2.5vh,1.75rem)] max-w-[34ch] text-white/75" style={d(460)}>
               A cidade protegida por inteligência artificial.
+            </p>
+            <p className="ap-in df-mono mt-[clamp(0.9rem,2vh,1.4rem)] text-[clamp(0.62rem,1.3vh,0.8rem)] tracking-[0.18em] text-[#5FD3FF]" style={d(520)}>
+              Agrestina: a cidade que vê, entende e protege.
             </p>
             <p className="ap-in df-mono mt-[clamp(1.5rem,4vh,3rem)] text-[0.68rem] text-white/45" style={d(560)}>
               Prefeitura de Agrestina
@@ -635,27 +660,77 @@ export default function Apresentacao() {
           </div>
         </Slide>
 
-        {/* 11 · Benefícios */}
-        <Slide id="beneficios" rotulo="Benefícios">
-          <div className="ap-margem">
-            <Rotulo>Benefícios</Rotulo>
-            <Titulo className="max-w-[24ch]">O que Agrestina ganha.</Titulo>
-            <ul className="mt-[clamp(1.75rem,5vh,3.5rem)] grid gap-[clamp(0.6rem,1vw,1rem)] md:grid-cols-3">
-              {BENEFICIOS.map((b, i) => (
-                <li key={b.grupo} className="ap-in df-cartao p-[clamp(1.1rem,1.8vw,1.8rem)]" style={d(200 + i * 110)}>
-                  <Icone nome={b.icone} className="h-7 w-7 text-[#5FD3FF]" />
-                  <p className="font-titulo mt-5 text-[clamp(1.3rem,min(1.8vw,3vh),1.9rem)] tracking-[-0.03em]">{b.grupo}</p>
-                  <ul className="mt-3 space-y-2">
-                    {b.itens.map((t) => (
-                      <li key={t} className="flex gap-3 text-[clamp(0.88rem,min(1vw,1.85vh),1.05rem)] leading-snug text-white/70">
-                        <Marca />
-                        {t}
-                      </li>
-                    ))}
-                  </ul>
+        {/* 11 · O que Agrestina ganha */}
+        <Slide id="o-que-agrestina-ganha" rotulo="O que Agrestina ganha" className="!py-[clamp(3.5rem,7vh,5rem)]">
+          <div aria-hidden className="ap-grade" />
+          <div className="ap-margem relative">
+            <div className="grid gap-y-[clamp(1.1rem,3vh,2rem)]">
+              <div>
+                <Rotulo>O que Agrestina ganha</Rotulo>
+                <Titulo className="max-w-[22ch] lg:max-w-[34ch] lg:!text-[clamp(2rem,min(3.4vw,6vh),3.6rem)]">Mais segurança para a cidade. Mais resultado para a gestão.</Titulo>
+              </div>
+              <ul className="ap-in grid grid-cols-2 gap-x-5 gap-y-4 min-[420px]:grid-cols-3 sm:grid-cols-5 lg:gap-x-7" style={d(160)}>
+                {IMPACTO.map((x) => (
+                  <li key={x.t} className="border-l border-[#5FD3FF]/40 pl-3">
+                    <span className="ap-num block whitespace-nowrap text-[clamp(1.6rem,min(2.6vw,4.6vh),2.8rem)] leading-none text-[#5FD3FF]">
+                      {x.conta ? <Conta ate={x.conta} atraso={300} /> : x.n}
+                    </span>
+                    <span className="mt-1.5 block max-w-[16ch] text-[0.75rem] leading-snug text-white/60">{x.t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ul className="mt-[clamp(1.5rem,4vh,2.75rem)] grid gap-[clamp(0.6rem,1vw,1rem)] sm:grid-cols-2 lg:grid-cols-4">
+              {GANHOS.map((g, k) => (
+                <li key={g.titulo} className="ap-in df-cartao group relative overflow-hidden p-[clamp(1rem,1.5vw,1.5rem)]" style={d(240 + k * 80)}>
+                  <span aria-hidden className="ap-num absolute right-3 top-2 text-[0.62rem] text-white/25">{String(k + 1).padStart(2, "0")}</span>
+                  <IconeGanho nome={g.icone} className="h-[clamp(2.6rem,6vh,3.6rem)] w-[clamp(2.6rem,6vh,3.6rem)]" />
+                  <h3 className="font-titulo mt-[clamp(0.7rem,1.8vh,1.2rem)] text-[clamp(1.05rem,min(1.3vw,2.3vh),1.35rem)] leading-[1.15] tracking-[-0.02em] text-white">{g.titulo}</h3>
+                  <p className="mt-1.5 text-[clamp(0.8rem,min(0.9vw,1.65vh),0.95rem)] leading-snug text-white/60">{g.texto}</p>
+                  <span aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#5FD3FF]/60 to-transparent" />
                 </li>
               ))}
             </ul>
+          </div>
+        </Slide>
+
+        {/* 12 · Comunicação e lançamento */}
+        <Slide id="comunicacao-e-lancamento" rotulo="Comunicação e lançamento" className="!py-[clamp(3.5rem,7vh,5rem)]">
+          <div className="ap-margem grid gap-x-[4vw] gap-y-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+            <div>
+              <Rotulo>Comunicação e lançamento</Rotulo>
+              <Titulo className="max-w-[20ch]">A cidade inteira vai saber que Agrestina é protegida.</Titulo>
+              <p className="ap-in df-mono mt-3 inline-block border border-[#5FD3FF]/50 px-2.5 py-1 text-[0.62rem] text-[#5FD3FF]" style={d(140)}>
+                Incluso no projeto
+              </p>
+              <ol className="mt-[clamp(1rem,2.5vh,1.6rem)] space-y-[clamp(0.55rem,1.3vh,0.9rem)]">
+                {LANCAMENTO.map((x, k) => (
+                  <li key={x.titulo} className="ap-in flex gap-3.5" style={d(220 + k * 90)}>
+                    <span className="ap-num mt-0.5 text-[0.72rem] text-[#5FD3FF]">{String(k + 1).padStart(2, "0")}</span>
+                    <span>
+                      <span className="block text-[clamp(0.92rem,min(1.05vw,1.9vh),1.08rem)] leading-snug text-white">{x.titulo}</span>
+                      <span className="mt-0.5 block text-[clamp(0.8rem,min(0.88vw,1.6vh),0.92rem)] leading-snug text-white/55">{x.texto}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="ap-in mt-[clamp(1rem,2.5vh,1.5rem)] text-[0.72rem] leading-snug text-white/40" style={d(700)}>
+                Materiais de caráter institucional, em conformidade com as regras de publicidade pública.
+              </p>
+            </div>
+            <div className="ap-in relative" style={d(260)}>
+              <div className="relative">
+                <MockupPlaca />
+                <Selo className="absolute -bottom-6 -right-2 h-[clamp(4.5rem,11vh,6.5rem)] w-[clamp(4.5rem,11vh,6.5rem)] drop-shadow-[0_8px_24px_rgb(0_0_0_/_0.6)] sm:-right-5" />
+              </div>
+              <div className="mt-[clamp(1rem,2.5vh,1.6rem)] grid grid-cols-[0.9fr_1.4fr] items-center gap-[clamp(0.75rem,1.5vw,1.25rem)]">
+                <MockupPost />
+                <div>
+                  <MockupVideo />
+                  <p className="df-mono mt-2 text-[0.56rem] text-white/40">Mockups ilustrativos da campanha</p>
+                </div>
+              </div>
+            </div>
           </div>
         </Slide>
 
@@ -760,6 +835,9 @@ export default function Apresentacao() {
           <div className="ap-margem relative flex flex-col items-center">
             <p className="ap-in ap-titulo-m max-w-[22ch]" style={d(0)}>
               Vamos fazer de Agrestina uma Fortaleza 360.
+            </p>
+            <p className="ap-in df-mono mt-[clamp(1rem,2.5vh,1.75rem)] text-[clamp(0.66rem,1.4vh,0.85rem)] tracking-[0.18em] text-[#5FD3FF]" style={d(80)}>
+              Agrestina: a cidade que vê, entende e protege.
             </p>
             <div className="ap-in mt-[clamp(2rem,6vh,4rem)] flex flex-col items-center gap-[clamp(1rem,2.5vw,2.5rem)] sm:flex-row" style={d(150)}>
               <LogoAIPNome logo="h-[clamp(1.6rem,4.4vh,3rem)]" nome="text-[clamp(0.45rem,0.85vh,0.62rem)]" />
