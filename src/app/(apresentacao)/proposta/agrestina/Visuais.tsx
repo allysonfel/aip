@@ -30,7 +30,7 @@ export function SimboloF360({ className = "", animado = false }: { className?: s
 }
 
 /** Logotipo: símbolo + FORTALEZA (editorial) + 360 (mono ciano). */
-export function LogoF360({ className = "", simbolo = "h-[2.6em] w-[2.6em]", animado = false, sub = true }: { className?: string; simbolo?: string; animado?: boolean; sub?: boolean }) {
+export function LogoF360({ className = "", simbolo = "h-[2.6em] w-[2.6em]", animado = false, sub = false }: { className?: string; simbolo?: string; animado?: boolean; sub?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-[0.7em] ${className}`} aria-label="Fortaleza 360">
       <SimboloF360 className={`shrink-0 ${simbolo}`} animado={animado} />
