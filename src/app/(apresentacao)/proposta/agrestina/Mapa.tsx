@@ -13,12 +13,12 @@ type Modo = "2d" | "3d" | "sat";
 export type Camada = "cerco" | "centro" | "corredor" | "predios" | "pracas" | "bairros" | "atalaias";
 
 export const CAMADAS: { id: Camada; nome: string; cor: string; n: number; desc: string }[] = [
-  { id: "cerco", nome: "Cerco eletrônico", cor: "#FF6343", n: 13, desc: "Leitura de placas nas 5 entradas e em 3 acessos rurais" },
+  { id: "cerco", nome: "Cerco eletrônico", cor: "#FF6343", n: 15, desc: "Leitura de placas nas 5 entradas, no acesso leste e em 3 acessos rurais" },
   { id: "centro", nome: "Centro", cor: "#5FD3FF", n: 16, desc: "Praça, matriz, prefeitura, feira e comércio" },
   { id: "corredor", nome: "Corredor da BR-104", cor: "#E8EEF2", n: 6, desc: "Principais cruzamentos" },
   { id: "predios", nome: "Prédios públicos", cor: "#FFB547", n: 12, desc: "Escolas, UBS e secretarias, com cerca digital à noite" },
   { id: "pracas", nome: "Praças e lazer", cor: "#3DDC97", n: 6, desc: "Parque Ambiental, Arena Andorinhas e praças" },
-  { id: "bairros", nome: "Bairros", cor: "#A98BFF", n: 7, desc: "Ruas principais dos bairros mais populosos" },
+  { id: "bairros", nome: "Bairros", cor: "#A98BFF", n: 15, desc: "Ruas e cruzamentos dos bairros, das bordas e do oeste" },
   { id: "atalaias", nome: "Totens Atalaia", cor: "#FFFFFF", n: 8, desc: "As 5 entradas da cidade, praça, feira e parque" },
 ];
 const COR = Object.fromEntries(CAMADAS.map((c) => [c.id, c.cor])) as Record<Camada, string>;
@@ -259,9 +259,9 @@ export function MapaEstrategico({ inicial = "2d", estatico = false, cabecalho }:
           ))}
         </ul>
         <div className="mt-3 border-t border-white/10 pt-3">
-          <p className="ag-mono text-[0.62rem] leading-relaxed text-white/55">13 + 16 + 6 + 12 + 6 + 7</p>
+          <p className="ag-mono text-[0.62rem] leading-relaxed text-white/55">15 + 16 + 6 + 12 + 6 + 15</p>
           <p className="mt-1 text-[1.05rem] text-white">
-            <span className="ap-num text-[#5FD3FF]">60</span> câmeras com IA · <span className="ap-num text-[#5FD3FF]">8</span> Atalaias
+            <span className="ap-num text-[#5FD3FF]">70</span> câmeras com IA · <span className="ap-num text-[#5FD3FF]">8</span> Atalaias
           </p>
         </div>
       </div>

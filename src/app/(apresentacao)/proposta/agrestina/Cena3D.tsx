@@ -453,7 +453,7 @@ export function Cena3D({ ligada, ativo }: { ligada: Record<Camada, boolean>; ati
 
   return (
     <div className="relative w-full" style={{ aspectRatio: `${MAPA.w} / ${MAPA.h}` }}>
-      <div ref={caixa} className="absolute inset-0 overflow-hidden" role="img" aria-label="Vista 3D interativa de Agrestina com as quadras em volume, o domo do cerco, as 60 câmeras com IA e os 8 totens Atalaia" />
+      <div ref={caixa} className="absolute inset-0 overflow-hidden" role="img" aria-label="Vista 3D interativa de Agrestina com as quadras em volume, o domo do cerco, as 70 câmeras com IA e os 8 totens Atalaia" />
       {estado === "carregando" && <p className="ag-mono pointer-events-none absolute inset-0 grid place-items-center text-[0.66rem] text-white/50">Carregando a vista 3D…</p>}
       {estado === "erro" && (
         <p className="absolute inset-0 grid place-items-center px-6 text-center text-[0.8rem] text-white/60">Este aparelho não conseguiu abrir a vista 3D. Use o Mapa 2D.</p>

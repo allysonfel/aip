@@ -92,7 +92,7 @@ function PilhaCamadas() {
     { n: "04", t: "Integração com os órgãos de segurança", s: "Polícia · Guarda Municipal · Bombeiros", cor: Q },
     { n: "03", t: "Painel integrado", s: "Tudo em uma tela, no computador e no celular", cor: "#fff" },
     { n: "02", t: "8 totens Atalaia", s: "Em cada entrada da cidade e no centro", cor: C },
-    { n: "01", t: "60 câmeras com IA", s: "O cerco e os pontos estratégicos", cor: C },
+    { n: "01", t: "70 câmeras com IA", s: "O cerco e os pontos estratégicos", cor: C },
   ];
   return (
     <div className="relative mx-auto w-full max-w-[34rem] lg:max-w-[25rem]">
@@ -263,21 +263,21 @@ const BENEFICIOS: { grupo: string; icone: NomeIcone; itens: string[] }[] = [
 ];
 
 const IMPLANTACAO: [string, string, number][] = [
-  ["Implantação da IA", "60 × R$ 1.000", 60 * 1000],
-  ["Instalação das câmeras", "60 × R$ 350", 60 * 350],
+  ["Implantação da IA", "70 × R$ 1.000", 70 * 1000],
+  ["Instalação das câmeras", "70 × R$ 350", 70 * 350],
   ["Instalação dos totens Atalaia", "8 × R$ 6.000", 8 * 6000],
-  ["Projeto técnico, painel e aplicativos", "", 49000],
+  ["Projeto técnico, painel e aplicativos", "", 89000],
   ["Logística e deslocamento técnico", "", 3500],
 ];
-const SUBTOTAL_SERVICOS = IMPLANTACAO.reduce((s, [, , v]) => s + v, 0); // 181.500
-const CAMERAS = 60 * 329; // 19.740
-const TOTAL_IMPLANTACAO = SUBTOTAL_SERVICOS + CAMERAS; // 201.240
+const SUBTOTAL_SERVICOS = IMPLANTACAO.reduce((s, [, , v]) => s + v, 0); // 235.000
+const CAMERAS = 70 * 329; // 23.030
+const TOTAL_IMPLANTACAO = SUBTOTAL_SERVICOS + CAMERAS; // 258.030
 const MENSAL: [string, string, number][] = [
-  ["IA por câmera", "60 × R$ 250", 15000],
+  ["IA por câmera", "70 × R$ 250", 70 * 250],
   ["Totens Atalaia", "8 × R$ 1.500", 8 * 1500],
 ];
-const TOTAL_MENSAL = MENSAL.reduce((s, [, , v]) => s + v, 0); // 27.000
-const CENTRAL = 60 * 150; // 9.000 · opcional
+const TOTAL_MENSAL = MENSAL.reduce((s, [, , v]) => s + v, 0); // 29.500
+const CENTRAL = 70 * 150; // 10.500 · opcional
 
 const PASSOS: { titulo: string; texto: string; icone: NomeIcone }[] = [
   { titulo: "Reunião de alinhamento", texto: "com a prefeitura", icone: "equipe" },
@@ -433,7 +433,7 @@ export default function Apresentacao() {
                 cabecalho={
                   <div>
                     <Rotulo>O mapa estratégico</Rotulo>
-                    <Titulo className="max-w-[18ch] lg:!text-[clamp(1.7rem,min(2.4vw,4.2vh),2.7rem)]">60 câmeras e 8 Atalaias: o cerco de Agrestina.</Titulo>
+                    <Titulo className="max-w-[18ch] lg:!text-[clamp(1.7rem,min(2.4vw,4.2vh),2.7rem)]">70 câmeras e 8 Atalaias: o cerco de Agrestina.</Titulo>
                     <p className="ap-in mt-3 max-w-[44ch] text-[clamp(0.85rem,min(0.95vw,1.75vh),1rem)] leading-snug text-white/55" style={d(160)}>
                       Em cada entrada, onde as rodovias chegam à área construída, câmeras de placa e um totem Atalaia fecham o cerco. Dentro do anel, o centro, a BR-104, os prédios públicos, as praças e os bairros.
                     </p>
@@ -544,7 +544,7 @@ export default function Apresentacao() {
               <div className="ap-in mt-[clamp(1.1rem,3vh,1.8rem)] flex flex-wrap items-center gap-3" style={d(260)}>
                 <span className="df-mono border border-[#5FD3FF]/50 px-3 py-1.5 text-[0.62rem] text-[#5FD3FF]">Previsão · 1º semestre de 2027</span>
                 <span className="text-[0.9rem] text-white/70">
-                  60 × R$ 150 = <span className="ap-num text-white">R$ {BRL(CENTRAL)}/mês</span>
+                  70 × R$ 150 = <span className="ap-num text-white">R$ {BRL(CENTRAL)}/mês</span>
                 </span>
               </div>
             </div>
@@ -685,7 +685,7 @@ export default function Apresentacao() {
                   <li className="py-2">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="text-white/80">
-                        Câmeras<span className="ml-2 text-white/40">60 × Intelbras VIP 1230 FC+ (R$ 329)</span>
+                        Câmeras<span className="ml-2 text-white/40">70 × Intelbras VIP 1230 FC+ (R$ 329)</span>
                       </span>
                       <span className="ap-num shrink-0 text-white">R$ {BRL(CAMERAS)}</span>
                     </div>
@@ -729,7 +729,7 @@ export default function Apresentacao() {
                     <span className="text-[0.85rem] leading-snug text-white/85">
                       <span className="df-mono mr-2 text-[0.58rem] text-[#5FD3FF]">Opcional</span>
                       Monitoramento 24h pela Central AIP
-                      <span className="ml-2 whitespace-nowrap text-white/40">60 × R$ 150</span>
+                      <span className="ml-2 whitespace-nowrap text-white/40">70 × R$ 150</span>
                     </span>
                     <span className="ap-num shrink-0 text-white">+ R$ {BRL(CENTRAL)}<span className="text-[0.7em] text-white/55">/mês</span></span>
                   </div>

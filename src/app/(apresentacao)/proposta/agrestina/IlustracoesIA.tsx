@@ -369,7 +369,7 @@ function Placas() {
 
 function Offline() {
   return (
-    <Quadro id="SAÚDE DAS CÂMERAS" hora="60/60" alerta scan={false}>
+    <Quadro id="SAÚDE DAS CÂMERAS" hora="69/70" alerta scan={false}>
       {() => (
         <>
           {[0, 1, 2, 3].map((i) => (

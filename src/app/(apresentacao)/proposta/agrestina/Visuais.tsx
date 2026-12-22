@@ -147,7 +147,7 @@ export function PainelCidade() {
         <div className="p-[clamp(0.8rem,1.2vw,1.2rem)]">
           <div className="grid grid-cols-2 gap-3">
             {[
-              ["Câmeras online", "60/60", "#fff"],
+              ["Câmeras online", "70/70", "#fff"],
               ["Atalaias", "8/8", C],
               ["Placas hoje", "4.812", "#fff"],
               ["Alertas hoje", "7", Q],
