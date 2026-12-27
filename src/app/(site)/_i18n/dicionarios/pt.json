@@ -803,5 +803,297 @@
   "privacidade": {
     "titulo": "Política de Privacidade",
     "avisoOficial": ""
+  },
+  "fortaleza": {
+    "meta": {
+      "titulo": "Fortaleza 360 | Segurança inteligente da AIP",
+      "descricao": "Sistema completo de segurança inteligente que vê, entende e avisa na hora, para cidades, empresas, propriedades rurais e condomínios."
+    },
+    "hero": {
+      "rotulo": "Fortaleza 360",
+      "titulo": "Gravar não é proteger.",
+      "texto": "O Fortaleza 360 vê, entende e avisa na hora. Um sistema completo de segurança inteligente para cidades, empresas, propriedades rurais e condomínios.",
+      "botao": "Quero proteger o meu local",
+      "botao2": "Ver como funciona",
+      "alt": "Ilustração de um local visto de cima, à noite, com um campo de proteção se fechando em 360 graus ao redor dele."
+    },
+    "problema": {
+      "rotulo": "O problema",
+      "titulo": "O problema quase nunca é falta de imagem. É falta de aviso.",
+      "itens": [
+        "Ninguém consegue olhar todas as telas o tempo todo.",
+        "A gravação só é vista depois que o prejuízo já aconteceu.",
+        "Quando alguém percebe, a informação demora a chegar a quem pode agir."
+      ],
+      "antes": "Hoje",
+      "depois": "Com o Fortaleza 360"
+    },
+    "solucao": {
+      "rotulo": "A solução",
+      "titulo": "Uma fortaleza inteligente em volta do que importa.",
+      "texto": "O Fortaleza 360 cria um campo de proteção digital no seu local. O que acontece dentro dele é acompanhado pela inteligência artificial, que identifica situações de risco e avisa as pessoas certas na hora.",
+      "camerasRotulo": "O papel das câmeras",
+      "cameras": "Câmeras posicionadas em pontos estratégicos, definidos em projeto, trabalham junto com a inteligência artificial para formar uma cerca digital. Quando alguém entra em uma área ou em um horário proibido, o sistema percebe e alerta.",
+      "destaque": "Já tem câmeras? As compatíveis podem ser aproveitadas.",
+      "alt": "Planta ilustrativa de um local com uma cerca digital. Uma pessoa cruza a linha, a cerca muda de cor e surge um alerta.",
+      "demo": {
+        "cerca": "Cerca digital",
+        "area": "Área protegida",
+        "monitorando": "Monitorando",
+        "pessoa": "PESSOA",
+        "alerta": "Alerta",
+        "alertaTitulo": "Entrada em área proibida",
+        "alertaLocal": "Pátio dos fundos · 02:14",
+        "rolar": "Role a página",
+        "legendaAntes": "A cerca digital acompanha a área protegida, dia e noite.",
+        "legendaDepois": "Alguém cruzou a linha. O sistema percebe e alerta na hora."
+      }
+    },
+    "como": {
+      "rotulo": "Como funciona, na prática",
+      "titulo": "Do primeiro movimento ao aviso, em segundos.",
+      "simulacao": "Simulação ilustrativa",
+      "passos": [
+        {
+          "hora": "02:14:03",
+          "texto": "Alguém entra em uma área proibida."
+        },
+        {
+          "hora": "02:14:04",
+          "texto": "A inteligência artificial identifica a situação."
+        },
+        {
+          "hora": "02:14:06",
+          "texto": "O alerta chega no painel, no aplicativo e no WhatsApp, com foto, vídeo curto e local."
+        },
+        {
+          "hora": "02:14:30",
+          "texto": "O responsável confirma e aciona a força de segurança."
+        }
+      ],
+      "registroRotulo": "Registro",
+      "registro": "Tudo fica registrado, com imagem, horário e local.",
+      "cena": {
+        "canais": [
+          "Painel",
+          "Aplicativo",
+          "WhatsApp"
+        ],
+        "confirmado": "Confirmado",
+        "acionado": "Força de segurança acionada",
+        "registrado": "Registro salvo",
+        "area": "Área proibida"
+      }
+    },
+    "identifica": {
+      "rotulo": "Recursos",
+      "titulo": "O que o sistema identifica.",
+      "itens": [
+        {
+          "nome": "Cerca digital",
+          "texto": "Entrada em área ou horário proibido."
+        },
+        {
+          "nome": "Leitura de placas",
+          "texto": "Veículos nas entradas e saídas, com aviso para os de interesse."
+        },
+        {
+          "nome": "Lista de restrição",
+          "texto": "Pessoas e veículos indicados pelas autoridades, sempre com confirmação humana."
+        },
+        {
+          "nome": "Busca visual",
+          "texto": "Localiza uma pessoa pela roupa, cor e horário, com confirmação humana."
+        },
+        {
+          "nome": "Fumaça e fogo",
+          "texto": "Sinais de incêndio logo no início."
+        },
+        {
+          "nome": "Pessoa caída",
+          "texto": "Possível queda ou mal-estar."
+        },
+        {
+          "nome": "Briga e aglomeração",
+          "texto": "Situações fora do normal."
+        },
+        {
+          "nome": "Câmera offline",
+          "texto": "Aviso quando uma câmera para de funcionar."
+        },
+        {
+          "nome": "Permanência suspeita",
+          "texto": "Alguém parado tempo demais perto de portões e acessos."
+        },
+        {
+          "nome": "Controle de EPI",
+          "texto": "Pessoas sem capacete, colete ou outro equipamento de proteção."
+        },
+        {
+          "nome": "Mapas de calor e rotas",
+          "texto": "Onde as pessoas circulam, onde param e quais caminhos usam."
+        }
+      ],
+      "nota": "Os recursos são definidos no projeto de cada local."
+    },
+    "integracao": {
+      "rotulo": "Segurança pública",
+      "titulo": "A informação certa, para quem pode agir.",
+      "texto": "O Fortaleza 360 pode ser integrado à Polícia, à Guarda Municipal, aos Bombeiros e a outros órgãos de segurança, conforme a autorização de cada um. Eles recebem a ocorrência com imagem, horário e local.",
+      "destaque": "A AIP detecta, registra e comunica. A ação em campo é sempre das forças de segurança.",
+      "ocorrencia": "Ocorrência",
+      "campos": [
+        "Imagem",
+        "Horário",
+        "Local"
+      ],
+      "orgaos": [
+        "Polícia",
+        "Guarda Municipal",
+        "Bombeiros",
+        "Outros órgãos"
+      ],
+      "alt": "Diagrama: uma ocorrência com imagem, horário e local é enviada à Polícia, à Guarda Municipal, aos Bombeiros e a outros órgãos."
+    },
+    "sistema": {
+      "rotulo": "O sistema",
+      "titulo": "Tudo em um só lugar.",
+      "texto": "Um sistema completo, do projeto ao relatório. Toque em cada parte para ver o que ela faz.",
+      "centro": "Fortaleza 360",
+      "selo": "Em implantação",
+      "partes": [
+        {
+          "nome": "Projeto",
+          "texto": "Vistoria, estudo dos pontos vulneráveis e mapa estratégico."
+        },
+        {
+          "nome": "Estrutura",
+          "texto": "Câmeras com imagem colorida à noite, rede, gravação, instalação e manutenção."
+        },
+        {
+          "nome": "Inteligência artificial",
+          "texto": "Analisa as imagens o tempo todo."
+        },
+        {
+          "nome": "Painel",
+          "texto": "Câmeras ao vivo, mapa, alertas, busca e histórico, com acesso por perfil."
+        },
+        {
+          "nome": "Alertas",
+          "texto": "No aplicativo e no WhatsApp dos responsáveis."
+        },
+        {
+          "nome": "Relatórios",
+          "texto": "Ocorrências, horários e pontos críticos, para decidir com dados."
+        },
+        {
+          "nome": "Central 24h",
+          "texto": "Equipe acompanhando os alertas."
+        }
+      ]
+    },
+    "ambientes": {
+      "rotulo": "Ambientes",
+      "titulo": "Para cada ambiente.",
+      "rotuloAbas": "Tipos de ambiente",
+      "abas": [
+        {
+          "nome": "Urbana",
+          "publico": "Para prefeituras e consórcios",
+          "texto": "Proteção para a cidade, das entradas ao centro.",
+          "itens": [
+            "Entradas da cidade",
+            "Centro",
+            "Praças",
+            "Prédios públicos"
+          ],
+          "alt": "Ilustração de uma cidade vista de cima, com as entradas protegidas e o centro em destaque."
+        },
+        {
+          "nome": "Empresarial",
+          "publico": "Para shoppings, feiras, indústrias e comércio",
+          "texto": "Mais controle sobre o seu negócio, de dia e de noite.",
+          "itens": [
+            "Perímetro",
+            "Áreas restritas",
+            "Fumaça e fogo",
+            "Prevenção de furtos"
+          ],
+          "alt": "Ilustração de um prédio comercial com perímetro protegido e uma área restrita."
+        },
+        {
+          "nome": "Rural",
+          "publico": "Para fazendas e propriedades",
+          "texto": "Atenção a grandes áreas, mesmo longe de tudo.",
+          "itens": [
+            "Grandes perímetros",
+            "Porteiras",
+            "Movimento fora do horário",
+            "Sede e galpões"
+          ],
+          "alt": "Ilustração de uma propriedade rural com cerca extensa, porteira e sede."
+        },
+        {
+          "nome": "Residencial",
+          "publico": "Para condomínios",
+          "texto": "Mais tranquilidade para quem mora e para quem administra.",
+          "itens": [
+            "Portarias",
+            "Muros",
+            "Áreas comuns",
+            "Piscina"
+          ],
+          "alt": "Ilustração de um condomínio com portaria, muros, áreas comuns e piscina."
+        }
+      ]
+    },
+    "privacidade": {
+      "rotulo": "Privacidade",
+      "titulo": "Proteção com responsabilidade.",
+      "pontos": [
+        "Tratamento de dados conforme a LGPD",
+        "Os dados são do cliente",
+        "Acesso controlado por perfil",
+        "Confirmação humana nas decisões sensíveis"
+      ],
+      "link": "Ler a política de privacidade"
+    },
+    "final": {
+      "rotulo": "Projeto",
+      "titulo": "Seu local já é gravado. Agora ele pode ser protegido.",
+      "texto": "Conte rapidamente sobre o seu local. A conversa continua no WhatsApp da AIP.",
+      "nome": "Nome",
+      "telefone": "Telefone",
+      "cidade": "Cidade",
+      "tipo": "Tipo de local",
+      "tipos": [
+        "Urbana",
+        "Empresarial",
+        "Rural",
+        "Residencial"
+      ],
+      "cameras": "Quantidade aproximada de câmeras",
+      "faixas": [
+        "Ainda não tenho",
+        "1 a 10",
+        "11 a 30",
+        "31 a 100",
+        "Mais de 100"
+      ],
+      "escolha": "Escolha",
+      "botao": "Solicitar um projeto",
+      "avisoAntes": "Ao enviar, abrimos o WhatsApp com esses dados para você mandar. Nada é salvo neste site. Veja a nossa",
+      "avisoLink": "política de privacidade",
+      "obrigatorio": "Preencha este campo.",
+      "telefoneInvalido": "Informe um telefone com DDD.",
+      "mensagem": {
+        "intro": "Olá! Quero solicitar um projeto do Fortaleza 360.",
+        "nome": "Nome",
+        "telefone": "Telefone",
+        "cidade": "Cidade",
+        "tipo": "Tipo de local",
+        "cameras": "Câmeras"
+      }
+    }
   }
 }

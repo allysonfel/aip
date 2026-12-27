@@ -803,5 +803,297 @@
   "privacidade": {
     "titulo": "Privacy Policy",
     "avisoOficial": "The official version of this policy is in Portuguese. An English version is under legal review."
+  },
+  "fortaleza": {
+    "meta": {
+      "titulo": "Fortaleza 360 | Smart security by AIP",
+      "descricao": "A complete smart security system that sees, understands and alerts right away, for cities, businesses, rural properties and residential communities."
+    },
+    "hero": {
+      "rotulo": "Fortaleza 360",
+      "titulo": "Recording is not protecting.",
+      "texto": "Fortaleza 360 sees, understands and alerts right away. A complete smart security system for cities, businesses, rural properties and residential communities.",
+      "botao": "I want to protect my site",
+      "botao2": "See how it works",
+      "alt": "Illustration of a site seen from above at night, with a protective field closing 360 degrees around it."
+    },
+    "problema": {
+      "rotulo": "The problem",
+      "titulo": "The problem is rarely a lack of images. It is a lack of warning.",
+      "itens": [
+        "No one can watch every screen all the time.",
+        "Recordings are only seen after the damage is done.",
+        "When someone notices, the information takes too long to reach those who can act."
+      ],
+      "antes": "Today",
+      "depois": "With Fortaleza 360"
+    },
+    "solucao": {
+      "rotulo": "The solution",
+      "titulo": "A smart fortress around what matters.",
+      "texto": "Fortaleza 360 creates a digital protection field around your site. Everything that happens inside it is followed by artificial intelligence, which identifies risky situations and alerts the right people right away.",
+      "camerasRotulo": "The role of the cameras",
+      "cameras": "Cameras placed at strategic points, defined in the project, work together with artificial intelligence to form a digital fence. When someone enters a forbidden area or at a forbidden time, the system notices and alerts.",
+      "destaque": "Already have cameras? Compatible ones can be reused.",
+      "alt": "Illustrative floor plan of a site with a digital fence. A person crosses the line, the fence changes color and an alert appears.",
+      "demo": {
+        "cerca": "Digital fence",
+        "area": "Protected area",
+        "monitorando": "Monitoring",
+        "pessoa": "PERSON",
+        "alerta": "Alert",
+        "alertaTitulo": "Entry into a forbidden area",
+        "alertaLocal": "Back yard · 02:14",
+        "rolar": "Scroll down",
+        "legendaAntes": "The digital fence watches the protected area, day and night.",
+        "legendaDepois": "Someone crossed the line. The system notices and alerts right away."
+      }
+    },
+    "como": {
+      "rotulo": "How it works, in practice",
+      "titulo": "From the first movement to the alert, in seconds.",
+      "simulacao": "Illustrative simulation",
+      "passos": [
+        {
+          "hora": "02:14:03",
+          "texto": "Someone enters a forbidden area."
+        },
+        {
+          "hora": "02:14:04",
+          "texto": "Artificial intelligence identifies the situation."
+        },
+        {
+          "hora": "02:14:06",
+          "texto": "The alert reaches the dashboard, the app and WhatsApp, with a photo, a short video and the location."
+        },
+        {
+          "hora": "02:14:30",
+          "texto": "The person in charge confirms and calls the security forces."
+        }
+      ],
+      "registroRotulo": "Record",
+      "registro": "Everything is recorded, with image, time and place.",
+      "cena": {
+        "canais": [
+          "Dashboard",
+          "App",
+          "WhatsApp"
+        ],
+        "confirmado": "Confirmed",
+        "acionado": "Security forces called",
+        "registrado": "Record saved",
+        "area": "Forbidden area"
+      }
+    },
+    "identifica": {
+      "rotulo": "Features",
+      "titulo": "What the system identifies.",
+      "itens": [
+        {
+          "nome": "Digital fence",
+          "texto": "Entry into a forbidden area or at a forbidden time."
+        },
+        {
+          "nome": "License plate reading",
+          "texto": "Vehicles at entrances and exits, with alerts for those of interest."
+        },
+        {
+          "nome": "Watch list",
+          "texto": "People and vehicles flagged by the authorities, always with human confirmation."
+        },
+        {
+          "nome": "Visual search",
+          "texto": "Finds a person by clothing, color and time, with human confirmation."
+        },
+        {
+          "nome": "Smoke and fire",
+          "texto": "Early signs of fire."
+        },
+        {
+          "nome": "Person down",
+          "texto": "A possible fall or sudden illness."
+        },
+        {
+          "nome": "Fights and crowds",
+          "texto": "Situations out of the ordinary."
+        },
+        {
+          "nome": "Camera offline",
+          "texto": "An alert when a camera stops working."
+        },
+        {
+          "nome": "Suspicious loitering",
+          "texto": "Someone standing too long near gates and entrances."
+        },
+        {
+          "nome": "PPE compliance",
+          "texto": "People without a helmet, vest or other protective equipment."
+        },
+        {
+          "nome": "Heat maps and routes",
+          "texto": "Where people move, where they stop and which paths they take."
+        }
+      ],
+      "nota": "Features are defined in each site's project."
+    },
+    "integracao": {
+      "rotulo": "Public safety",
+      "titulo": "The right information, for those who can act.",
+      "texto": "Fortaleza 360 can be integrated with the Police, the Municipal Guard, the Fire Department and other security agencies, as each one authorizes. They receive the incident with image, time and place.",
+      "destaque": "AIP detects, records and communicates. Action on the ground is always up to the security forces.",
+      "ocorrencia": "Incident",
+      "campos": [
+        "Image",
+        "Time",
+        "Place"
+      ],
+      "orgaos": [
+        "Police",
+        "Municipal Guard",
+        "Fire Department",
+        "Other agencies"
+      ],
+      "alt": "Diagram: an incident with image, time and place is sent to the Police, the Municipal Guard, the Fire Department and other agencies."
+    },
+    "sistema": {
+      "rotulo": "The system",
+      "titulo": "Everything in one place.",
+      "texto": "A complete system, from project to report. Tap each part to see what it does.",
+      "centro": "Fortaleza 360",
+      "selo": "Being rolled out",
+      "partes": [
+        {
+          "nome": "Project",
+          "texto": "Site survey, study of vulnerable points and strategic map."
+        },
+        {
+          "nome": "Infrastructure",
+          "texto": "Cameras with color images at night, network, recording, installation and maintenance."
+        },
+        {
+          "nome": "Artificial intelligence",
+          "texto": "Analyzes the images all the time."
+        },
+        {
+          "nome": "Dashboard",
+          "texto": "Live cameras, map, alerts, search and history, with role-based access."
+        },
+        {
+          "nome": "Alerts",
+          "texto": "In the app and on the WhatsApp of the people in charge."
+        },
+        {
+          "nome": "Reports",
+          "texto": "Incidents, times and critical points, to decide with data."
+        },
+        {
+          "nome": "24h Center",
+          "texto": "A team following the alerts."
+        }
+      ]
+    },
+    "ambientes": {
+      "rotulo": "Environments",
+      "titulo": "For every environment.",
+      "rotuloAbas": "Types of environment",
+      "abas": [
+        {
+          "nome": "Urban",
+          "publico": "For city halls and consortia",
+          "texto": "Protection for the city, from the entrances to downtown.",
+          "itens": [
+            "City entrances",
+            "Downtown",
+            "Squares",
+            "Public buildings"
+          ],
+          "alt": "Illustration of a city seen from above, with protected entrances and downtown highlighted."
+        },
+        {
+          "nome": "Business",
+          "publico": "For malls, fairs, industries and retail",
+          "texto": "More control over your business, day and night.",
+          "itens": [
+            "Perimeter",
+            "Restricted areas",
+            "Smoke and fire",
+            "Theft prevention"
+          ],
+          "alt": "Illustration of a commercial building with a protected perimeter and a restricted area."
+        },
+        {
+          "nome": "Rural",
+          "publico": "For farms and properties",
+          "texto": "Attention to large areas, even far from everything.",
+          "itens": [
+            "Large perimeters",
+            "Gates",
+            "Movement after hours",
+            "Farmhouse and sheds"
+          ],
+          "alt": "Illustration of a rural property with a long fence, a gate and the farmhouse."
+        },
+        {
+          "nome": "Residential",
+          "publico": "For residential communities",
+          "texto": "More peace of mind for residents and managers.",
+          "itens": [
+            "Gatehouses",
+            "Walls",
+            "Common areas",
+            "Pool"
+          ],
+          "alt": "Illustration of a residential community with a gatehouse, walls, common areas and a pool."
+        }
+      ]
+    },
+    "privacidade": {
+      "rotulo": "Privacy",
+      "titulo": "Protection with responsibility.",
+      "pontos": [
+        "Data handled in line with Brazil's LGPD",
+        "The data belongs to the client",
+        "Role-based access control",
+        "Human confirmation in sensitive decisions"
+      ],
+      "link": "Read the privacy policy"
+    },
+    "final": {
+      "rotulo": "Project",
+      "titulo": "Your site is already recorded. Now it can be protected.",
+      "texto": "Tell us briefly about your site. The conversation continues on AIP's WhatsApp.",
+      "nome": "Name",
+      "telefone": "Phone",
+      "cidade": "City",
+      "tipo": "Type of site",
+      "tipos": [
+        "Urban",
+        "Business",
+        "Rural",
+        "Residential"
+      ],
+      "cameras": "Approximate number of cameras",
+      "faixas": [
+        "I don't have any yet",
+        "1 to 10",
+        "11 to 30",
+        "31 to 100",
+        "More than 100"
+      ],
+      "escolha": "Choose",
+      "botao": "Request a project",
+      "avisoAntes": "When you submit, WhatsApp opens with this information for you to send. Nothing is saved on this site. See our",
+      "avisoLink": "privacy policy",
+      "obrigatorio": "Please fill in this field.",
+      "telefoneInvalido": "Enter a phone number with area code.",
+      "mensagem": {
+        "intro": "Hello! I would like to request a Fortaleza 360 project.",
+        "nome": "Name",
+        "telefone": "Phone",
+        "cidade": "City",
+        "tipo": "Type of site",
+        "cameras": "Cameras"
+      }
+    }
   }
 }

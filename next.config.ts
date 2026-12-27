@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
       { source: '/forms', headers: [oculta] },
       { source: '/proposta/difusora', headers: [oculta] },
       { source: '/proposta/agrestina', headers: [oculta] },
+      // Fortaleza 360: oculta até segunda ordem (só pelo endereço direto).
+      { source: '/fortaleza-360', headers: [oculta] },
+      { source: '/:lang(en|ru)/fortaleza-360', headers: [oculta] },
       { source: '/admin/:caminho*', headers: [oculta] },
       { source: '/proposta/fundac/sw.js', headers: [oculta, { key: 'Service-Worker-Allowed', value: '/proposta/fundac' }, { key: 'Cache-Control', value: 'no-cache' }] },
     ];
