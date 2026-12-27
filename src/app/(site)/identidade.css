@@ -96,7 +96,7 @@ html.id-shield .rotulo {
 }
 
 html.id-shield header nav > ul :is(a, button),
-html.id-shield header nav > div:last-child > :first-child {
+html.id-shield header nav > div:not([id^="painel-"]) > :first-child {
   font-family: var(--sh-mono);
   font-size: 0.6875rem; /* 11px */
   letter-spacing: 0.18em;

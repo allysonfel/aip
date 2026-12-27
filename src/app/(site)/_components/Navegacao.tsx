@@ -182,7 +182,7 @@ export default function Navegacao() {
                   {g.itens.map((i) => (
                     <li key={i.href}>
                       <Link href={i.href} aria-current={ativo(i.href) ? "page" : undefined} className="block rounded-xl px-4 py-3 transition-colors hover:bg-white/[0.07] focus-visible:bg-white/[0.07]">
-                        <span className={`block font-medium ${ativo(i.href) ? "text-visao" : "text-white"}`}>{i.rotulo}</span>
+                        <span className={`block ${g.id === "solucoes" ? "font-semibold" : "font-medium"} ${ativo(i.href) ? "text-visao" : "text-white"}`}>{i.rotulo}</span>
                         {i.descricao && <span className="mt-0.5 block text-sm leading-snug text-white/55">{i.descricao}</span>}
                       </Link>
                     </li>
