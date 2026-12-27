@@ -49,9 +49,6 @@ export default async function Fortaleza360() {
             <p className="entra-2 mt-6 max-w-[36rem] text-lg leading-relaxed text-white/80">{t.hero.texto}</p>
             <div className="entra-3 mt-9 flex flex-wrap gap-3">
               <Botao href="#projeto">{t.hero.botao}</Botao>
-              <Botao href="#como-funciona" contorno>
-                {t.hero.botao2}
-              </Botao>
             </div>
           </div>
           <div className="entra-2 relative mx-auto aspect-square w-full max-w-[26rem] sm:max-w-[32rem] lg:max-w-[40rem]">
