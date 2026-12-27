@@ -28,9 +28,6 @@ export default async function Privacidade() {
       )}
       <div lang="pt-BR">
       <h1 className="entra-1 titulo-tela">Política de Privacidade</h1>
-      <p role="note" className="entra-2 mt-6 rounded-xl border border-white/30 px-4 py-3 text-sm">
-        Em revisão jurídica. Este é um texto-base e pode ser alterado.
-      </p>
 
       <Bloco titulo="1. Sobre esta política">
         <p>Esta política explica como a AIP — Agência de Inteligência Patrimonial, integrante do ecossistema Logos Company, trata os dados pessoais recebidos por este site, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p>

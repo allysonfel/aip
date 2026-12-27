@@ -5,10 +5,10 @@ import Reveal from "../../_components/Reveal";
 import Ambientes from "../../_components/fortaleza/Ambientes";
 import CampoAbertura from "../../_components/fortaleza/CampoAbertura";
 import CercaDigital from "../../_components/fortaleza/CercaDigital";
-import Circulo360 from "../../_components/fortaleza/Circulo360";
 import FormProjeto from "../../_components/fortaleza/FormProjeto";
 import { Confere, ICONES_ORGAOS, ICONES_PROBLEMA, ICONES_RECURSOS } from "../../_components/fortaleza/Icones360";
 import LinhaDoTempo from "../../_components/fortaleza/LinhaDoTempo";
+import SistemaMontagem from "../../_components/fortaleza/SistemaMontagem";
 import "../../_components/fortaleza/fortaleza.css";
 import { i18n } from "../../_i18n/servidor";
 
@@ -36,7 +36,6 @@ const ROTULO = "rotulo mb-4";
 export default async function Fortaleza360() {
   const { d } = await i18n();
   const t = d.fortaleza;
-  const indiceCentral = t.sistema.partes.length - 1;
 
   return (
     <div className="f3">
@@ -44,9 +43,9 @@ export default async function Fortaleza360() {
       <section className="relative isolate overflow-hidden pb-16 pt-28 lg:flex lg:min-h-[calc(var(--vh-fixo,1svh)*100)] lg:items-center lg:py-24">
         <div className="margem grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
           <div>
-            <p className="entra-1 rotulo mb-5 text-white/70">{t.hero.rotulo}</p>
-            <h1 className="entra-1 titulo-hero">{t.hero.titulo}</h1>
-            <p className="entra-2 mt-6 max-w-[36rem] text-lg leading-relaxed text-white/80">{t.hero.texto}</p>
+            <p className="entra-1 f3-marca mb-6">{t.hero.rotulo}</p>
+            <h1 className="entra-1 titulo-hero f3-titulo-abertura">{t.hero.titulo}</h1>
+            <p className="entra-2 mt-6 max-w-[40rem] text-lg leading-relaxed text-white/80">{t.hero.texto}</p>
             <div className="entra-3 mt-9 flex flex-wrap gap-3">
               <Botao href="#projeto">{t.hero.botao}</Botao>
             </div>
@@ -206,15 +205,15 @@ export default async function Fortaleza360() {
 
       {/* 7. Tudo em um só lugar */}
       <section className="secao border-t border-linha">
-        <div className="margem grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-          <Reveal>
+        <div className="margem">
+          <Reveal className="max-w-[52rem]">
             <p className={ROTULO}>{t.sistema.rotulo}</p>
             <h2 className="titulo-secao">{t.sistema.titulo}</h2>
             <p className="corpo mt-6 text-lg">{t.sistema.texto}</p>
           </Reveal>
-          <Reveal atraso={120}>
-            <Circulo360 partes={t.sistema.partes} centro={t.sistema.centro} selo={t.sistema.selo} indiceSelo={indiceCentral} />
-          </Reveal>
+          <div className="mt-12 lg:mt-4">
+            <SistemaMontagem partes={t.sistema.partes} final={t.sistema.final} etapaRotulo={t.sistema.etapa} />
+          </div>
         </div>
       </section>
 
@@ -225,9 +224,9 @@ export default async function Fortaleza360() {
             <p className={ROTULO}>{t.ambientes.rotulo}</p>
             <h2 className="titulo-secao">{t.ambientes.titulo}</h2>
           </Reveal>
-          <Reveal atraso={100} className="mt-12">
+          <div className="mt-12">
             <Ambientes abas={t.ambientes.abas} rotulo={t.ambientes.rotuloAbas} />
-          </Reveal>
+          </div>
         </div>
       </section>
 

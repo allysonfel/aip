@@ -32,6 +32,16 @@ export const ICONES_RECURSOS: ReactNode[] = [
       <circle cx="17" cy="35" r="2.4" fill={C} />
     </Detalhe>
   </Base>,
+  // Área restrita: porta de um cômodo com cadeado
+  <Base key="area">
+    <path d="M8 40V12l16-5 16 5v28" strokeOpacity="0.55" />
+    <path d="M17 40V20h14v20" />
+    <path d="M6 40h36" strokeOpacity="0.5" />
+    <Detalhe>
+      <rect x="20" y="27" width="8" height="7" fill="#111214" />
+      <path d="M21.5 27v-2.2a2.5 2.5 0 0 1 5 0V27" />
+    </Detalhe>
+  </Base>,
   // Leitura de placas
   <Base key="placas">
     <path d="M9 30v-7l4-8h22l4 8v7a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2Z" />
@@ -83,13 +93,6 @@ export const ICONES_RECURSOS: ReactNode[] = [
     <path d="M12 32a5 5 0 0 1 10 0M26 32a5 5 0 0 1 10 0M19 27a5 5 0 0 1 10 0" />
     <Detalhe>
       <circle cx="24" cy="24" r="17" strokeDasharray="2 4" />
-    </Detalhe>
-  </Base>,
-  // Câmera offline
-  <Base key="offline">
-    <path d="M8 17h22v14H8zM30 21l9-4v14l-9-4" />
-    <Detalhe>
-      <path d="M7 38L41 10" strokeWidth="1.6" />
     </Detalhe>
   </Base>,
   // Permanência suspeita
@@ -178,13 +181,6 @@ export const ICONES_PARTES: ReactNode[] = [
       <path d="M20 20h8v8h-8z" />
     </Detalhe>
   </Base>,
-  // Painel
-  <Base key="painel" className="h-9 w-9">
-    <path d="M6 10h36v24H6zM18 40h12M24 34v6" />
-    <Detalhe>
-      <path d="M11 28l7-7 5 4 9-9" />
-    </Detalhe>
-  </Base>,
   // Alertas
   <Base key="alertas" className="h-9 w-9">
     <path d="M15 6h18v36H15zM21 37h6" />
@@ -192,19 +188,18 @@ export const ICONES_PARTES: ReactNode[] = [
       <path d="M19 15h10v8H19z" />
     </Detalhe>
   </Base>,
+  // Painel
+  <Base key="painel" className="h-9 w-9">
+    <path d="M6 10h36v24H6zM18 40h12M24 34v6" />
+    <Detalhe>
+      <path d="M11 28l7-7 5 4 9-9" />
+    </Detalhe>
+  </Base>,
   // Relatórios
   <Base key="relatorios" className="h-9 w-9">
     <path d="M10 6h20l8 8v28H10z" />
     <Detalhe>
       <path d="M16 34v-6M22 34V22M28 34v-9M34 34V18" />
-    </Detalhe>
-  </Base>,
-  // Central 24h
-  <Base key="central" className="h-9 w-9">
-    <circle cx="24" cy="24" r="16" />
-    <path d="M24 14v10l7 4" />
-    <Detalhe>
-      <circle cx="24" cy="24" r="20" strokeDasharray="2 4" />
     </Detalhe>
   </Base>,
 ];

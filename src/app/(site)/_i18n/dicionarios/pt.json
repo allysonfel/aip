@@ -811,10 +811,9 @@
     },
     "hero": {
       "rotulo": "Fortaleza 360",
-      "titulo": "Gravar não é proteger.",
-      "texto": "O Fortaleza 360 vê, entende e avisa na hora. Um sistema completo de segurança inteligente para cidades, empresas, propriedades rurais e condomínios.",
+      "titulo": "Seu patrimônio protegido 24 horas por dia, 7 dias por semana.",
+      "texto": "O Fortaleza 360 une inteligência artificial, câmeras estratégicas e alertas em tempo real em um só sistema. Para cidades, empresas, propriedades rurais e condomínios.",
       "botao": "Quero proteger o meu local",
-      "botao2": "Ver como funciona",
       "alt": "Ilustração de um local visto de cima, à noite, com um campo de proteção se fechando em 360 graus ao redor dele."
     },
     "problema": {
@@ -838,12 +837,11 @@
       "alt": "Planta ilustrativa de um local com uma cerca digital. Uma pessoa cruza a linha, a cerca muda de cor e surge um alerta.",
       "demo": {
         "cerca": "Cerca digital",
-        "area": "Área protegida",
         "monitorando": "Monitorando",
         "pessoa": "PESSOA",
         "alerta": "Alerta",
         "alertaTitulo": "Entrada em área proibida",
-        "alertaLocal": "Pátio dos fundos · 02:14",
+        "alertaLocal": "Câmera 03, Portão · 02:14:03",
         "rolar": "Role a página",
         "legendaAntes": "A cerca digital acompanha a área protegida, dia e noite.",
         "legendaDepois": "Alguém cruzou a linha. O sistema percebe e alerta na hora."
@@ -891,7 +889,11 @@
       "itens": [
         {
           "nome": "Cerca digital",
-          "texto": "Entrada em área ou horário proibido."
+          "texto": "Aviso quando alguém cruza o limite do local ou entra fora do horário."
+        },
+        {
+          "nome": "Área restrita",
+          "texto": "Aviso quando alguém entra em um local não autorizado, como depósito, telhado ou sala técnica."
         },
         {
           "nome": "Leitura de placas",
@@ -903,7 +905,7 @@
         },
         {
           "nome": "Busca visual",
-          "texto": "Localiza uma pessoa pela roupa, cor e horário, com confirmação humana."
+          "texto": "Localiza uma pessoa pela roupa e pelas cores, em tempo real ou nas gravações."
         },
         {
           "nome": "Fumaça e fogo",
@@ -916,10 +918,6 @@
         {
           "nome": "Briga e aglomeração",
           "texto": "Situações fora do normal."
-        },
-        {
-          "nome": "Câmera offline",
-          "texto": "Aviso quando uma câmera para de funcionar."
         },
         {
           "nome": "Permanência suspeita",
@@ -958,39 +956,35 @@
     "sistema": {
       "rotulo": "O sistema",
       "titulo": "Tudo em um só lugar.",
-      "texto": "Um sistema completo, do projeto ao relatório. Toque em cada parte para ver o que ela faz.",
-      "centro": "Fortaleza 360",
-      "selo": "Em implantação",
+      "texto": "Um sistema completo, do projeto ao relatório. Role a página e veja as partes se encaixando.",
       "partes": [
         {
           "nome": "Projeto",
-          "texto": "Vistoria, estudo dos pontos vulneráveis e mapa estratégico."
+          "texto": "O mapa do local e os pontos vulneráveis: é onde tudo começa."
         },
         {
           "nome": "Estrutura",
-          "texto": "Câmeras com imagem colorida à noite, rede, gravação, instalação e manutenção."
+          "texto": "As câmeras e a rede entram nos pontos definidos no projeto, com gravação, instalação e manutenção."
         },
         {
           "nome": "Inteligência artificial",
-          "texto": "Analisa as imagens o tempo todo."
-        },
-        {
-          "nome": "Painel",
-          "texto": "Câmeras ao vivo, mapa, alertas, busca e histórico, com acesso por perfil."
+          "texto": "Os campos de visão se acendem e o sistema passa a identificar o que acontece, o tempo todo."
         },
         {
           "nome": "Alertas",
-          "texto": "No aplicativo e no WhatsApp dos responsáveis."
+          "texto": "Quando algo foge do normal, o aviso sai do local e chega na hora ao celular dos responsáveis."
+        },
+        {
+          "nome": "Painel",
+          "texto": "Mapa, câmeras ao vivo, alertas e histórico reunidos em uma só tela, com acesso por perfil."
         },
         {
           "nome": "Relatórios",
-          "texto": "Ocorrências, horários e pontos críticos, para decidir com dados."
-        },
-        {
-          "nome": "Central 24h",
-          "texto": "Equipe acompanhando os alertas."
+          "texto": "Ocorrências, horários e pontos críticos viram gráficos simples, para decidir com dados."
         }
-      ]
+      ],
+      "final": "Tudo conectado. Um só sistema.",
+      "etapa": "Etapa"
     },
     "ambientes": {
       "rotulo": "Ambientes",

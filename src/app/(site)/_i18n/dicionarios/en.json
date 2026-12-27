@@ -811,10 +811,9 @@
     },
     "hero": {
       "rotulo": "Fortaleza 360",
-      "titulo": "Recording is not protecting.",
-      "texto": "Fortaleza 360 sees, understands and alerts right away. A complete smart security system for cities, businesses, rural properties and residential communities.",
+      "titulo": "Your property protected 24 hours a day, 7 days a week.",
+      "texto": "Fortaleza 360 brings artificial intelligence, strategic cameras and real-time alerts together in one system. For cities, businesses, rural properties and residential communities.",
       "botao": "I want to protect my site",
-      "botao2": "See how it works",
       "alt": "Illustration of a site seen from above at night, with a protective field closing 360 degrees around it."
     },
     "problema": {
@@ -838,12 +837,11 @@
       "alt": "Illustrative floor plan of a site with a digital fence. A person crosses the line, the fence changes color and an alert appears.",
       "demo": {
         "cerca": "Digital fence",
-        "area": "Protected area",
         "monitorando": "Monitoring",
         "pessoa": "PERSON",
         "alerta": "Alert",
         "alertaTitulo": "Entry into a forbidden area",
-        "alertaLocal": "Back yard · 02:14",
+        "alertaLocal": "Camera 03, Gate · 02:14:03",
         "rolar": "Scroll down",
         "legendaAntes": "The digital fence watches the protected area, day and night.",
         "legendaDepois": "Someone crossed the line. The system notices and alerts right away."
@@ -891,7 +889,11 @@
       "itens": [
         {
           "nome": "Digital fence",
-          "texto": "Entry into a forbidden area or at a forbidden time."
+          "texto": "An alert when someone crosses the site's boundary or enters after hours."
+        },
+        {
+          "nome": "Restricted area",
+          "texto": "An alert when someone enters an unauthorized place, such as a storeroom, the roof or a technical room."
         },
         {
           "nome": "License plate reading",
@@ -903,7 +905,7 @@
         },
         {
           "nome": "Visual search",
-          "texto": "Finds a person by clothing, color and time, with human confirmation."
+          "texto": "Finds a person by clothing and colors, in real time or in recordings."
         },
         {
           "nome": "Smoke and fire",
@@ -916,10 +918,6 @@
         {
           "nome": "Fights and crowds",
           "texto": "Situations out of the ordinary."
-        },
-        {
-          "nome": "Camera offline",
-          "texto": "An alert when a camera stops working."
         },
         {
           "nome": "Suspicious loitering",
@@ -958,39 +956,35 @@
     "sistema": {
       "rotulo": "The system",
       "titulo": "Everything in one place.",
-      "texto": "A complete system, from project to report. Tap each part to see what it does.",
-      "centro": "Fortaleza 360",
-      "selo": "Being rolled out",
+      "texto": "A complete system, from project to report. Scroll down and watch the parts fit together.",
       "partes": [
         {
           "nome": "Project",
-          "texto": "Site survey, study of vulnerable points and strategic map."
+          "texto": "The map of the site and its vulnerable points: this is where it all begins."
         },
         {
           "nome": "Infrastructure",
-          "texto": "Cameras with color images at night, network, recording, installation and maintenance."
+          "texto": "Cameras and network go into the points defined in the project, with recording, installation and maintenance."
         },
         {
           "nome": "Artificial intelligence",
-          "texto": "Analyzes the images all the time."
-        },
-        {
-          "nome": "Dashboard",
-          "texto": "Live cameras, map, alerts, search and history, with role-based access."
+          "texto": "The fields of view light up and the system starts identifying what happens, all the time."
         },
         {
           "nome": "Alerts",
-          "texto": "In the app and on the WhatsApp of the people in charge."
+          "texto": "When something is out of the ordinary, the alert leaves the site and reaches the phones of the people in charge right away."
+        },
+        {
+          "nome": "Dashboard",
+          "texto": "Map, live cameras, alerts and history together on one screen, with role-based access."
         },
         {
           "nome": "Reports",
-          "texto": "Incidents, times and critical points, to decide with data."
-        },
-        {
-          "nome": "24h Center",
-          "texto": "A team following the alerts."
+          "texto": "Incidents, times and critical points become simple charts, to decide with data."
         }
-      ]
+      ],
+      "final": "Everything connected. One single system.",
+      "etapa": "Step"
     },
     "ambientes": {
       "rotulo": "Environments",
