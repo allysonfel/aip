@@ -244,11 +244,6 @@ export default async function Fortaleza360() {
                 </li>
               ))}
             </ul>
-            <div className="mt-10 [&_.botao]:max-w-full [&_.botao]:whitespace-normal [&_.botao]:py-3 [&_.botao]:text-left">
-              <Botao href="/privacidade" contorno>
-                {t.privacidade.link}
-              </Botao>
-            </div>
           </Reveal>
         </div>
       </section>
