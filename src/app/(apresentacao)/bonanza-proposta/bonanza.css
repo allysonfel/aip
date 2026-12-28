@@ -1,0 +1,189 @@
+/*
+ * Proposta do checkout para o Bonanza: mesma moldura das apresentações da AIP,
+ * com o visual do painel do Bonanza (grafite, linhas finas, cantos retos,
+ * ciano para destaque e vermelho só para perda). Tudo restrito a .bz.
+ */
+
+.bz {
+  --font-titulo: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bz-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --bz-ciano: #5fd3ff;
+  --bz-vermelho: #f0444b;
+  --bz-verde: #3dd68c;
+  font-family: var(--font-titulo);
+  background: #111316;
+  color: #fff;
+}
+
+.bz .ap-titulo,
+.bz .ap-titulo-m,
+.bz .ap-titulo-p {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+}
+
+.bz .ap-titulo {
+  font-size: clamp(2.25rem, min(5vw, 9vh), 6rem);
+}
+
+.bz .ap-titulo-m {
+  font-size: clamp(1.9rem, min(3.7vw, 6.6vh), 4.5rem);
+}
+
+.bz .ap-titulo-p {
+  font-size: clamp(1.6rem, min(2.7vw, 4.9vh), 3.25rem);
+}
+
+.bz .ap-rotulo {
+  font-family: var(--bz-mono);
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: rgb(255 255 255 / 0.55);
+}
+
+.bz .ap-texto {
+  font-weight: 400;
+}
+
+/* Telas com a cena: menos respiro em cima e embaixo, para caber na tela. */
+.bz .ap-slide.bz-compacto {
+  padding-block: clamp(3.25rem, 7vh, 5rem);
+}
+
+.bz .bz-compacto .ap-rotulo {
+  margin-bottom: clamp(0.6rem, 1.6vh, 1.1rem);
+}
+
+.bz-mono {
+  font-family: var(--bz-mono);
+}
+
+.bz-num {
+  font-family: var(--font-titulo);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* O maior número da apresentação: R$ 1 milhão. */
+.bz-gigante {
+  font-size: clamp(3.1rem, min(8.2vw, 14vh), 10.5rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+
+/* Destaque do funil (R$ 1,7 milhão): grande, mas abaixo do R$ 1 milhão. */
+.bz-grande {
+  font-size: clamp(2.75rem, min(6.4vw, 10.5vh), 7.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+/* Faixa "R$ 10 a R$ 16 por dia": menor que o R$ 1 milhão. */
+.bz-faixa-num {
+  font-size: clamp(2rem, min(4.6vw, 7.6vh), 5.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.bz-cartao {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: #15181c;
+}
+
+.bz-nota {
+  font-size: clamp(0.72rem, min(0.85vw, 1.5vh), 0.9rem);
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.5);
+}
+
+/* Barras horizontais que crescem a partir da esquerda (uma vez). */
+.bz-barra-x {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1s var(--ap-curva) var(--d, 0ms);
+}
+
+.ativo .bz-barra-x {
+  transform: scaleX(1);
+}
+
+.bz-botao-sit {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: clamp(0.8rem, 1.45vh, 0.92rem);
+  line-height: 1.2;
+  color: rgb(255 255 255 / 0.75);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.bz-botao-sit:hover {
+  border-color: rgb(95 211 255 / 0.6);
+  color: #fff;
+}
+
+.bz-botao-sit.ativo {
+  border-color: var(--bz-ciano);
+  background: rgb(95 211 255 / 0.1);
+  color: #fff;
+}
+
+.bz-botao-ctl {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  padding: 0.4rem 0.75rem;
+  font-size: clamp(0.78rem, 1.4vh, 0.9rem);
+  color: rgb(255 255 255 / 0.8);
+  transition: border-color 0.2s;
+}
+
+.bz-botao-ctl:hover {
+  border-color: var(--bz-ciano);
+}
+
+@keyframes bz-surge {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bz-surge {
+  animation: bz-surge 0.35s ease-out both;
+}
+
+@keyframes bz-pisca {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.bz-pisca {
+  animation: bz-pisca 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-surge,
+  .bz-pisca {
+    animation: none;
+  }
+
+  .bz-barra-x {
+    transform: none;
+    transition: none;
+  }
+}

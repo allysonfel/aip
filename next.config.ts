@@ -25,6 +25,7 @@ const nextConfig: NextConfig = {
       { source: '/proposta/agrestina', headers: [oculta] },
       // Fortaleza 360: oculta até segunda ordem (só pelo endereço direto).
       { source: '/fortaleza-360', headers: [oculta] },
+      { source: '/bonanza-proposta', headers: [oculta] },
       { source: '/:lang(en|ru)/fortaleza-360', headers: [oculta] },
       { source: '/admin/:caminho*', headers: [oculta] },
       { source: '/proposta/fundac/sw.js', headers: [oculta, { key: 'Service-Worker-Allowed', value: '/proposta/fundac' }, { key: 'Cache-Control', value: 'no-cache' }] },
