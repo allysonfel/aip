@@ -501,7 +501,7 @@ export default function Apresentacao() {
           <div aria-hidden className="ap-grade" />
           <div className="ap-margem relative">
             <Titulo rotulo="Próximos passos" icone="seta" tamanho="p">
-              Do primeiro encontro ao checkout conferido.
+              Do primeiro encontro ao checkout com <span className="whitespace-nowrap">inteligência artificial.</span>
             </Titulo>
             <ol className="mt-[clamp(1.5rem,4.4vh,3rem)] grid gap-[clamp(0.5rem,1vw,0.9rem)] sm:grid-cols-2 lg:grid-cols-6">
               {PASSOS_FINAIS.map((s, i) => (
