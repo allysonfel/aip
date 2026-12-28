@@ -161,7 +161,7 @@ const FUNIL = [
 
 
 const PASSOS_FINAIS = [
-  { titulo: "Reunião", texto: "Tirar dúvidas, alinhar onde instalar e ouvir ideias." },
+  { titulo: "Reunião", texto: "Tirar dúvidas e alinhar onde instalar." },
   { titulo: "Mapeamento", texto: "Lojas, PDVs, câmeras e sistemas." },
   { titulo: "Orçamento", texto: "Proposta final, sob medida." },
   { titulo: "Fechamento", texto: "" },
