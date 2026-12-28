@@ -6,7 +6,8 @@ import { dois, useNavegacao } from "../_compartilhado/Moldura";
 import { d, Slide } from "../_compartilhado/slide";
 import { SITUACOES } from "./cena";
 import { Cena, Situacoes } from "./Checkout3D";
-import { AppResultado, Cascata, DiaADia, DoisCaminhos, Placa, Previsao, ResultadoMeta, TresPassos } from "./Meta";
+import { Fluxo } from "./Fluxo";
+import { AppResultado, Cascata, DiaADia, DoisCaminhos, Placa, Previsao, ResultadoMeta } from "./Meta";
 import { Milhoes, Valor } from "./numeros";
 import { CartoesRedes, FaixaForrester } from "./Redes";
 import "./bonanza.css";
@@ -348,9 +349,9 @@ export default function Apresentacao() {
         </Slide>
 
         {/* 10 · Nossa meta · A: de onde vem o R$ 1 milhão */}
-        <Slide id="meta" rotulo="Nossa meta: de onde vem o R$ 1 milhão" className="bz-compacto">
+        <Slide id="meta" rotulo="Nossa meta: de onde vem o R$ 1 milhão" className="bz-compacto bz-meta">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 1 de 6" icone="alvo" tamanho="p">
+            <Titulo rotulo="Nossa meta · 1 de 5" icone="alvo" tamanho="p">
               De onde vem o R$ 1 milhão
             </Titulo>
             <div className="mt-[clamp(1rem,2.8vh,2rem)]">
@@ -363,21 +364,24 @@ export default function Apresentacao() {
         </Slide>
 
         {/* 11 · Nossa meta · B: como vamos chegar lá */}
-        <Slide id="meta-caminho" rotulo="Nossa meta: como vamos chegar lá">
+        <Slide id="meta-caminho" rotulo="Como funciona, em resumo" className="bz-compacto bz-meta">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 2 de 6" icone="degraus" tamanho="p">
-              Como vamos chegar lá
+            <Titulo rotulo="Como funciona, em resumo" icone="degraus" tamanho="p">
+              Câmera, caixa e inteligência artificial trabalhando juntos.
             </Titulo>
-            <div className="mt-[clamp(1.5rem,5vh,3.5rem)]">
-              <TresPassos />
+            <div className="ap-in mt-[clamp(1rem,3vh,2.25rem)]" style={d(150)}>
+              <Fluxo />
             </div>
+            <p className="ap-in mt-[clamp(0.9rem,2.4vh,1.75rem)] border-l-2 border-[#5FD3FF] pl-4 text-[clamp(1rem,min(1.4vw,2.4vh),1.4rem)] font-medium leading-snug text-white" style={d(300)}>
+              Tudo integrado, sem trocar o sistema de caixa do Bonanza.
+            </p>
           </div>
         </Slide>
 
         {/* 12 · Nossa meta · C: a previsão, mês a mês */}
-        <Slide id="meta-previsao" rotulo="Nossa meta: a previsão, mês a mês" className="bz-compacto">
+        <Slide id="meta-previsao" rotulo="Nossa meta: a previsão, mês a mês" className="bz-compacto bz-meta">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 3 de 6" icone="grafico" tamanho="p">
+            <Titulo rotulo="Nossa meta · 2 de 5" icone="grafico" tamanho="p">
               A previsão, mês a mês
             </Titulo>
             <div className="ap-in mt-[clamp(0.8rem,2.2vh,1.5rem)]" style={d(200)}>
@@ -387,10 +391,10 @@ export default function Apresentacao() {
         </Slide>
 
         {/* Nossa meta · 4: o resultado aparece no aplicativo */}
-        <Slide id="meta-aplicativo" rotulo="Nossa meta: o resultado aparece no aplicativo">
+        <Slide id="meta-aplicativo" rotulo="Nossa meta: o resultado aparece no aplicativo" className="bz-meta">
           <div className="ap-margem grid items-center gap-x-[5vw] gap-y-8 md:grid-cols-[1fr_auto]">
             <div>
-              <Titulo rotulo="Nossa meta · 4 de 6" icone="celular" tamanho="p">
+              <Titulo rotulo="Nossa meta · 3 de 5" icone="celular" tamanho="p">
                 O resultado aparece no aplicativo
               </Titulo>
               <p className="ap-in ap-texto mt-[clamp(0.75rem,2vh,1.25rem)] max-w-[34ch]" style={d(160)}>
@@ -407,9 +411,9 @@ export default function Apresentacao() {
         </Slide>
 
         {/* Nossa meta · 5: só de saber que existe, já inibe */}
-        <Slide id="meta-inibe" rotulo="Nossa meta: só de saber que existe, já inibe">
+        <Slide id="meta-inibe" rotulo="Nossa meta: só de saber que existe, já inibe" className="bz-meta">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 5 de 6" icone="placa" tamanho="p">
+            <Titulo rotulo="Nossa meta · 4 de 5" icone="placa" tamanho="p">
               Só de saber que existe, já inibe
             </Titulo>
             <div className="mt-[clamp(0.75rem,2vh,1.25rem)] flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
@@ -427,9 +431,9 @@ export default function Apresentacao() {
         </Slide>
 
         {/* 13 · Nossa meta · D: o que isso significa no dia a dia */}
-        <Slide id="meta-dia-a-dia" rotulo="Nossa meta: o que isso significa no dia a dia">
+        <Slide id="meta-dia-a-dia" rotulo="Nossa meta: o que isso significa no dia a dia" className="bz-meta">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 6 de 6" icone="calendario" tamanho="p">
+            <Titulo rotulo="Nossa meta · 5 de 5" icone="calendario" tamanho="p">
               O que isso significa no dia a dia
             </Titulo>
             <div className="mt-[clamp(1.25rem,3.6vh,2.5rem)]">

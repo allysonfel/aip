@@ -441,3 +441,33 @@
     max-width: calc((100svh - 26.5rem) * 1.39);
   }
 }
+
+/* ---------- fluxo "como funciona, em resumo" ---------- */
+@keyframes bz-luz {
+  to {
+    stroke-dashoffset: -26.1;
+  }
+}
+
+.bz .bz-luz {
+  animation: bz-luz 1.3s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz .bz-luz {
+    animation: none;
+    display: none;
+  }
+}
+
+.bz .bz-fluxo-h {
+  max-width: calc((100svh - 19rem) * 2.84);
+}
+
+/* Nossa meta: no celular e no tablet, sem a altura mínima de uma tela (menos espaço vazio) */
+@media (max-width: 1023px) {
+  .bz .ap-slide.bz-meta {
+    min-height: 0;
+    padding-block: clamp(2.5rem, 6vh, 3.5rem);
+  }
+}
