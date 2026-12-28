@@ -278,12 +278,12 @@
 
 /* C · gráfico mês a mês */
 .bz-grafico {
-  height: 300px;
+  height: 250px;
 }
 
 @media (min-width: 768px) {
   .bz-grafico {
-    height: clamp(260px, calc(100svh - 24rem), 600px);
+    height: clamp(230px, calc(100svh - 28rem), 520px);
   }
 }
 
@@ -327,4 +327,91 @@
     min-height: 0;
     padding-block: 3.5rem;
   }
+}
+
+/* C · barra deslizante dos meses (bolinha grande, fácil de arrastar) */
+.bz-meses {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bz-meses::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(to right, var(--bz-ciano) var(--pct, 100%), rgb(255 255 255 / 0.15) var(--pct, 100%));
+}
+
+.bz-meses::-moz-range-track {
+  height: 6px;
+  background: linear-gradient(to right, var(--bz-ciano) var(--pct, 100%), rgb(255 255 255 / 0.15) var(--pct, 100%));
+}
+
+.bz-meses::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: calc(3px - 0.875rem);
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid var(--bz-ciano);
+  box-shadow: 0 0 0 6px rgb(95 211 255 / 0.18);
+}
+
+.bz-meses::-moz-range-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid var(--bz-ciano);
+}
+
+.bz-meses:focus-visible {
+  outline: 2px solid var(--bz-ciano);
+  outline-offset: 2px;
+}
+
+.bz-botao-mes {
+  display: flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  color: #fff;
+  transition: border-color 0.2s;
+}
+
+.bz-botao-mes:hover:not(:disabled) {
+  border-color: var(--bz-ciano);
+}
+
+.bz-botao-mes:disabled {
+  opacity: 0.3;
+}
+
+/* Barras verticais que crescem de baixo (uma vez). */
+.bz-barra-y {
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  transition: transform 0.9s var(--ap-curva) var(--d, 0ms);
+}
+
+.ativo .bz-barra-y {
+  transform: scaleY(1);
+}
+
+@keyframes bz-ic-desiste {
+  0%, 20% { transform: none; opacity: 1; }
+  60%, 80% { transform: translate(-4.3px, 2.5px); opacity: 0.35; }
+  100% { transform: none; opacity: 1; }
+}
+
+.bz-ic-desiste { animation: bz-ic-desiste 4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-barra-y { transform: none; transition: none; }
+  .bz-ic-desiste { animation: none; }
 }

@@ -5,8 +5,8 @@ import { LogoAIP } from "../_compartilhado/Logos";
 import { dois, Rotulo, useNavegacao } from "../_compartilhado/Moldura";
 import { d, Slide } from "../_compartilhado/slide";
 import { SITUACOES } from "./cena";
-import { AnimacaoBase, Cena, Situacoes } from "./Checkout3D";
-import { Cascata, DiaADia, Previsao, ResultadoMeta, TresPassos } from "./Meta";
+import { Cena, Situacoes } from "./Checkout3D";
+import { AppResultado, Cascata, DiaADia, DoisCaminhos, Placa, Previsao, ResultadoMeta, TresPassos } from "./Meta";
 import { Milhoes, Valor } from "./numeros";
 import { CartoesRedes, FaixaForrester } from "./Redes";
 import "./bonanza.css";
@@ -18,7 +18,7 @@ import "./bonanza.css";
  * A versão anterior desta página ficou só no repositório (tag bonanza-proposta-v1).
  */
 
-const TOTAL = 17;
+const TOTAL = 18;
 const PASTA = "/proposta/bonanza-checkout";
 
 /* ------------------------------ peças ------------------------------ */
@@ -206,18 +206,6 @@ export default function Apresentacao() {
           </div>
         </Slide>
 
-        {/* 4 · Como funciona */}
-        <Slide id="como-funciona" rotulo="Como funciona" className="bz-compacto">
-          <div className="ap-margem">
-            <Titulo rotulo="Como funciona" tamanho="p">
-              Veja o que acontece em cada compra.
-            </Titulo>
-            <div className="ap-in mt-[clamp(0.8rem,2vh,1.4rem)]" style={d(220)}>
-              <AnimacaoBase />
-            </div>
-          </div>
-        </Slide>
-
         {/* 5 · Situações que o sistema percebe */}
         <Slide id="situacoes" rotulo="Situações que o sistema percebe" className="bz-compacto">
           <div className="ap-margem">
@@ -225,9 +213,7 @@ export default function Apresentacao() {
               E se acontecer isto?
             </Titulo>
             <div className="ap-in mt-[clamp(0.8rem,2vh,1.4rem)]" style={d(220)}>
-              <Situacoes
-                rodape={<p className="mt-[clamp(0.6rem,1.6vh,1rem)] text-[clamp(0.95rem,min(1.3vw,2.3vh),1.3rem)] leading-snug text-white">Pode ter sido furto ou só distração. O sistema não acusa ninguém: ele mostra a diferença e a equipe confere.</p>}
-              />
+              <Situacoes />
             </div>
           </div>
         </Slide>
@@ -311,7 +297,7 @@ export default function Apresentacao() {
         {/* 10 · Nossa meta · A: de onde vem o R$ 1 milhão */}
         <Slide id="meta" rotulo="Nossa meta: de onde vem o R$ 1 milhão" className="bz-compacto">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 1 de 4" tamanho="p">
+            <Titulo rotulo="Nossa meta · 1 de 6" tamanho="p">
               De onde vem o R$ 1 milhão
             </Titulo>
             <div className="mt-[clamp(1rem,2.8vh,2rem)]">
@@ -326,7 +312,7 @@ export default function Apresentacao() {
         {/* 11 · Nossa meta · B: como vamos chegar lá */}
         <Slide id="meta-caminho" rotulo="Nossa meta: como vamos chegar lá">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 2 de 4" tamanho="p">
+            <Titulo rotulo="Nossa meta · 2 de 6" tamanho="p">
               Como vamos chegar lá
             </Titulo>
             <div className="mt-[clamp(1.5rem,5vh,3.5rem)]">
@@ -338,7 +324,7 @@ export default function Apresentacao() {
         {/* 12 · Nossa meta · C: a previsão, mês a mês */}
         <Slide id="meta-previsao" rotulo="Nossa meta: a previsão, mês a mês" className="bz-compacto">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 3 de 4" tamanho="p">
+            <Titulo rotulo="Nossa meta · 3 de 6" tamanho="p">
               A previsão, mês a mês
             </Titulo>
             <div className="ap-in mt-[clamp(0.8rem,2.2vh,1.5rem)]" style={d(200)}>
@@ -347,10 +333,50 @@ export default function Apresentacao() {
           </div>
         </Slide>
 
+        {/* Nossa meta · 4: o resultado aparece no aplicativo */}
+        <Slide id="meta-aplicativo" rotulo="Nossa meta: o resultado aparece no aplicativo">
+          <div className="ap-margem grid items-center gap-x-[5vw] gap-y-8 md:grid-cols-[1fr_auto]">
+            <div>
+              <Titulo rotulo="Nossa meta · 4 de 6" tamanho="p">
+                O resultado aparece no aplicativo
+              </Titulo>
+              <p className="ap-in ap-texto mt-[clamp(0.75rem,2vh,1.25rem)] max-w-[34ch]" style={d(160)}>
+                O Bonanza não precisa acreditar na previsão. Acompanha o resultado real, loja por loja.
+              </p>
+              <p className="ap-in mt-[clamp(1.25rem,3.4vh,2.25rem)] max-w-[40ch] border-l-2 border-[#5FD3FF] pl-4 text-[clamp(0.95rem,min(1.3vw,2.3vh),1.3rem)] leading-snug text-white/85" style={d(300)}>
+                Cada item que recebeu um aviso e depois entrou no cupom soma como recuperado.
+              </p>
+            </div>
+            <div className="ap-in" style={d(250)}>
+              <AppResultado />
+            </div>
+          </div>
+        </Slide>
+
+        {/* Nossa meta · 5: só de saber que existe, já inibe */}
+        <Slide id="meta-inibe" rotulo="Nossa meta: só de saber que existe, já inibe">
+          <div className="ap-margem">
+            <Titulo rotulo="Nossa meta · 5 de 6" tamanho="p">
+              Só de saber que existe, já inibe
+            </Titulo>
+            <div className="mt-[clamp(0.75rem,2vh,1.25rem)] flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+              <p className="ap-in ap-texto max-w-[40ch]" style={d(160)}>
+                Quando clientes e equipe sabem que cada compra é conferida, muita tentativa nem acontece.
+              </p>
+              <div className="ap-in" style={d(260)}>
+                <Placa />
+              </div>
+            </div>
+            <div className="mt-[clamp(1.25rem,3.6vh,2.5rem)]">
+              <DoisCaminhos />
+            </div>
+          </div>
+        </Slide>
+
         {/* 13 · Nossa meta · D: o que isso significa no dia a dia */}
         <Slide id="meta-dia-a-dia" rotulo="Nossa meta: o que isso significa no dia a dia">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 4 de 4" tamanho="p">
+            <Titulo rotulo="Nossa meta · 6 de 6" tamanho="p">
               O que isso significa no dia a dia
             </Titulo>
             <div className="mt-[clamp(1.25rem,3.6vh,2.5rem)]">
