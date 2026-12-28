@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { d } from "../_compartilhado/slide";
 
 /*
- * Outras redes: o valor em reais por R$ 100 mil de perda (calculado da
- * porcentagem que cada rede divulgou) e o print real de cada matéria.
+ * Outras redes: a porcentagem que cada rede divulgou (sem valor em reais
+ * inventado) e o print real de cada matéria.
  * Os prints são capturas das páginas originais (só recortadas), em
  * public/proposta/bonanza-checkout/noticias/. Nada de valor inventado.
  */
@@ -30,10 +30,9 @@ const REDES: Rede[] = [
   {
     nome: "Nilo Supermercados",
     local: "MT e GO",
-    numero: "Mais de R$ 70 mil",
-    texto: "deixam de ser perdidos a cada R$ 100 mil de perda no caixa.",
-    menor: "Redução de mais de 70%.",
-    destaque: { texto: "No Bonanza, o mesmo resultado seria cerca de R$ 1,2 milhão por ano.", nota: "Estimativa da AIP." },
+    numero: "+70%",
+    texto: "menos perdas no caixa",
+    destaque: { texto: "No Bonanza: cerca de R$ 1,2 milhão por ano.", nota: "Estimativa da AIP." },
     print: "nilo.jpg",
     site: "SA+ · samais.com.br",
     fonte: "https://samais.com.br/publicacoes/nilo-supermercados-reduz-perdas-em-mais-de-70pct-com-tecnologia-de-monitoramento",
@@ -41,9 +40,8 @@ const REDES: Rede[] = [
   {
     nome: "Rede Koch",
     local: "SC",
-    numero: "Até R$ 76 mil",
-    texto: "deixam de ser perdidos a cada R$ 100 mil de perda de inventário, em itens como leite e cerveja.",
-    menor: "Redução de até 76%.",
+    numero: "76%",
+    texto: "menos perdas em itens como leite e cerveja",
     print: "koch.jpg",
     site: "SA+ · samais.com.br",
     fonte: "https://samais.com.br/detalhe/reportagens/saiba-como-a-rede-koch-reduziu-perdas-na-frente-de-caixa",
@@ -51,9 +49,8 @@ const REDES: Rede[] = [
   {
     nome: "Azulão Supermercados",
     local: "SP",
-    numero: "R$ 45 mil",
-    texto: "deixam de ser perdidos a cada R$ 100 mil de perda interna, em teste na loja de Macatuba.",
-    menor: "Redução de 45%.",
+    numero: "45%",
+    texto: "menos perdas internas, em teste na loja de Macatuba",
     print: "azulao.jpg",
     site: "SA+ · samais.com.br",
     fonte: "https://samais.com.br/detalhe/reportagens/azulao-reduz-perdas-internas-em-45",
@@ -61,8 +58,8 @@ const REDES: Rede[] = [
   {
     nome: "Kroger",
     local: "Estados Unidos",
-    numero: "Mais de 75 em cada 100",
-    texto: "erros no autoatendimento são corrigidos sem precisar de um funcionário.",
+    numero: "+75%",
+    texto: "dos erros no autoatendimento corrigidos sem funcionário",
     print: "kroger.jpg",
     site: "Lenovo StoryHub · news.lenovo.com",
     traducao: "Moldando o autoatendimento do futuro da Kroger com IA e computação de borda",
@@ -71,7 +68,7 @@ const REDES: Rede[] = [
 ];
 
 /** Print da matéria: recorte com borda fina; ao tocar, abre ampliado. */
-function Print({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+function Print({ src, alt, traducao, className = "" }: { src: string; alt: string; traducao?: string; className?: string }) {
   const [aberto, setAberto] = useState(false);
   useEffect(() => {
     if (!aberto) return;
@@ -97,7 +94,10 @@ function Print({ src, alt, className = "" }: { src: string; alt: string; classNa
         createPortal(
         <div role="dialog" aria-modal="true" aria-label={alt} className="bz fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4" onClick={() => setAberto(false)}>
           {/* eslint-disable-next-line @next/next/no-img-element -- print ampliado */}
-          <img src={`${PASTA}/${src}`} alt={alt} className="max-h-[90svh] max-w-[min(94vw,46rem)] border border-white/30 bg-white object-contain" />
+          <figure className="flex max-h-[92svh] flex-col items-center">
+            <img src={`${PASTA}/${src}`} alt={alt} className="max-h-[80svh] max-w-[min(94vw,46rem)] border border-white/30 bg-white object-contain" />
+            {traducao && <figcaption className="mt-3 max-w-[46rem] text-center text-[0.9rem] italic leading-snug text-white/75">Título traduzido: “{traducao}”</figcaption>}
+          </figure>
           <button type="button" onClick={() => setAberto(false)} className="bz-mono absolute right-4 top-4 border border-white/30 bg-black/70 px-3 py-1.5 text-[0.8rem] uppercase tracking-[0.12em] text-white">
             Fechar
           </button>
@@ -128,21 +128,19 @@ export function CartoesRedes() {
             <p className="text-[clamp(0.85rem,min(1vw,1.8vh),1.05rem)] font-semibold text-white">
               {r.nome} <span className="font-normal text-white/50">· {r.local}</span>
             </p>
-            <p className="bz-num mt-1.5 text-[clamp(1.5rem,min(2.4vw,4.3vh),2.8rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#5FD3FF]">{r.numero}</p>
+            <p className="bz-num mt-1.5 text-[clamp(2.2rem,min(3.8vw,6.6vh),4.2rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#5FD3FF]">{r.numero}</p>
             <p className="mt-1.5 text-[clamp(0.88rem,min(1.1vw,1.95vh),1.15rem)] leading-snug text-white/85">{r.texto}</p>
-            {r.menor && <p className="mt-1 text-[clamp(0.76rem,min(0.9vw,1.6vh),0.92rem)] text-white/55">{r.menor}</p>}
             {r.destaque && (
               <p className="mt-2 border-l-2 border-[#5FD3FF] pl-2.5 text-[clamp(0.82rem,min(1vw,1.8vh),1.02rem)] leading-snug text-[#5FD3FF]">
                 {r.destaque.texto} <span className="text-white/45">{r.destaque.nota}</span>
               </p>
             )}
-            {r.traducao && <p className="mt-2 text-[clamp(0.72rem,min(0.85vw,1.5vh),0.85rem)] italic leading-snug text-white/55">Título da matéria, traduzido: “{r.traducao}”</p>}
             <div className="mt-2 max-md:hidden">
               <LerMateria href={r.fonte} />
             </div>
           </div>
           <div className="min-w-0 max-md:max-w-[22rem]">
-            <Print src={r.print} alt={`Matéria sobre ${r.nome} em ${r.site}`} />
+            <Print src={r.print} alt={`Matéria sobre ${r.nome} em ${r.site}`} traducao={r.traducao} />
             <div className="mt-2 md:hidden">
               <LerMateria href={r.fonte} />
             </div>

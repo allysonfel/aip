@@ -288,7 +288,6 @@ export default function Apresentacao() {
               <CartoesRedes />
             </div>
             <div className="ap-in mt-[clamp(0.5rem,1.4vh,0.9rem)] grid gap-0.5" style={d(800)}>
-              <p className="bz-nota">Valores por R$ 100 mil calculados a partir da porcentagem divulgada por cada rede.</p>
               <p className="bz-nota">Resultados divulgados por essas redes e seus fornecedores, com outras soluções de monitoramento do checkout.</p>
             </div>
           </div>
