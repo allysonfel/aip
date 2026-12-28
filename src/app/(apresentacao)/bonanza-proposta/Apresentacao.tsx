@@ -161,7 +161,7 @@ const FUNIL = [
 
 
 const PASSOS_FINAIS = [
-  { titulo: "Reunião", texto: "Definir o que o Bonanza quer e em quais lojas." },
+  { titulo: "Reunião", texto: "Tirar dúvidas, alinhar onde instalar e ouvir ideias." },
   { titulo: "Mapeamento", texto: "Lojas, PDVs, câmeras e sistemas." },
   { titulo: "Orçamento", texto: "Proposta final, sob medida." },
   { titulo: "Fechamento", texto: "" },
