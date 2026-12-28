@@ -18,9 +18,9 @@ const HORA = "14:32";
 
 /* ------------------------------ peças ------------------------------ */
 
-type Tons = [string, string, string];
+export type Tons = [string, string, string];
 
-function Prisma({ x, y, z = 0, w, d, h, tons, traco = "rgb(255 255 255 / 0.1)", opacidade = 1 }: { x: number; y: number; z?: number; w: number; d: number; h: number; tons: Tons; traco?: string; opacidade?: number }) {
+export function Prisma({ x, y, z = 0, w, d, h, tons, traco = "rgb(255 255 255 / 0.1)", opacidade = 1 }: { x: number; y: number; z?: number; w: number; d: number; h: number; tons: Tons; traco?: string; opacidade?: number }) {
   return (
     <g opacity={opacidade} stroke={traco} strokeWidth="0.1" strokeLinejoin="round">
       <polygon points={pts([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]])} fill={tons[1]} />
@@ -41,7 +41,7 @@ function caixaDoProduto(tipo: Tipo, pos: V3, k = 0) {
   return { x: pos[0] - pr.w / 2 + k * (pr.w + 0.3), y: pos[1] - pr.d / 2, z: pos[2], w: pr.w, d: pr.d, h: pr.h };
 }
 
-function Produto({ tipo, pos, n = 1 }: { tipo: Tipo; pos: V3; n?: number }) {
+export function Produto({ tipo, pos, n = 1 }: { tipo: Tipo; pos: V3; n?: number }) {
   const { tons, faixa } = TONS_PRODUTO[tipo];
   return (
     <g>
@@ -62,7 +62,7 @@ function Produto({ tipo, pos, n = 1 }: { tipo: Tipo; pos: V3; n?: number }) {
 }
 
 /** Retângulo na tela em volta do produto (para os colchetes da IA). */
-function contorno(tipo: Tipo, pos: V3, n = 1) {
+export function contorno(tipo: Tipo, pos: V3, n = 1) {
   const xs: number[] = [];
   const ys: number[] = [];
   for (let k = 0; k < n; k++) {
@@ -77,7 +77,7 @@ function contorno(tipo: Tipo, pos: V3, n = 1) {
   return { x0: Math.min(...xs) - f, y0: Math.min(...ys) - f, x1: Math.max(...xs) + f, y1: Math.max(...ys) + f };
 }
 
-function Colchete({ x0, y0, x1, y1, cor, rotulo }: { x0: number; y0: number; x1: number; y1: number; cor: string; rotulo?: string }) {
+export function Colchete({ x0, y0, x1, y1, cor, rotulo }: { x0: number; y0: number; x1: number; y1: number; cor: string; rotulo?: string }) {
   const l = Math.min(1.3, (x1 - x0) / 3, (y1 - y0) / 3);
   return (
     <g stroke={cor} strokeWidth="0.28" fill="none" strokeLinecap="square">

@@ -187,3 +187,144 @@
     transition: none;
   }
 }
+
+/* ---------- Telas da meta ---------- */
+
+/* A · cascata: linhas de altura fixa para a linha tracejada ligar as barras. */
+.bz-cascata {
+  --fh: 5.4rem;
+  --fg: 0.45rem;
+  --bh: 1.5rem;
+}
+
+.bz-cascata ol {
+  display: grid;
+  gap: var(--fg);
+}
+
+.bz-cascata-linha {
+  display: grid;
+  grid-template-columns: 8.75rem minmax(0, 1fr);
+  column-gap: 0.9rem;
+  align-items: center;
+  height: var(--fh);
+}
+
+.bz-cascata-liga {
+  position: absolute;
+  width: 0;
+  border-left: 1px dashed rgb(95 211 255 / 0.65);
+  top: calc(-1 * (var(--fg) + var(--fh) / 2 - var(--bh) / 2));
+  height: calc(var(--fg) + var(--fh) - var(--bh));
+}
+
+@media (min-width: 768px) {
+  .bz-cascata {
+    --fh: clamp(3.2rem, 8.2vh, 5.4rem);
+    --fg: clamp(0.3rem, 0.9vh, 0.6rem);
+    --bh: clamp(1.25rem, 3.3vh, 2.2rem);
+  }
+
+  .bz-cascata-linha {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.6fr);
+    column-gap: clamp(1rem, 2.4vw, 2.5rem);
+  }
+}
+
+/* B · ícones dos três passos (mesma cena isométrica, em ciclos de 4 s). */
+.bz-passos {
+  --ic: clamp(7rem, min(13vw, 24vh), 13rem);
+  --ic-m: 6.5rem;
+}
+
+@keyframes bz-ic-a {
+  0% { opacity: 0.3; }
+  12% { opacity: 1; }
+  24% { opacity: 0.4; }
+  36% { opacity: 1; }
+  46%, 100% { opacity: 0; }
+}
+
+@keyframes bz-ic-b {
+  0%, 48% { opacity: 0; }
+  54%, 94% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes bz-ic-volta {
+  0%, 8% { transform: translate(5.2px, 3px); }
+  40%, 100% { transform: none; }
+}
+
+@keyframes bz-ic-sobe {
+  0% { transform: scaleY(0.2); }
+  45%, 100% { transform: scaleY(1); }
+}
+
+@keyframes bz-pisca-lento {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.bz-ic-varre { animation: bz-ic-a 4s linear infinite; }
+.bz-ic-alerta, .bz-ic-ok { animation: bz-ic-b 4s linear infinite; }
+.bz-ic-volta { animation: bz-ic-volta 4s ease-out infinite; }
+.bz-ic-sobe {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bz-ic-sobe 4s var(--ap-curva) calc(var(--i, 0) * 0.12s) infinite;
+}
+.bz-pisca-lento { animation: bz-pisca-lento 1.6s ease-in-out infinite; }
+
+/* C · gráfico mês a mês */
+.bz-grafico {
+  height: 300px;
+}
+
+@media (min-width: 768px) {
+  .bz-grafico {
+    height: clamp(260px, calc(100svh - 24rem), 600px);
+  }
+}
+
+.bz-graf-linha {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.4s var(--ap-curva) 0.3s;
+}
+
+.bz-graf-linha-2 {
+  transition-delay: 0.7s;
+}
+
+.bz-graf-ativo .bz-graf-linha {
+  stroke-dashoffset: 0;
+}
+
+.bz-graf-area,
+.bz-graf-rotulo,
+.bz-graf-marca {
+  opacity: 0;
+  transition: opacity 0.6s ease calc(1.7s + var(--i, 0) * 0.18s);
+}
+
+.bz-graf-ativo .bz-graf-area,
+.bz-graf-ativo .bz-graf-rotulo,
+.bz-graf-ativo .bz-graf-marca {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-ic-varre { animation: none; opacity: 0; }
+  .bz-ic-alerta, .bz-ic-ok, .bz-ic-volta, .bz-ic-sobe, .bz-pisca-lento { animation: none; opacity: 1; transform: none; }
+  .bz-graf-linha { stroke-dashoffset: 0; transition: none; }
+  .bz-graf-area, .bz-graf-rotulo, .bz-graf-marca { opacity: 1; transition: none; }
+}
+
+/* No celular, a tela de EPI fica só da altura do conteúdo (sem vazio antes). */
+@media (max-width: 767px) {
+  .bz .ap-slide.bz-curta {
+    min-height: 0;
+    padding-block: 3.5rem;
+  }
+}

@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { LogoAIPNome } from "../_compartilhado/Logos";
-import { Moldura, Rotulo, useNavegacao } from "../_compartilhado/Moldura";
-import { d, reduzido, Slide, useAtivo } from "../_compartilhado/slide";
+import { type CSSProperties, type ReactNode } from "react";
+import { LogoAIP } from "../_compartilhado/Logos";
+import { dois, Rotulo, useNavegacao } from "../_compartilhado/Moldura";
+import { d, Slide } from "../_compartilhado/slide";
 import { SITUACOES } from "./cena";
 import { AnimacaoBase, Cena, Situacoes } from "./Checkout3D";
+import { Cascata, DiaADia, Previsao, ResultadoMeta, TresPassos } from "./Meta";
+import { Milhoes, Valor } from "./numeros";
 import "./bonanza.css";
 
 /*
@@ -15,10 +17,8 @@ import "./bonanza.css";
  * A versão anterior desta página ficou só no repositório (tag bonanza-proposta-v1).
  */
 
-const TOTAL = 14;
+const TOTAL = 16;
 const PASTA = "/proposta/bonanza-checkout";
-const WHATSAPP = "5581998027146";
-const MENSAGEM = "Olá! Quero agendar a reunião sobre a proposta da AIP para o checkout do Bonanza.";
 
 /* ------------------------------ peças ------------------------------ */
 
@@ -27,70 +27,48 @@ function LogoBonanza({ className = "" }: { className?: string }) {
   return <img src={`${PASTA}/logo-bonanza.png`} alt="Bonanza Supermercados" className={`w-auto select-none ${className}`} draggable={false} />;
 }
 
-function Marcas({ tamanho = "m" }: { tamanho?: "m" | "g" }) {
-  const g = tamanho === "g";
+/**
+ * Logotipo da AIP com o nome por extenso exatamente da largura do símbolo:
+ * o texto é um SVG com textLength, então começa e termina nas mesmas bordas
+ * em qualquer tela e com qualquer fonte do sistema.
+ */
+function LogoAIPBloco() {
   return (
-    <div className="flex items-center gap-[clamp(0.75rem,2.4vw,2.25rem)]">
-      <LogoAIPNome logo={g ? "h-[clamp(1rem,min(4vh,5.6vw),2.6rem)]" : "h-[clamp(1rem,min(3vh,5vw),2rem)]"} nome="text-[clamp(0.36rem,0.8vh,0.58rem)]" />
-      <span aria-hidden className="h-[clamp(2rem,6vh,4rem)] w-px shrink-0 bg-white/20" />
-      <LogoBonanza className={`shrink-0 ${g ? "h-[clamp(1.6rem,min(6.6vh,9vw),4.4rem)]" : "h-[clamp(1.6rem,min(5.4vh,8.5vw),3.5rem)]"}`} />
+    <span role="img" aria-label="AIP · Agência de Inteligência Patrimonial" className="flex w-[var(--wl)] shrink-0 flex-col">
+      <LogoAIP className="block w-full text-white" />
+      <svg viewBox="0 0 2140 100" className="mt-[calc(var(--wl)*0.055)] block w-full overflow-visible" aria-hidden>
+        <text x="0" y="96" fontSize="108" fontWeight="500" textLength="2140" lengthAdjust="spacing" fill="rgb(255 255 255 / 0.75)" fontFamily="var(--font-titulo)">
+          AGÊNCIA DE INTELIGÊNCIA PATRIMONIAL
+        </text>
+      </svg>
+    </span>
+  );
+}
+
+/** AIP e Bonanza lado a lado, centralizados na vertical. --wl é a largura do logotipo da AIP. */
+function Marcas({ tamanho = "m" }: { tamanho?: "m" | "g" }) {
+  const wl = tamanho === "g" ? "clamp(9rem, min(47vw, 34vh), 17rem)" : "clamp(9rem, min(47vw, 27vh), 14rem)";
+  return (
+    <div className="flex items-center gap-[clamp(0.6rem,2.4vw,2.25rem)]" style={{ "--wl": wl } as CSSProperties}>
+      <LogoAIPBloco />
+      <span aria-hidden className="h-[calc(var(--wl)*0.3)] w-px shrink-0 bg-white/20" />
+      <LogoBonanza className="h-[calc(var(--wl)*0.21)] shrink-0" />
     </div>
   );
 }
 
-/** Número que conta até o valor final quando a tela aparece. */
-function Valor({ ate, casas = 0, atraso = 0, duracao = 1500 }: { ate: number; casas?: number; atraso?: number; duracao?: number }) {
-  const ativo = useAtivo();
-  const [v, setV] = useState(ate);
-  useEffect(() => {
-    if (!reduzido()) setV(0);
-  }, []);
-  useEffect(() => {
-    if (!ativo) return;
-    if (reduzido()) {
-      setV(ate);
-      return;
-    }
-    let raf = 0;
-    const ini = performance.now() + atraso;
-    const passo = (n: number) => {
-      const k = Math.min(1, Math.max(0, (n - ini) / duracao));
-      setV(ate * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) raf = requestAnimationFrame(passo);
-    };
-    raf = requestAnimationFrame(passo);
-    return () => cancelAnimationFrame(raf);
-  }, [ativo, ate, atraso, duracao]);
-  return <>{v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}</>;
-}
-
-/** Valor em milhões que conta até o final; abaixo de 1 milhão aparece em "mil". */
-function Milhoes({ ate, atraso = 0 }: { ate: number; atraso?: number }) {
-  const ativo = useAtivo();
-  const [v, setV] = useState(ate);
-  useEffect(() => {
-    if (!reduzido()) setV(0);
-  }, []);
-  useEffect(() => {
-    if (!ativo) return;
-    if (reduzido()) {
-      setV(ate);
-      return;
-    }
-    let raf = 0;
-    const ini = performance.now() + atraso;
-    const passo = (n: number) => {
-      const k = Math.min(1, Math.max(0, (n - ini) / 1500));
-      setV(ate * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) raf = requestAnimationFrame(passo);
-    };
-    raf = requestAnimationFrame(passo);
-    return () => cancelAnimationFrame(raf);
-  }, [ativo, ate, atraso]);
-  if (v < 0.995 && v < ate) return <>R$ {Math.round(v * 100) * 10} mil</>;
-  const inteiro = Number.isInteger(ate);
-  const x = inteiro ? Math.round(v) : Math.round(v * 10) / 10;
-  return <>R$ {x.toLocaleString("pt-BR", { minimumFractionDigits: inteiro ? 0 : 1, maximumFractionDigits: inteiro ? 0 : 1 })} {x < 2 ? "milhão" : "milhões"}</>;
+/** Barra de progresso e número da tela (o número some no celular para não cobrir o conteúdo). */
+function Moldura({ atual }: { atual: number }) {
+  return (
+    <>
+      <div aria-hidden className="fixed inset-x-0 top-0 z-50 h-[2px] bg-white/[0.06]">
+        <div className="h-full origin-left bg-[#5FD3FF] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${(atual + 1) / TOTAL})` }} />
+      </div>
+      <div className="ap-num pointer-events-none fixed bottom-[clamp(0.9rem,2.6vh,1.75rem)] right-[clamp(1.25rem,3vw,3rem)] z-40 text-[clamp(0.8rem,1.6vh,1.1rem)] tracking-[0.18em] text-white/45 max-md:hidden" aria-live="polite">
+        <span className="text-white/85">{dois(atual + 1)}</span> / {TOTAL}
+      </div>
+    </>
+  );
 }
 
 function Titulo({ rotulo, children, tamanho = "m", className = "" }: { rotulo: string; children: ReactNode; tamanho?: "g" | "m" | "p"; className?: string }) {
@@ -131,8 +109,8 @@ const FUNIL = [
 
 const REDES = [
   { numero: "+70%", nome: "Nilo Supermercados", local: "MT e GO", texto: "mais de 70% de redução nas perdas do caixa", fonte: "https://www.superhiper.com.br/nilo-implanta-tecnologia-e-reduz-perdas-em-70-na-frente-de-caixa/", site: "superhiper.com.br" },
-  { numero: "76%", nome: "Rede Koch", local: "SC", texto: "até 76% de redução em itens como leite e cerveja, em seis meses", fonte: "https://samais.com.br/detalhe/reportagens/saiba-como-a-rede-koch-reduziu-perdas-na-frente-de-caixa", site: "samais.com.br" },
-  { numero: "45%", nome: "Azulão Supermercados", local: "SP", texto: "45% de redução nas perdas internas", fonte: "https://samais.com.br/detalhe/reportagens/azulao-reduz-perdas-internas-em-45", site: "samais.com.br" },
+  { numero: "até 76%", nome: "Rede Koch", local: "SC", texto: "de redução nas perdas de inventário em itens como leite e cerveja", fonte: "https://samais.com.br/detalhe/reportagens/saiba-como-a-rede-koch-reduziu-perdas-na-frente-de-caixa", site: "samais.com.br" },
+  { numero: "45%", nome: "Azulão Supermercados", local: "SP", texto: "45% de redução nas perdas internas, em teste na loja de Macatuba", fonte: "https://samais.com.br/detalhe/reportagens/azulao-reduz-perdas-internas-em-45", site: "samais.com.br" },
   { numero: "+75%", nome: "Kroger", local: "Estados Unidos", texto: "mais de 75% dos erros no autoatendimento corrigidos pelo próprio cliente", fonte: "https://news.lenovo.com/shaping-krogers-self-checkout-of-tomorrow-ai-edge-computing/", site: "news.lenovo.com" },
 ];
 
@@ -145,20 +123,13 @@ const PASSOS_FINAIS = [
   { titulo: "Melhoria contínua", texto: "Ajustes e evolução com os dados reais." },
 ];
 
-/* Antes e depois (perda no checkout em 1 ano, em milhões de reais). */
-const ANTES_DEPOIS = [
-  { nome: "Hoje", resta: 1.7, evita: 0, rotuloResta: "R$ 1,7 milhão", rotuloEvita: "" },
-  { nome: "Nossa meta", resta: 0.7, evita: 1.0, rotuloResta: "R$ 700 mil", rotuloEvita: "deixa de perder R$ 1 milhão" },
-  { nome: "Cenário otimista", resta: 0.35, evita: 1.35, rotuloResta: "menos de R$ 400 mil", rotuloEvita: "deixa de perder R$ 1,3 milhão" },
-];
-
 export default function Apresentacao() {
   const atual = useNavegacao(TOTAL);
   const certa = SITUACOES[0];
 
   return (
     <div className="bz">
-      <Moldura atual={atual} total={TOTAL} />
+      <Moldura atual={atual} />
       <main>
         {/* 1 · A solução */}
         <Slide id="inicio" rotulo="A solução">
@@ -169,10 +140,13 @@ export default function Apresentacao() {
                 <Marcas tamanho="g" />
               </div>
               <h1 className="ap-in ap-titulo mt-[clamp(2rem,7vh,4.5rem)] max-w-[17ch]" style={d(150)}>
-                Inteligência artificial que confere cada compra no checkout.
+                Deixe de perder <span className="whitespace-nowrap text-[#5FD3FF]">R$ 1 milhão</span> por ano no checkout.
               </h1>
-              <p className="ap-in ap-texto mt-[clamp(1rem,3vh,2rem)] max-w-[36ch]" style={d(300)}>
-                A câmera vê o produto. O sistema compara com o cupom. A equipe é avisada na hora.
+              <p className="ap-in ap-texto mt-[clamp(1rem,3vh,2rem)] max-w-[40ch]" style={d(300)}>
+                Inteligência artificial que confere cada produto com o cupom e avisa a equipe na hora.
+              </p>
+              <p className="ap-in bz-mono mt-[clamp(0.75rem,2vh,1.25rem)] text-[clamp(0.7rem,1.35vh,0.88rem)] uppercase tracking-[0.14em] text-white/50" style={d(400)}>
+                Meta estimada para as 28 lojas.
               </p>
             </div>
             <div className="ap-in hidden border border-white/10 lg:block" style={d(450)} aria-hidden>
@@ -258,7 +232,6 @@ export default function Apresentacao() {
             <div className="ap-in mt-[clamp(0.8rem,2vh,1.4rem)]" style={d(220)}>
               <Situacoes
                 rodape={<p className="mt-[clamp(0.6rem,1.6vh,1rem)] text-[clamp(0.95rem,min(1.3vw,2.3vh),1.3rem)] leading-snug text-white">Pode ter sido furto ou só distração. O sistema não acusa ninguém: ele mostra a diferença e a equipe confere.</p>}
-                nota={<p className="bz-nota mt-1.5">Simulação ilustrativa. O reconhecimento é ajustado aos produtos e aos caixas de cada loja na implantação. A análise é por comportamento e produto, sem identificar pessoas pelo rosto.</p>}
               />
             </div>
           </div>
@@ -316,10 +289,24 @@ export default function Apresentacao() {
             <Titulo rotulo="Quem já reduziu perdas assim" tamanho="p">
               Outras redes já mostraram que é possível.
             </Titulo>
-            <ul className="mt-[clamp(1.25rem,4vh,2.75rem)] grid gap-[clamp(0.6rem,1.2vw,1.1rem)] sm:grid-cols-2 xl:grid-cols-4">
+            <div className="ap-in mt-[clamp(1rem,3vh,2rem)] grid items-center gap-x-[clamp(1rem,3vw,3rem)] gap-y-2 border-y border-[#5FD3FF]/30 bg-[#5FD3FF]/[0.04] px-[clamp(1rem,2.4vw,2.25rem)] py-[clamp(0.8rem,2.2vh,1.5rem)] lg:grid-cols-[auto_1fr]" style={d(160)}>
+              <p className="bz-num text-[clamp(1.6rem,min(3.4vw,5.8vh),3.6rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#5FD3FF]">
+                cerca de R$ 500 mil <span className="whitespace-nowrap">por loja, por ano</span>
+              </p>
+              <div>
+                <p className="text-[clamp(1rem,min(1.4vw,2.4vh),1.4rem)] leading-snug text-white">Valor médio recuperado com IA no checkout, em estudo da Forrester com varejistas globais.</p>
+                <p className="bz-nota mt-1.5">
+                  US$ 88 mil, convertidos a cerca de R$ 5,65. Modelo da Forrester, encomendado pela Everseen, fornecedora da tecnologia (2024).{" "}
+                  <a href="https://www.businesswire.com/news/home/20240906734264/en" target="_blank" rel="noopener noreferrer" className="bz-mono whitespace-nowrap uppercase tracking-[0.1em] text-white/60 underline decoration-white/25 underline-offset-4 hover:text-[#5FD3FF]">
+                    Fonte · businesswire.com
+                  </a>
+                </p>
+              </div>
+            </div>
+            <ul className="mt-[clamp(0.6rem,1.2vw,1.1rem)] grid gap-[clamp(0.6rem,1.2vw,1.1rem)] sm:grid-cols-2 xl:grid-cols-4">
               {REDES.map((r, i) => (
-                <li key={r.nome} className="ap-in bz-cartao flex flex-col p-[clamp(1rem,2.6vh,1.75rem)]" style={d(220 + i * 130)}>
-                  <p className="bz-num text-[clamp(2.6rem,min(4.6vw,8vh),5rem)] font-bold leading-none text-[#5FD3FF]">{r.numero}</p>
+                <li key={r.nome} className="ap-in bz-cartao flex flex-col p-[clamp(0.9rem,2.2vh,1.5rem)]" style={d(320 + i * 130)}>
+                  <p className="bz-num text-[clamp(2.2rem,min(3.8vw,6.6vh),4.2rem)] font-bold leading-none text-[#5FD3FF]">{r.numero}</p>
                   <p className="mt-3 text-[clamp(1rem,min(1.3vw,2.3vh),1.3rem)] leading-snug text-white/85">{r.texto}</p>
                   <p className="mt-auto pt-4 text-[clamp(0.9rem,min(1.1vw,2vh),1.1rem)] font-semibold text-white">
                     {r.nome} <span className="font-normal text-white/50">· {r.local}</span>
@@ -330,101 +317,81 @@ export default function Apresentacao() {
                 </li>
               ))}
             </ul>
-            <p className="ap-in bz-nota mt-[clamp(1rem,2.6vh,1.75rem)]" style={d(900)}>
+            <p className="ap-in bz-nota mt-[clamp(0.5rem,1.4vh,0.9rem)]" style={d(900)}>
               Resultados divulgados por essas redes e seus fornecedores, com outras soluções de monitoramento do checkout.
             </p>
-          </div>
-        </Slide>
-
-        {/* 10 · Quanto o Bonanza pode deixar de perder (cenários) */}
-        <Slide id="retorno" rotulo="Quanto o Bonanza pode deixar de perder" className="bz-compacto">
-          <div className="ap-margem">
-            <Titulo rotulo="Quanto o Bonanza pode deixar de perder" tamanho="p" className="max-w-[26ch]">
-              Nossa meta: R$ 1 milhão por ano que deixa de ser perdido no checkout.
-            </Titulo>
-            <div className="mt-[clamp(1.25rem,3.4vh,2.25rem)] grid gap-[clamp(0.6rem,1.2vw,1.1rem)] lg:grid-cols-[1.6fr_1fr]">
-              <div className="ap-in border border-[#5FD3FF]/60 bg-[#5FD3FF]/[0.06] p-[clamp(1.1rem,3vh,2.25rem)]" style={d(220)}>
-                <p className="bz-mono text-[clamp(0.68rem,1.25vh,0.85rem)] uppercase tracking-[0.16em] text-[#5FD3FF]">Nossa meta · realista</p>
-                <p className="mt-1 text-[clamp(1rem,min(1.4vw,2.4vh),1.4rem)] text-white/80">Redução de 60% da perda no checkout</p>
-                <p className="mt-[clamp(0.6rem,1.8vh,1.25rem)] bz-mono text-[clamp(0.65rem,1.2vh,0.8rem)] uppercase tracking-[0.14em] text-white/55">Deixa de perder em 1 ano</p>
-                <p className="bz-num bz-gigante text-[#5FD3FF] sm:whitespace-nowrap">
-                  <Milhoes ate={1} atraso={500} />
-                </p>
-                <div className="mt-[clamp(0.8rem,2.2vh,1.4rem)] flex items-baseline gap-3 border-t border-white/10 pt-[clamp(0.6rem,1.6vh,1rem)]">
-                  <p className="bz-mono text-[clamp(0.65rem,1.2vh,0.8rem)] uppercase tracking-[0.14em] text-white/55">Em 2 anos</p>
-                  <p className="bz-num text-[clamp(1.6rem,min(2.6vw,4.6vh),2.9rem)] font-semibold text-white">
-                    <Milhoes ate={2} atraso={700} />
-                  </p>
-                </div>
-              </div>
-              <div className="ap-in bz-cartao p-[clamp(1.1rem,3vh,2.25rem)]" style={d(420)}>
-                <p className="bz-mono text-[clamp(0.68rem,1.25vh,0.85rem)] uppercase tracking-[0.16em] text-white/55">Cenário otimista</p>
-                <p className="mt-1 text-[clamp(0.95rem,min(1.2vw,2.1vh),1.2rem)] text-white/70">Redução de 80% da perda no checkout</p>
-                <p className="mt-[clamp(0.6rem,1.8vh,1.25rem)] bz-mono text-[clamp(0.62rem,1.1vh,0.75rem)] uppercase tracking-[0.14em] text-white/50">Deixa de perder em 1 ano</p>
-                <p className="bz-num text-[clamp(1.8rem,min(3vw,5.2vh),3.3rem)] font-semibold leading-tight text-white/90">
-                  <Milhoes ate={1.3} atraso={800} />
-                </p>
-                <p className="mt-[clamp(0.6rem,1.8vh,1.25rem)] bz-mono text-[clamp(0.62rem,1.1vh,0.75rem)] uppercase tracking-[0.14em] text-white/50">Em 2 anos</p>
-                <p className="bz-num text-[clamp(1.4rem,min(2.2vw,3.8vh),2.4rem)] font-semibold leading-tight text-white/80">
-                  <Milhoes ate={2.7} atraso={900} />
-                </p>
-              </div>
-            </div>
-            {/* faixa: quanto isso representa por caixa */}
-            <div className="ap-in mt-[clamp(0.6rem,1.2vw,1.1rem)] border-y border-[#5FD3FF]/30 bg-[#5FD3FF]/[0.04] px-[clamp(1rem,2.4vw,2.25rem)] py-[clamp(0.9rem,2.6vh,1.75rem)]" style={d(650)}>
-              <p className="text-[clamp(1.05rem,min(1.6vw,2.8vh),1.65rem)] leading-snug text-white [text-wrap:balance]">
-                Para chegar a R$ 1 milhão, basta evitar de <span className="bz-num bz-faixa-num block py-1 text-[#5FD3FF] sm:inline sm:py-0">R$ 10 a R$ 16 por dia</span> em cada caixa.
-              </p>
-              <p className="bz-nota mt-2">Considerando de 6 a 10 caixas por loja, nas 28 lojas.</p>
-            </div>
-          </div>
-        </Slide>
-
-        {/* 10 · continuação: antes e depois */}
-        <Slide id="antes-depois" rotulo="Antes e depois">
-          <div className="ap-margem">
-            <Rotulo>Perda estimada no checkout em 1 ano</Rotulo>
-            <ul className="grid gap-[clamp(0.7rem,2vh,1.3rem)]">
-              {ANTES_DEPOIS.map((a, i) => (
-                <li key={a.nome} className="ap-in grid gap-1.5 md:grid-cols-[11rem_1fr] md:items-center md:gap-x-5 md:gap-y-0" style={d(150 + i * 200)}>
-                  <p className={`text-[clamp(1rem,min(1.4vw,2.4vh),1.4rem)] ${i === 1 ? "font-semibold text-white" : "text-white/75"}`}>{a.nome}</p>
-                  <div className="flex h-[clamp(2.4rem,6vh,3.6rem)] w-full">
-                    <div className="bz-barra-x flex h-full items-center bg-[#F0444B] px-3" style={d(350 + i * 250, { width: `${(a.resta / 1.7) * 100}%` })}>
-                      <span className="bz-num hidden whitespace-nowrap text-[clamp(0.8rem,min(1.1vw,2vh),1.1rem)] font-semibold text-white md:inline">{a.rotuloResta}</span>
-                    </div>
-                    {a.evita > 0 && (
-                      <div className="bz-barra-x flex h-full items-center justify-end border border-dashed border-[#5FD3FF] bg-[#5FD3FF]/[0.12] px-3" style={d(650 + i * 250, { width: `${(a.evita / 1.7) * 100}%` })}>
-                        <span className="hidden whitespace-nowrap text-right text-[clamp(0.72rem,min(1.05vw,1.9vh),1.05rem)] font-medium text-[#5FD3FF] md:inline">{a.rotuloEvita}</span>
-                      </div>
-                    )}
-                  </div>
-                  <p className="flex flex-wrap justify-between gap-x-3 text-[0.85rem] md:hidden">
-                    <span className="bz-num font-semibold text-[#ff8a8f]">{a.rotuloResta}</span>
-                    {a.rotuloEvita && <span className="text-[#5FD3FF]">{a.rotuloEvita}</span>}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-[clamp(1.5rem,4.5vh,3rem)] grid gap-[clamp(1rem,2.4vw,2.5rem)] lg:grid-cols-[1.15fr_1fr]">
-              <div>
-                <p className="ap-in ap-titulo-p" style={d(900)}>
-                  Não é vender mais. É parar de perder o que já é seu.
-                </p>
-                <p className="ap-in ap-texto mt-[clamp(0.75rem,2vh,1.25rem)] max-w-[44ch]" style={d(1050)}>
-                  Quando um produto sai sem registro, o Bonanza já pagou por ele. Cada item que volta para o cupom ajuda direto no resultado.
-                </p>
-              </div>
-              <div className="ap-in self-end border-l-2 border-[#5FD3FF] bg-[#5FD3FF]/[0.05] p-[clamp(1rem,2.6vh,1.6rem)]" style={d(1200)}>
-                <p className="text-[clamp(1.1rem,min(1.7vw,3vh),1.75rem)] font-medium leading-snug text-white">O projeto é dimensionado para que a maior parte do valor recuperado fique com o Bonanza.</p>
-              </div>
-            </div>
-            <p className="ap-in bz-nota mt-[clamp(1rem,2.6vh,1.75rem)]" style={d(1300)}>
-              Metas estimadas, não garantia de resultado. Consideram as 28 lojas em operação e valores antes do investimento no sistema.
+            <p className="ap-in mt-[clamp(0.9rem,2.4vh,1.6rem)] border-l-2 border-[#5FD3FF] pl-4 text-[clamp(1.05rem,min(1.6vw,2.8vh),1.65rem)] font-medium leading-snug text-white" style={d(1050)}>
+              Nossa meta para o Bonanza é bem mais cautelosa: <span className="whitespace-nowrap text-[#5FD3FF]">cerca de R$ 36 mil</span> por loja, por ano.
             </p>
           </div>
         </Slide>
 
-        {/* 11 · Como funciona o investimento */}
+        {/* 10 · Nossa meta · A: de onde vem o R$ 1 milhão */}
+        <Slide id="meta" rotulo="Nossa meta: de onde vem o R$ 1 milhão" className="bz-compacto">
+          <div className="ap-margem">
+            <Titulo rotulo="Nossa meta · 1 de 4" tamanho="p">
+              De onde vem o R$ 1 milhão
+            </Titulo>
+            <div className="mt-[clamp(1rem,2.8vh,2rem)]">
+              <Cascata />
+            </div>
+            <div className="mt-[clamp(1rem,3vh,2.25rem)]">
+              <ResultadoMeta />
+            </div>
+          </div>
+        </Slide>
+
+        {/* 11 · Nossa meta · B: como vamos chegar lá */}
+        <Slide id="meta-caminho" rotulo="Nossa meta: como vamos chegar lá">
+          <div className="ap-margem">
+            <Titulo rotulo="Nossa meta · 2 de 4" tamanho="p">
+              Como vamos chegar lá
+            </Titulo>
+            <div className="mt-[clamp(1.5rem,5vh,3.5rem)]">
+              <TresPassos />
+            </div>
+          </div>
+        </Slide>
+
+        {/* 12 · Nossa meta · C: a previsão, mês a mês */}
+        <Slide id="meta-previsao" rotulo="Nossa meta: a previsão, mês a mês" className="bz-compacto">
+          <div className="ap-margem">
+            <Titulo rotulo="Nossa meta · 3 de 4" tamanho="p">
+              A previsão, mês a mês
+            </Titulo>
+            <div className="ap-in mt-[clamp(0.8rem,2.2vh,1.5rem)]" style={d(200)}>
+              <Previsao />
+            </div>
+          </div>
+        </Slide>
+
+        {/* 13 · Nossa meta · D: o que isso significa no dia a dia */}
+        <Slide id="meta-dia-a-dia" rotulo="Nossa meta: o que isso significa no dia a dia">
+          <div className="ap-margem">
+            <Titulo rotulo="Nossa meta · 4 de 4" tamanho="p">
+              O que isso significa no dia a dia
+            </Titulo>
+            <div className="mt-[clamp(1.25rem,3.6vh,2.5rem)]">
+              <DiaADia />
+            </div>
+            <p className="ap-in bz-nota mt-2" style={d(1100)}>
+              Considerando de 6 a 10 caixas por loja.
+            </p>
+            <div className="mt-[clamp(1.5rem,4.4vh,3rem)] grid items-end gap-[clamp(1rem,2.4vw,2.5rem)] lg:grid-cols-[1.15fr_1fr]">
+              <p className="ap-in ap-titulo-m max-w-[22ch]" style={d(1200)}>
+                Não é vender mais. É parar de perder o que já é seu.
+              </p>
+              <p className="ap-in border-l-2 border-[#5FD3FF] bg-[#5FD3FF]/[0.05] p-[clamp(1rem,2.6vh,1.6rem)] text-[clamp(1.05rem,min(1.5vw,2.7vh),1.6rem)] font-medium leading-snug text-white" style={d(1400)}>
+                O projeto é dimensionado para que a maior parte do valor recuperado fique com o Bonanza.
+              </p>
+            </div>
+            <p className="ap-in bz-nota mt-[clamp(1rem,2.6vh,1.75rem)]" style={d(1500)}>
+              Metas estimadas, não garantia de resultado. Valores antes do investimento no sistema. Os números reais serão medidos no mapeamento.
+            </p>
+          </div>
+        </Slide>
+
+        {/* 14 · Como funciona o investimento */}
         <Slide id="investimento" rotulo="Como funciona o investimento">
           <div className="ap-margem">
             <Titulo rotulo="Investimento" tamanho="p">
@@ -446,14 +413,11 @@ export default function Apresentacao() {
                 </div>
               ))}
             </div>
-            <p className="ap-in mt-[clamp(1.25rem,3.4vh,2.25rem)] max-w-[62ch] text-[clamp(1.05rem,min(1.5vw,2.6vh),1.5rem)] leading-snug text-white" style={d(800)}>
-              Dá para começar pela rede completa ou por etapas, com 5, 10 ou 15 lojas. Quanto maior a implantação, melhor a condição por PDV.
-            </p>
           </div>
         </Slide>
 
-        {/* 12 · Solução complementar: EPI */}
-        <Slide id="epi" rotulo="Solução complementar: EPI" className="bg-[#0d1012]">
+        {/* 15 · Solução complementar: EPI */}
+        <Slide id="epi" rotulo="Solução complementar: EPI" className="bz-curta bg-[#0d1012]">
           <div aria-hidden className="absolute inset-x-0 top-0 border-t border-dashed border-white/15" />
           <div className="ap-margem grid items-center gap-x-[4vw] gap-y-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
@@ -474,7 +438,7 @@ export default function Apresentacao() {
           </div>
         </Slide>
 
-        {/* 13 · Próximos passos */}
+        {/* 16 · Próximos passos */}
         <Slide id="proximos-passos" rotulo="Próximos passos">
           <div aria-hidden className="ap-grade" />
           <div className="ap-margem relative">
@@ -490,13 +454,7 @@ export default function Apresentacao() {
                 </li>
               ))}
             </ol>
-            <div className="ap-in mt-[clamp(1.75rem,5vh,3.5rem)] flex flex-wrap items-center justify-between gap-8" style={d(1000)}>
-              <a href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(MENSAGEM)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 bg-[#5FD3FF] px-7 py-4 text-[clamp(1rem,1.9vh,1.2rem)] font-semibold text-[#0b0d10] transition-colors hover:bg-white">
-                Agendar a reunião
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
-              </a>
+            <div className="ap-in mt-[clamp(2rem,6vh,4.5rem)]" style={d(1000)}>
               <Marcas />
             </div>
           </div>
