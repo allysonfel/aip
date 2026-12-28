@@ -8,6 +8,7 @@ import { SITUACOES } from "./cena";
 import { AnimacaoBase, Cena, Situacoes } from "./Checkout3D";
 import { Cascata, DiaADia, Previsao, ResultadoMeta, TresPassos } from "./Meta";
 import { Milhoes, Valor } from "./numeros";
+import { CartoesRedes, FaixaForrester } from "./Redes";
 import "./bonanza.css";
 
 /*
@@ -17,7 +18,7 @@ import "./bonanza.css";
  * A versão anterior desta página ficou só no repositório (tag bonanza-proposta-v1).
  */
 
-const TOTAL = 16;
+const TOTAL = 17;
 const PASTA = "/proposta/bonanza-checkout";
 
 /* ------------------------------ peças ------------------------------ */
@@ -107,12 +108,6 @@ const FUNIL = [
   { valor: 1.7, casas: 1, unidade: "milhão", texto: "Parte estimada que passa pelo checkout.", largura: 46, perda: true },
 ];
 
-const REDES = [
-  { numero: "+70%", nome: "Nilo Supermercados", local: "MT e GO", texto: "mais de 70% de redução nas perdas do caixa", fonte: "https://www.superhiper.com.br/nilo-implanta-tecnologia-e-reduz-perdas-em-70-na-frente-de-caixa/", site: "superhiper.com.br" },
-  { numero: "até 76%", nome: "Rede Koch", local: "SC", texto: "de redução nas perdas de inventário em itens como leite e cerveja", fonte: "https://samais.com.br/detalhe/reportagens/saiba-como-a-rede-koch-reduziu-perdas-na-frente-de-caixa", site: "samais.com.br" },
-  { numero: "45%", nome: "Azulão Supermercados", local: "SP", texto: "45% de redução nas perdas internas, em teste na loja de Macatuba", fonte: "https://samais.com.br/detalhe/reportagens/azulao-reduz-perdas-internas-em-45", site: "samais.com.br" },
-  { numero: "+75%", nome: "Kroger", local: "Estados Unidos", texto: "mais de 75% dos erros no autoatendimento corrigidos pelo próprio cliente", fonte: "https://news.lenovo.com/shaping-krogers-self-checkout-of-tomorrow-ai-edge-computing/", site: "news.lenovo.com" },
-];
 
 const PASSOS_FINAIS = [
   { titulo: "Reunião", texto: "Definir o que o Bonanza quer e em quais lojas." },
@@ -283,44 +278,32 @@ export default function Apresentacao() {
           </div>
         </Slide>
 
-        {/* 9 · Quem já reduziu perdas assim */}
-        <Slide id="resultados" rotulo="Quem já reduziu perdas assim">
+        {/* 9 · Quem já reduziu perdas assim: as redes, em reais, com a matéria */}
+        <Slide id="resultados" rotulo="Quem já reduziu perdas assim" className="bz-compacto">
           <div className="ap-margem">
             <Titulo rotulo="Quem já reduziu perdas assim" tamanho="p">
               Outras redes já mostraram que é possível.
             </Titulo>
-            <div className="ap-in mt-[clamp(1rem,3vh,2rem)] grid items-center gap-x-[clamp(1rem,3vw,3rem)] gap-y-2 border-y border-[#5FD3FF]/30 bg-[#5FD3FF]/[0.04] px-[clamp(1rem,2.4vw,2.25rem)] py-[clamp(0.8rem,2.2vh,1.5rem)] lg:grid-cols-[auto_1fr]" style={d(160)}>
-              <p className="bz-num text-[clamp(1.6rem,min(3.4vw,5.8vh),3.6rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#5FD3FF]">
-                cerca de R$ 500 mil <span className="whitespace-nowrap">por loja, por ano</span>
-              </p>
-              <div>
-                <p className="text-[clamp(1rem,min(1.4vw,2.4vh),1.4rem)] leading-snug text-white">Valor médio recuperado com IA no checkout, em estudo da Forrester com varejistas globais.</p>
-                <p className="bz-nota mt-1.5">
-                  US$ 88 mil, convertidos a cerca de R$ 5,65. Modelo da Forrester, encomendado pela Everseen, fornecedora da tecnologia (2024).{" "}
-                  <a href="https://www.businesswire.com/news/home/20240906734264/en" target="_blank" rel="noopener noreferrer" className="bz-mono whitespace-nowrap uppercase tracking-[0.1em] text-white/60 underline decoration-white/25 underline-offset-4 hover:text-[#5FD3FF]">
-                    Fonte · businesswire.com
-                  </a>
-                </p>
-              </div>
+            <div className="mt-[clamp(0.9rem,2.6vh,1.75rem)]">
+              <CartoesRedes />
             </div>
-            <ul className="mt-[clamp(0.6rem,1.2vw,1.1rem)] grid gap-[clamp(0.6rem,1.2vw,1.1rem)] sm:grid-cols-2 xl:grid-cols-4">
-              {REDES.map((r, i) => (
-                <li key={r.nome} className="ap-in bz-cartao flex flex-col p-[clamp(0.9rem,2.2vh,1.5rem)]" style={d(320 + i * 130)}>
-                  <p className="bz-num text-[clamp(2.2rem,min(3.8vw,6.6vh),4.2rem)] font-bold leading-none text-[#5FD3FF]">{r.numero}</p>
-                  <p className="mt-3 text-[clamp(1rem,min(1.3vw,2.3vh),1.3rem)] leading-snug text-white/85">{r.texto}</p>
-                  <p className="mt-auto pt-4 text-[clamp(0.9rem,min(1.1vw,2vh),1.1rem)] font-semibold text-white">
-                    {r.nome} <span className="font-normal text-white/50">· {r.local}</span>
-                  </p>
-                  <a href={r.fonte} target="_blank" rel="noopener noreferrer" className="bz-mono mt-1 text-[0.7rem] uppercase tracking-[0.12em] text-white/45 underline decoration-white/20 underline-offset-4 hover:text-[#5FD3FF]">
-                    Fonte · {r.site}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p className="ap-in bz-nota mt-[clamp(0.5rem,1.4vh,0.9rem)]" style={d(900)}>
-              Resultados divulgados por essas redes e seus fornecedores, com outras soluções de monitoramento do checkout.
-            </p>
-            <p className="ap-in mt-[clamp(0.9rem,2.4vh,1.6rem)] border-l-2 border-[#5FD3FF] pl-4 text-[clamp(1.05rem,min(1.6vw,2.8vh),1.65rem)] font-medium leading-snug text-white" style={d(1050)}>
+            <div className="ap-in mt-[clamp(0.5rem,1.4vh,0.9rem)] grid gap-0.5" style={d(800)}>
+              <p className="bz-nota">Valores por R$ 100 mil calculados a partir da porcentagem divulgada por cada rede.</p>
+              <p className="bz-nota">Resultados divulgados por essas redes e seus fornecedores, com outras soluções de monitoramento do checkout.</p>
+            </div>
+          </div>
+        </Slide>
+
+        {/* 9 · continuação: o estudo da Forrester e a nossa meta por loja */}
+        <Slide id="resultados-por-loja" rotulo="Quanto isso representa por loja">
+          <div className="ap-margem">
+            <Titulo rotulo="Quem já reduziu perdas assim" tamanho="p">
+              Quanto isso representa por loja.
+            </Titulo>
+            <div className="mt-[clamp(1rem,3vh,2rem)]">
+              <FaixaForrester />
+            </div>
+            <p className="ap-in mt-[clamp(1.1rem,3vh,2rem)] border-l-2 border-[#5FD3FF] pl-4 text-[clamp(1.1rem,min(1.8vw,3.1vh),1.9rem)] font-medium leading-snug text-white" style={d(600)}>
               Nossa meta para o Bonanza é bem mais cautelosa: <span className="whitespace-nowrap text-[#5FD3FF]">cerca de R$ 36 mil</span> por loja, por ano.
             </p>
           </div>
