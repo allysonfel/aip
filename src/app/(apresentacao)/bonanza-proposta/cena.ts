@@ -27,15 +27,27 @@ const CARRINHO: [number, number][] = [
   [-9.4, 20.8],
   [-11.4, 23.4],
 ];
-const ALTO: V3 = [-2.5, 13, 15];
 export const LEITOR: V3 = [21, 6, 10.2];
+/** Vagas na sacola: separadas, para dar para contar os produtos. */
 const SACOLA: [number, number][] = [
-  [36, 5.2],
-  [38.2, 6.9],
-  [35.9, 7.2],
-  [38.1, 4.9],
-  [37, 6.1],
+  [35, 4.4],
+  [39.2, 4.4],
+  [42.4, 4.4],
+  [35.4, 8.3],
+  [39.6, 8.3],
 ];
+/** Autoatendimento: os produtos começam no cesto de apoio, perto do cliente. */
+const CESTO: Record<number, [number, number]> = { 0: [6, 9.5], 1: [10.5, 9.3], 3: [7.5, 7], 4: [8, 9] };
+const ALTO_AUTO: V3 = [13, 10, 14.5];
+/** Caixa com operador: os produtos já estão na esteira; o operador pega o que chega na frente dele. */
+const ESTEIRA: Record<number, [number, number]> = { 0: [3, 4.4], 1: [7, 4.4], 2: [10.6, 4.4], 3: [4.7, 7.6], 4: [8.1, 7.6] };
+const FRENTE_OP: V3 = [13.2, 5, 9.3];
+const ALTO_OP: V3 = [16.5, 4, 13];
+const Z_BALCAO = 9.3;
+/** Onde ficam o cliente e o operador em cada tipo de caixa. */
+export const LUGAR = { cliente: { auto: [16, 15.5], operador: [-1, 17] }, operador: [20, -2.2] } as const;
+/** Alcance máximo do braço (nenhum braço se estica além disso). */
+export const ALCANCE = 12.6;
 const Z_CARRINHO = 6.2;
 const Z_SACOLA = 9.2;
 
@@ -89,7 +101,7 @@ export const SITUACOES: Situacao[] = [
     id: "certa",
     nome: "Compra certa",
     dur: 7.6,
-    itens: [L("a", "leite", 0.3, 0), L("b", "cafe", 1.9, 1), L("c", "choco", 3.5, 2)],
+    itens: [L("a", "leite", 0.3, 0), L("b", "cafe", 1.9, 1), L("c", "choco", 3.5, 3)],
     reg: 5.6,
     frase: "Três produtos passaram e três entraram no cupom.",
     diferenca: "",
@@ -100,13 +112,13 @@ export const SITUACOES: Situacao[] = [
     id: "sem-registro",
     nome: "Passou sem registrar",
     dur: 9.6,
-    itens: [L("a", "leite", 0.3, 0), L("b", "cafe", 1.9, 1), { ...L("c", "choco", 3.4, 2), rota: "desvio", bip: false, corrige: 6.7 }],
+    itens: [L("a", "leite", 0.3, 0), L("b", "cafe", 1.9, 1), { ...L("c", "choco", 3.4, 3), rota: "desvio", bip: false, corrige: 6.7 }],
     div: 5.2,
     divItens: ["c"],
     aviso: 5.8,
-    sol: 7.2,
+    sol: 6.7,
     reg: 8.0,
-    frase: "O chocolate foi para a sacola sem passar no leitor.",
+    frase: "O chocolate não passou no leitor.",
     diferenca: "Chocolate na sacola, fora do cupom",
     telaCaixa: "Um item parece não ter sido registrado. Vamos conferir?",
     produtoAlerta: "Chocolate",
@@ -115,14 +127,14 @@ export const SITUACOES: Situacao[] = [
     id: "dois-um",
     nome: "Dois produtos, um registro",
     dur: 9.4,
-    itens: [{ ...L("a", "cafe", 0.5, 0), n: 2, registra: { tipo: "cafe", qtd: 1 }, corrige: 6.3 }],
+    itens: [{ ...L("a", "cafe", 0.5, 4), n: 2, registra: { tipo: "cafe", qtd: 1 }, corrige: 6.3 }],
     div: 2.4,
     divItens: ["a"],
     aviso: 3.0,
     escala: 4.6,
-    sol: 6.8,
+    sol: 6.3,
     reg: 7.6,
-    frase: "Dois cafés passaram juntos e só um foi lido.",
+    frase: "Dois cafés juntos, só um lido.",
     diferenca: "2 cafés passaram, 1 registro",
     telaCaixa: "Um item parece não ter sido registrado. Vamos conferir?",
     produtoAlerta: "Café 500 g",
@@ -135,10 +147,10 @@ export const SITUACOES: Situacao[] = [
     div: 1.9,
     divItens: ["a"],
     aviso: 2.5,
-    sol: 4.7,
+    sol: 4.2,
     reg: 5.6,
     porNome: true,
-    frase: "Na mão estava o café, mas o cupom registrou uma bala.",
+    frase: "Café na mão, bala no cupom.",
     diferenca: "Café na mão, bala no cupom",
     telaCaixa: "Um item parece diferente do registrado. Vamos conferir?",
     produtoAlerta: "Café 500 g",
@@ -160,7 +172,7 @@ export const SITUACOES: Situacao[] = [
     escala: 6.2,
     sol: 7.0,
     reg: 7.8,
-    frase: "Cinco leites passaram, mas foi digitado 2.",
+    frase: "Cinco leites, mas foi digitado 2.",
     diferenca: "5 leites passaram, 2 no cupom",
     telaCaixa: "A quantidade parece diferente. Vamos conferir?",
     produtoAlerta: "Leite 1 L",
@@ -169,14 +181,14 @@ export const SITUACOES: Situacao[] = [
     id: "carrinho",
     nome: "Ficou no carrinho",
     dur: 9.2,
-    itens: [L("a", "leite", 0.3, 0), L("b", "cafe", 1.9, 1), { ...L("c", "choco", 0, 2), rota: "fica", bip: false, corrige: 5.8 }],
+    itens: [L("a", "leite", 0.3, 0), L("b", "cafe", 1.9, 1), { ...L("c", "choco", 0, 3), rota: "fica", bip: false, corrige: 5.8 }],
     pagar: 3.7,
     div: 4.1,
     divItens: ["c"],
     aviso: 4.6,
-    sol: 7.3,
+    sol: 6.8,
     reg: 8.0,
-    frase: "A compra ia ser paga com o chocolate ainda no carrinho.",
+    frase: "Chocolate esquecido no carrinho.",
     diferenca: "1 produto ainda no carrinho",
     telaCaixa: "Ainda há um produto no carrinho. Vamos conferir?",
     produtoAlerta: "Chocolate",
@@ -205,28 +217,46 @@ function interpola(q: Quadro[], t: number): V3 {
 
 const noCarrinho = (it: Item): V3 => [...CARRINHO[it.vaga], Z_CARRINHO];
 const naSacola = (it: Item): V3 => [...SACOLA[it.vaga], Z_SACOLA];
+const origem = (it: Item, modo: Modo): V3 => (it.rota === "fica" ? noCarrinho(it) : modo === "auto" ? [...(CESTO[it.vaga] ?? CESTO[0]), Z_BALCAO] : [...(ESTEIRA[it.vaga] ?? ESTEIRA[0]), Z_BALCAO]);
 
 /** Quadros da rota de um item (t absoluto, posição). */
-function quadros(it: Item): Quadro[] {
-  const c = noCarrinho(it);
+function quadros(it: Item, modo: Modo): Quadro[] {
+  const c = origem(it, modo);
   const s = naSacola(it);
   const t0 = it.inicio;
   const q: Quadro[] = [[0, ...c]];
-  if (it.rota === "leitor") q.push([t0, ...c], [t0 + 0.45, ...ALTO], [t0 + 1.0, ...LEITOR], [t0 + 1.5, ...s]);
-  if (it.rota === "desvio") q.push([t0, ...c], [t0 + 0.45, ...ALTO], [t0 + 1.0, 13, 15.5, 11], [t0 + 1.5, 30, 13.5, 13], [t0 + 1.9, ...s]);
+  const op = modo === "operador";
+  // no caixa com operador, a esteira leva o produto até a frente do operador
+  const chega = (t: number) => {
+    if (op) {
+      if (t - 0.6 > 0) q.push([t - 0.6, ...c]);
+      q.push([t, ...FRENTE_OP], [t + 0.45, ...ALTO_OP]);
+    } else q.push([t, ...c], [t + 0.45, ...ALTO_AUTO]);
+  };
+  if (it.rota === "leitor") {
+    chega(t0);
+    q.push([t0 + 1.0, ...LEITOR], [t0 + 1.5, ...s]);
+  }
+  if (it.rota === "desvio") {
+    chega(t0);
+    if (op) q.push([t0 + 1.0, 18, 10.5, 10.6], [t0 + 1.5, 30, 10, 11.5], [t0 + 1.9, ...s]);
+    else q.push([t0 + 1.0, 13, 15.5, 11], [t0 + 1.5, 30, 13.5, 13], [t0 + 1.9, ...s]);
+  }
   if (it.corrige !== undefined && !it.corrigeSoLinha) {
     const tc = it.corrige;
-    if (it.rota === "fica") q.push([tc, ...c], [tc + 0.45, ...ALTO], [tc + 1.0, ...LEITOR], [tc + 1.5, ...s]);
+    // no caixa com operador, o cliente tira do carrinho e põe na esteira; o operador pega na frente dele
+    if (it.rota === "fica" && op) q.push([tc - 0.8, ...c], [tc - 0.35, -4, 13.5, 12.5], [tc + 0.15, 12.6, 5.6, Z_BALCAO], [tc + 0.55, ...ALTO_OP], [tc + 1.0, ...LEITOR], [tc + 1.5, ...s]);
+    else if (it.rota === "fica") q.push([tc, ...c], [tc + 0.55, ...ALTO_AUTO], [tc + 1.0, ...LEITOR], [tc + 1.5, ...s]);
     else q.push([tc - 0.5, ...s], [tc, ...LEITOR], [tc + 0.5, ...s]);
   }
   return q;
 }
 
 const QUADROS = new Map<string, Quadro[]>();
-const rotaDe = (sit: Situacao, it: Item) => {
-  const k = `${sit.id}:${it.id}`;
+const rotaDe = (sit: Situacao, it: Item, modo: Modo) => {
+  const k = `${sit.id}:${it.id}:${modo}`;
   let q = QUADROS.get(k);
-  if (!q) QUADROS.set(k, (q = quadros(it)));
+  if (!q) QUADROS.set(k, (q = quadros(it, modo)));
   return q;
 };
 
@@ -253,9 +283,9 @@ export type Estado = {
 };
 
 /** Tudo o que a cena mostra no instante t. */
-export function estado(sit: Situacao, t: number): Estado {
+export function estado(sit: Situacao, t: number, modo: Modo = "auto"): Estado {
   const itens = sit.itens.map((it) => {
-    const q = rotaDe(sit, it);
+    const q = rotaDe(sit, it, modo);
     const pos = interpola(q, t);
     const fim = q[q.length - 1][0];
     // segura enquanto o produto se move entre o carrinho/sacola e o destino
@@ -308,12 +338,4 @@ export function estado(sit: Situacao, t: number): Estado {
   const bip = sit.itens.some((it) => (it.bip && t >= tBip(it) && t < tBip(it) + 0.35) || (Number.isFinite(tCorrecao(it)) && !it.corrigeSoLinha && t >= tCorrecao(it) && t < tCorrecao(it) + 0.35));
   const segurado = itens.filter((i) => i.segurando).pop();
   return { itens, viu, cupom, viuNome, cupomNome, linhas, fase, bip, mao: segurado ? segurado.pos : null, pagar: sit.pagar !== undefined && t >= sit.pagar };
-}
-
-/** Passo da animação base (tela 4) a partir do instante na situação "passou sem registrar". */
-export function passoBase(t: number) {
-  if (t < 4.7) return 0;
-  if (t < 5.8) return 1;
-  if (t < 7.2) return 2;
-  return 3;
 }

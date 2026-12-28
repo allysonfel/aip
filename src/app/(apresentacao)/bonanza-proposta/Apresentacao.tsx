@@ -2,7 +2,7 @@
 
 import { type CSSProperties, type ReactNode } from "react";
 import { LogoAIP } from "../_compartilhado/Logos";
-import { dois, Rotulo, useNavegacao } from "../_compartilhado/Moldura";
+import { dois, useNavegacao } from "../_compartilhado/Moldura";
 import { d, Slide } from "../_compartilhado/slide";
 import { SITUACOES } from "./cena";
 import { Cena, Situacoes } from "./Checkout3D";
@@ -72,11 +72,61 @@ function Moldura({ atual }: { atual: number }) {
   );
 }
 
-function Titulo({ rotulo, children, tamanho = "m", className = "" }: { rotulo: string; children: ReactNode; tamanho?: "g" | "m" | "p"; className?: string }) {
+type Icone = "escudo" | "queda" | "olho" | "tela" | "operador" | "painel" | "loja" | "alvo" | "degraus" | "grafico" | "celular" | "placa" | "calendario" | "moeda" | "seta";
+
+/** Ícone simples do assunto da tela, ao lado do nome da seção. */
+function IconeSecao({ nome }: { nome: Icone }) {
+  const c = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  return (
+    <svg viewBox="0 0 24 24" className="h-[1.45em] w-[1.45em] shrink-0" aria-hidden {...c}>
+      {nome === "escudo" && <path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6zM9 12l2 2 4-4.2" />}
+      {nome === "queda" && <path d="M3 7l6 6 4-4 8 8m0-6v6h-6" />}
+      {nome === "olho" && (
+        <>
+          <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" />
+          <circle cx="12" cy="12" r="2.8" />
+        </>
+      )}
+      {nome === "tela" && <path d="M5 2.5h14v10H5zM8.5 6.5h7M8.5 9.5h4M3 16h18v5H3zM9 16v-3.5h6V16" />}
+      {nome === "operador" && (
+        <>
+          <circle cx="12" cy="5.5" r="2.6" />
+          <path d="M6.5 14c0-3 2.5-5 5.5-5s5.5 2 5.5 5M2.5 14.5h19v6h-19zM6 17.5h5" />
+        </>
+      )}
+      {nome === "painel" && <path d="M3 4h18v13H3zM8 21h8M7.5 13.5v-3M12 13.5v-6M16.5 13.5V9" />}
+      {nome === "loja" && <path d="M4 9.5 5.5 4h13L20 9.5M4.5 9.5h15V20h-15zM10 20v-5h4v5" />}
+      {nome === "alvo" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+        </>
+      )}
+      {nome === "degraus" && <path d="M3 20h5v-5h5v-5h5V5h3" />}
+      {nome === "grafico" && <path d="M4 3v17h17M7.5 15l4-4.5 3 3 5.5-6.5" />}
+      {nome === "celular" && <path d="M7 2.5h10a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V4A1.5 1.5 0 0 1 7 2.5zM11 18h2" />}
+      {nome === "placa" && <path d="M4 4h16v10H4zM12 14v7M8 21h8M7.5 9h9" />}
+      {nome === "calendario" && <path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4M16 3v4" />}
+      {nome === "moeda" && (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M14.6 9.2c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2s1.1 1.7 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.1 0-2.1-.5-2.6-1.4M12 6v12" />
+        </>
+      )}
+      {nome === "seta" && <path d="M4 12h15m-5-6 6 6-6 6" />}
+    </svg>
+  );
+}
+
+function Titulo({ rotulo, icone, children, tamanho = "m", className = "" }: { rotulo: string; icone: Icone; children: ReactNode; tamanho?: "g" | "m" | "p"; className?: string }) {
   const classe = tamanho === "g" ? "ap-titulo" : tamanho === "m" ? "ap-titulo-m" : "ap-titulo-p";
   return (
     <>
-      <Rotulo>{rotulo}</Rotulo>
+      <p className="ap-in bz-secao flex items-center gap-[0.55em]" style={d(0)}>
+        <IconeSecao nome={icone} />
+        {rotulo}
+      </p>
       <h2 className={`ap-in ${classe} ${className}`} style={d(80)}>
         {children}
       </h2>
@@ -153,7 +203,7 @@ export default function Apresentacao() {
         {/* 2 · O que ela resolve */}
         <Slide id="resolve" rotulo="O que ela resolve">
           <div className="ap-margem">
-            <Titulo rotulo="O que ela resolve" className="max-w-[20ch]">
+            <Titulo rotulo="O que ela resolve" icone="escudo" className="max-w-[20ch]">
               Todo produto que passa pelo caixa precisa estar no cupom.
             </Titulo>
             <div className="mt-[clamp(2rem,6vh,4rem)] grid items-stretch gap-3 md:grid-cols-[1fr_auto_1.3fr]">
@@ -180,7 +230,7 @@ export default function Apresentacao() {
         {/* 3 · O tamanho do problema */}
         <Slide id="problema" rotulo="O tamanho do problema">
           <div className="ap-margem">
-            <Titulo rotulo="O tamanho do problema" tamanho="p">
+            <Titulo rotulo="O tamanho do problema" icone="queda" tamanho="p">
               Quanto pode estar se perdendo no checkout.
             </Titulo>
             <ol className="mt-[clamp(1.25rem,4vh,2.75rem)] grid gap-[clamp(0.4rem,1vh,0.7rem)]">
@@ -207,21 +257,24 @@ export default function Apresentacao() {
         </Slide>
 
         {/* 5 · Situações que o sistema percebe */}
-        <Slide id="situacoes" rotulo="Situações que o sistema percebe" className="bz-compacto">
+        <Slide id="situacoes" rotulo="Situações que o sistema percebe" className="bz-compacto bz-situacoes">
           <div className="ap-margem">
-            <Titulo rotulo="Situações que o sistema percebe" tamanho="p">
-              E se acontecer isto?
+            <Titulo rotulo="Na prática" icone="olho" tamanho="p">
+              Situações que o sistema percebe
             </Titulo>
-            <div className="ap-in mt-[clamp(0.8rem,2vh,1.4rem)]" style={d(220)}>
+            <div className="ap-in mt-[clamp(0.7rem,1.6vh,1.2rem)]" style={d(220)}>
               <Situacoes />
             </div>
+            <p className="ap-in mt-[clamp(0.6rem,1.4vh,1rem)] text-[clamp(0.9rem,min(1.1vw,1.9vh),1.1rem)] font-medium leading-snug text-white" style={d(300)}>
+              O sistema percebe todas essas situações nos dois tipos de caixa.
+            </p>
           </div>
         </Slide>
 
         {/* 6 · Na prática: autoatendimento */}
         <Slide id="autoatendimento" rotulo="Na prática: autoatendimento" className="bz-compacto">
           <div className="ap-margem">
-            <Titulo rotulo="Na prática · Autoatendimento" tamanho="p">
+            <Titulo rotulo="Na prática · Autoatendimento" icone="tela" tamanho="p">
               O painel, com a IA ligada.
             </Titulo>
             <div className="mt-[clamp(1rem,3vh,2rem)] mx-auto max-w-[min(100%,calc((100svh-22rem)*2))]">
@@ -233,7 +286,7 @@ export default function Apresentacao() {
         {/* 7 · Na prática: caixa com operador */}
         <Slide id="operador" rotulo="Na prática: caixa com operador" className="bz-compacto">
           <div className="ap-margem">
-            <Titulo rotulo="Na prática · Caixa com operador" tamanho="p">
+            <Titulo rotulo="Na prática · Caixa com operador" icone="operador" tamanho="p">
               O fiscal é avisado na hora.
             </Titulo>
             <div className="mt-[clamp(1rem,3vh,2rem)] mx-auto max-w-[min(100%,calc((100svh-22rem)*2.18))]">
@@ -245,7 +298,7 @@ export default function Apresentacao() {
         {/* 8 · O painel */}
         <Slide id="painel" rotulo="O painel">
           <div className="ap-margem">
-            <Titulo rotulo="O painel" tamanho="p">
+            <Titulo rotulo="O painel" icone="painel" tamanho="p">
               Tudo em um só painel. E no celular do fiscal.
             </Titulo>
             <div className="mt-[clamp(1.25rem,3.4vh,2.25rem)] grid items-start gap-[clamp(0.75rem,1.6vw,1.5rem)] md:grid-cols-[1.35fr_0.9fr_0.38fr]">
@@ -267,7 +320,7 @@ export default function Apresentacao() {
         {/* 9 · Quem já reduziu perdas assim: as redes, em reais, com a matéria */}
         <Slide id="resultados" rotulo="Quem já reduziu perdas assim" className="bz-compacto">
           <div className="ap-margem">
-            <Titulo rotulo="Quem já reduziu perdas assim" tamanho="p">
+            <Titulo rotulo="Quem já reduziu perdas assim" icone="loja" tamanho="p">
               Outras redes já mostraram que é possível.
             </Titulo>
             <div className="mt-[clamp(0.9rem,2.6vh,1.75rem)]">
@@ -282,7 +335,7 @@ export default function Apresentacao() {
         {/* 9 · continuação: o estudo da Forrester e a nossa meta por loja */}
         <Slide id="resultados-por-loja" rotulo="Quanto isso representa por loja">
           <div className="ap-margem">
-            <Titulo rotulo="Quem já reduziu perdas assim" tamanho="p">
+            <Titulo rotulo="Quem já reduziu perdas assim" icone="loja" tamanho="p">
               Quanto isso representa por loja.
             </Titulo>
             <div className="mt-[clamp(1rem,3vh,2rem)]">
@@ -297,7 +350,7 @@ export default function Apresentacao() {
         {/* 10 · Nossa meta · A: de onde vem o R$ 1 milhão */}
         <Slide id="meta" rotulo="Nossa meta: de onde vem o R$ 1 milhão" className="bz-compacto">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 1 de 6" tamanho="p">
+            <Titulo rotulo="Nossa meta · 1 de 6" icone="alvo" tamanho="p">
               De onde vem o R$ 1 milhão
             </Titulo>
             <div className="mt-[clamp(1rem,2.8vh,2rem)]">
@@ -312,7 +365,7 @@ export default function Apresentacao() {
         {/* 11 · Nossa meta · B: como vamos chegar lá */}
         <Slide id="meta-caminho" rotulo="Nossa meta: como vamos chegar lá">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 2 de 6" tamanho="p">
+            <Titulo rotulo="Nossa meta · 2 de 6" icone="degraus" tamanho="p">
               Como vamos chegar lá
             </Titulo>
             <div className="mt-[clamp(1.5rem,5vh,3.5rem)]">
@@ -324,7 +377,7 @@ export default function Apresentacao() {
         {/* 12 · Nossa meta · C: a previsão, mês a mês */}
         <Slide id="meta-previsao" rotulo="Nossa meta: a previsão, mês a mês" className="bz-compacto">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 3 de 6" tamanho="p">
+            <Titulo rotulo="Nossa meta · 3 de 6" icone="grafico" tamanho="p">
               A previsão, mês a mês
             </Titulo>
             <div className="ap-in mt-[clamp(0.8rem,2.2vh,1.5rem)]" style={d(200)}>
@@ -337,7 +390,7 @@ export default function Apresentacao() {
         <Slide id="meta-aplicativo" rotulo="Nossa meta: o resultado aparece no aplicativo">
           <div className="ap-margem grid items-center gap-x-[5vw] gap-y-8 md:grid-cols-[1fr_auto]">
             <div>
-              <Titulo rotulo="Nossa meta · 4 de 6" tamanho="p">
+              <Titulo rotulo="Nossa meta · 4 de 6" icone="celular" tamanho="p">
                 O resultado aparece no aplicativo
               </Titulo>
               <p className="ap-in ap-texto mt-[clamp(0.75rem,2vh,1.25rem)] max-w-[34ch]" style={d(160)}>
@@ -356,7 +409,7 @@ export default function Apresentacao() {
         {/* Nossa meta · 5: só de saber que existe, já inibe */}
         <Slide id="meta-inibe" rotulo="Nossa meta: só de saber que existe, já inibe">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 5 de 6" tamanho="p">
+            <Titulo rotulo="Nossa meta · 5 de 6" icone="placa" tamanho="p">
               Só de saber que existe, já inibe
             </Titulo>
             <div className="mt-[clamp(0.75rem,2vh,1.25rem)] flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
@@ -376,7 +429,7 @@ export default function Apresentacao() {
         {/* 13 · Nossa meta · D: o que isso significa no dia a dia */}
         <Slide id="meta-dia-a-dia" rotulo="Nossa meta: o que isso significa no dia a dia">
           <div className="ap-margem">
-            <Titulo rotulo="Nossa meta · 6 de 6" tamanho="p">
+            <Titulo rotulo="Nossa meta · 6 de 6" icone="calendario" tamanho="p">
               O que isso significa no dia a dia
             </Titulo>
             <div className="mt-[clamp(1.25rem,3.6vh,2.5rem)]">
@@ -399,7 +452,7 @@ export default function Apresentacao() {
         {/* 14 · Como funciona o investimento */}
         <Slide id="investimento" rotulo="Como funciona o investimento">
           <div className="ap-margem">
-            <Titulo rotulo="Investimento" tamanho="p">
+            <Titulo rotulo="Investimento" icone="moeda" tamanho="p">
               Um investimento do tamanho da sua operação.
             </Titulo>
             <p className="ap-in ap-texto mt-[clamp(0.75rem,2vh,1.25rem)] max-w-[58ch]" style={d(160)}>
@@ -447,7 +500,7 @@ export default function Apresentacao() {
         <Slide id="proximos-passos" rotulo="Próximos passos">
           <div aria-hidden className="ap-grade" />
           <div className="ap-margem relative">
-            <Titulo rotulo="Próximos passos" tamanho="p">
+            <Titulo rotulo="Próximos passos" icone="seta" tamanho="p">
               Do primeiro encontro ao checkout conferido.
             </Titulo>
             <ol className="mt-[clamp(1.5rem,4.4vh,3rem)] grid gap-[clamp(0.5rem,1vw,0.9rem)] sm:grid-cols-2 lg:grid-cols-6">

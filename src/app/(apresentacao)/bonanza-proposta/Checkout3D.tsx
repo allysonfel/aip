@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { estado, p, passoBase, PRODUTO, pts, SITUACOES, type Estado, type Modo, type Situacao, type Tipo, type V3 } from "./cena";
+import { useEffect, useRef, useState } from "react";
+import { ALCANCE, estado, LUGAR, p, PRODUTO, pts, SITUACOES, type Estado, type Modo, type Situacao, type Tipo, type V3 } from "./cena";
 
 /*
  * Cena isométrica de um checkout (SVG leve, sem bibliotecas): caixa de
  * autoatendimento, câmera no teto, leitor, sacola, carrinho e uma pessoa sem
- * rosto. Ao lado, os contadores "A câmera viu" e "O cupom registrou" e o cupom.
+ * rosto. Abaixo, os contadores "A câmera viu" e "O cupom registrou".
  * Ciano = leitura da IA; vermelho = diferença; verde = certo.
  * Em aparelho fraco ou com animações desativadas, mostra quadros parados.
  */
@@ -103,17 +103,28 @@ function Rotulo({ x, y, z, texto, ancora = "middle" }: { x: number; y: number; z
   );
 }
 
-/** Pessoa estilizada, sem rosto. */
+/** Ombro direito da pessoa (o braço sai daqui). */
+const ombro = (x: number, y: number): V3 => [x + 1.4, y - 0.5, 14.4];
+const distancia = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** Pessoa estilizada, sem rosto. O braço nunca passa do tamanho normal (ALCANCE). */
 function Pessoa({ x, y, mao, cor = "#3b4452" }: { x: number; y: number; mao: V3 | null; cor?: string }) {
   const [cx, cy] = p(x, y, 0);
   const [, topo] = p(x, y, 15.2);
   const [, quadril] = p(x, y, 8.6);
   const [, cabeca] = p(x, y, 17.1);
-  const ombroD = p(x + 1.4, y - 0.5, 14.4);
+  const o = ombro(x, y);
+  const ombroD = p(...o);
   const ombroE = p(x - 1.4, y + 0.5, 14.4);
   const repouso = p(x + 1.8, y - 0.4, 9.2);
   const repousoE = p(x - 1.9, y + 0.5, 9.2);
-  const alvo = mao ? p(mao[0], mao[1], mao[2] + 1.2) : repouso;
+  let alvo = repouso;
+  if (mao) {
+    const m: V3 = [mao[0], mao[1], mao[2] + 1.2];
+    const dd = distancia(o, m);
+    const k = dd > ALCANCE ? ALCANCE / dd : 1;
+    alvo = p(o[0] + (m[0] - o[0]) * k, o[1] + (m[1] - o[1]) * k, o[2] + (m[2] - o[2]) * k);
+  }
   return (
     <g>
       <rect x={cx - 1.5} y={quadril} width="1.25" height={cy - quadril} fill="#272d36" />
@@ -181,19 +192,90 @@ const BASE_VISAO: [number, number][] = [
   [-18, 28],
 ];
 export const VIEWBOX = "-40 -29 82 59";
+/** Sacola: maior, para os produtos ficarem separados. */
+const SAC = { x0: 32.5, x1: 44.5, y0: 2.4, y1: 10.2, z: 9, h: 4.4 };
+
+/** Item erguido (na mão de alguém); deslizar na esteira não conta. */
+const erguido = (i: Estado["itens"][number]) => i.segurando && i.pos[2] > 9.7;
+
+/**
+ * No autoatendimento o cliente anda ao longo do balcão (do cesto à sacola),
+ * em vez de esticar o braço. A posição é suavizada entre os quadros.
+ */
+function useCliente(e: Estado, t: number, ativo: boolean) {
+  const ref = useRef<{ x: number; t: number } | null>(null);
+  if (!ativo) return LUGAR.cliente.auto[0];
+  const pego = e.itens.find(erguido);
+  const prox = e.itens.find((i) => i.it.rota !== "fica" && i.it.inicio - t >= -0.1 && i.it.inicio - t < 1.1);
+  const corr = e.itens.find((i) => i.it.corrige !== undefined && !i.it.corrigeSoLinha && i.it.corrige - t > 0 && i.it.corrige - t < 1.4);
+  const r = ref.current;
+  let alvo = r?.x ?? LUGAR.cliente.auto[0];
+  if (pego) alvo = pego.pos[0] - 1;
+  else if (corr) alvo = 26;
+  else if (prox) alvo = prox.pos[0] + 1;
+  alvo = Math.min(29, Math.max(11, alvo));
+  const x = !r || t < r.t || t - r.t > 0.5 ? alvo : r.x + (alvo - r.x) * Math.min(1, (t - r.t) * 3.2);
+  ref.current = { x, t };
+  return x;
+}
+
+/** Celular do fiscal (desenho plano, no canto da cena do caixa com operador). */
+function CelularFiscal({ fase }: { fase: Estado["fase"] }) {
+  const alerta = fase === "aviso" || fase === "escala";
+  const ok = fase === "resolvido" || fase === "registro";
+  const [x, y, w, h] = [29.5, -26.5, 9.6, 15.6];
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx="1.3" fill="#0b0d10" stroke={alerta ? R : ok ? G : "rgb(255 255 255 / 0.35)"} strokeWidth="0.3" />
+      <rect x={x + 0.8} y={y + 1.6} width={w - 1.6} height={h - 3.4} rx="0.4" fill={alerta ? "#3a1316" : ok ? "#0f2a1d" : "#15181d"} />
+      <rect x={x + w / 2 - 1.2} y={y + 0.6} width="2.4" height="0.35" rx="0.17" fill="rgb(255 255 255 / 0.3)" />
+      {alerta ? (
+        <g className="bz-surge">
+          <circle cx={x + w / 2} cy={y + 6.2} r="2.3" fill="none" stroke={R} strokeWidth="0.35" />
+          <text x={x + w / 2} y={y + 7.25} textAnchor="middle" fontSize="3" fontWeight="700" fill={R}>
+            !
+          </text>
+          <rect x={x + 1.8} y={y + 10} width={w - 3.6} height="0.5" fill="rgb(255 255 255 / 0.6)" />
+          <rect x={x + 2.6} y={y + 11.3} width={w - 5.2} height="0.5" fill="rgb(255 255 255 / 0.35)" />
+        </g>
+      ) : ok ? (
+        <path className="bz-surge" d={`M${x + 2.8} ${y + 7.4}l1.6 1.6 3.4-3.6`} fill="none" stroke={G} strokeWidth="0.55" strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <g fill="rgb(255 255 255 / 0.18)">
+          <rect x={x + 1.8} y={y + 4} width={w - 3.6} height="0.5" />
+          <rect x={x + 1.8} y={y + 5.6} width={w - 5} height="0.5" />
+          <rect x={x + 1.8} y={y + 7.2} width={w - 4.2} height="0.5" />
+        </g>
+      )}
+      <text x={x + w / 2} y={y + h + 2.2} textAnchor="middle" fontSize="1.55" letterSpacing="0.18" fill={alerta ? R : "rgb(255 255 255 / 0.55)"} fontFamily="var(--bz-mono)">
+        FISCAL
+      </text>
+    </g>
+  );
+}
 
 export function Cena({ sit, t, modo, id }: { sit: Situacao; t: number; modo: Modo; id: string }) {
-  const e = estado(sit, t);
+  const e = estado(sit, t, modo);
   const op = modo === "operador";
-  const alerta = e.fase === "diferenca" || e.fase === "aviso" || e.fase === "escala";
+  const alerta = e.fase === "aviso" || e.fase === "escala";
   const certo = e.fase === "certo" || e.fase === "resolvido" || e.fase === "registro";
+  const xCliente = useCliente(e, t, !op);
 
-  const naSacola = e.itens.filter((i) => i.pos[0] > 32 && i.pos[2] < 11.5 && !i.segurando);
+  const [opx, opy] = LUGAR.operador;
+  const [clx, cly] = op ? LUGAR.cliente.operador : [xCliente, LUGAR.cliente.auto[1]];
+  // quem segura o produto: no caixa com operador, só dentro do alcance de cada um
+  const erguidos = e.itens.filter(erguido);
+  const alcanca = (x: number, y: number) => erguidos.find((i) => distancia(ombro(x, y), [i.pos[0], i.pos[1], i.pos[2] + 1.2]) <= ALCANCE);
+  const maoOp = op ? (alcanca(opx, opy)?.pos ?? null) : null;
+  const maoCli = op ? (alcanca(clx, cly)?.pos ?? null) : (erguidos[0]?.pos ?? null);
+
+  const naSacola = e.itens.filter((i) => i.pos[0] > SAC.x0 - 0.5 && i.pos[2] < 11.5 && !i.segurando);
   const noCarrinho = e.itens.filter((i) => i.pos[0] < -5 && i.pos[2] < 9 && !i.segurando);
   const outros = e.itens.filter((i) => !naSacola.includes(i) && !noCarrinho.includes(i));
   const [ax, ay] = p(...CAMERA);
 
-  const telaFundo = !op && alerta && (e.fase === "aviso" || e.fase === "escala") ? "#3a1316" : e.pagar && !certo ? "#13222b" : "#0f1a22";
+  const telaFundo = alerta ? "#3a1316" : e.pagar && !certo ? "#13222b" : "#0f1a22";
+  const { x0, x1, y0, y1, z: zs, h: hs } = SAC;
 
   return (
     <svg viewBox={VIEWBOX} className="block h-auto w-full" role="img" aria-label={`Simulação: ${sit.nome}`}>
@@ -222,13 +304,29 @@ export function Cena({ sit, t, modo, id }: { sit: Situacao; t: number; modo: Mod
       {/* campo de visão da câmera no chão */}
       <polygon points={BASE_VISAO.map(([x, y]) => p(x, y).join(",")).join(" ")} fill={C} fillOpacity="0.035" stroke={C} strokeOpacity="0.35" strokeWidth="0.14" strokeDasharray="1 0.8" />
 
-      {op && <Pessoa x={21} y={-6.5} mao={e.mao} cor="#33506a" />}
+      {op && <Pessoa x={opx} y={opy} mao={maoOp} cor="#33506a" />}
 
       {/* balcão do caixa */}
-      <Prisma x={0} y={0} w={44} d={12} h={9} tons={["#2b3038", "#1e2228", "#171a1f"]} />
-      <polygon points={pts([[0, 11.6, 8.99], [44, 11.6, 8.99], [44, 12, 8.99], [0, 12, 8.99]])} fill={C} opacity="0.25" />
-      {/* cesto de apoio */}
-      <Prisma x={2} y={2.5} w={9} d={7} h={0.25} z={9} tons={["#232830", "#1a1e24", "#15181c"]} />
+      <Prisma x={0} y={0} w={46} d={12} h={9} tons={["#2b3038", "#1e2228", "#171a1f"]} />
+      <polygon points={pts([[0, 11.6, 8.99], [46, 11.6, 8.99], [46, 12, 8.99], [0, 12, 8.99]])} fill={C} opacity="0.25" />
+      {op ? (
+        /* esteira: as faixas andam em direção ao operador */
+        <g>
+          <Prisma x={0.6} y={2} z={9} w={13.4} d={8.6} h={0.28} tons={["#15181c", "#101215", "#0d0f12"]} />
+          <g stroke="rgb(255 255 255 / 0.09)" strokeWidth="0.12">
+            {Array.from({ length: 9 }, (_, k) => {
+              const x = 0.8 + ((k * 1.6 + t * 2.2) % 13.2);
+              const [a, b] = p(x, 2.2, 9.29);
+              const [c, d] = p(x, 10.4, 9.29);
+              return <line key={k} x1={a} y1={b} x2={c} y2={d} />;
+            })}
+          </g>
+          <Prisma x={14} y={2} z={9} w={0.5} d={8.6} h={0.6} tons={["#3a414b", "#2a2f36", "#22262c"]} />
+        </g>
+      ) : (
+        /* cesto de apoio */
+        <Prisma x={2} y={4.4} w={11} d={7.2} h={0.25} z={9} tons={["#232830", "#1a1e24", "#15181c"]} />
+      )}
       {/* leitor: base de vidro e torre */}
       <polygon points={pts([[15, 2, 9.05], [27, 2, 9.05], [27, 10, 9.05], [15, 10, 9.05]])} fill={e.bip ? G : "#0b1520"} fillOpacity={e.bip ? 0.45 : 1} stroke={e.bip ? G : C} strokeOpacity="0.7" strokeWidth="0.16" />
       <line x1={p(16, 6, 9.06)[0]} y1={p(16, 6, 9.06)[1]} x2={p(26, 6, 9.06)[0]} y2={p(26, 6, 9.06)[1]} stroke={e.bip ? G : C} strokeWidth="0.22" opacity="0.9" />
@@ -239,8 +337,8 @@ export function Cena({ sit, t, modo, id }: { sit: Situacao; t: number; modo: Mod
         <g>
           <Prisma x={20.4} y={-1.4} z={13.2} w={1.2} d={0.8} h={1.6} tons={["#30363e", "#22262c", "#1a1d22"]} />
           <Prisma x={14.5} y={-1.2} z={14.6} w={13} d={0.6} h={8.4} tons={["#2b3038", "#14171b", "#1a1d22"]} />
-          <polygon points={pts([[15.1, -0.59, 15.2], [26.9, -0.59, 15.2], [26.9, -0.59, 22.4], [15.1, -0.59, 22.4]])} fill={telaFundo} stroke={!op && (e.fase === "aviso" || e.fase === "escala") ? R : C} strokeOpacity="0.65" strokeWidth="0.14" />
-          {e.fase === "aviso" || e.fase === "escala" ? (
+          <polygon points={pts([[15.1, -0.59, 15.2], [26.9, -0.59, 15.2], [26.9, -0.59, 22.4], [15.1, -0.59, 22.4]])} fill={certo && e.fase !== "certo" && sit.div !== undefined ? "#0f2a1d" : telaFundo} stroke={alerta ? R : certo && sit.div !== undefined ? G : C} strokeOpacity="0.75" strokeWidth="0.16" />
+          {alerta ? (
             <g>
               <circle cx={p(21, -0.59, 19.2)[0]} cy={p(21, -0.59, 19.2)[1]} r="1.6" fill="none" stroke={R} strokeWidth="0.3" />
               <text x={p(21, -0.59, 19.2)[0]} y={p(21, -0.59, 19.2)[1] + 0.75} textAnchor="middle" fontSize="2.2" fontWeight="700" fill={R}>
@@ -263,28 +361,29 @@ export function Cena({ sit, t, modo, id }: { sit: Situacao; t: number; modo: Mod
         </g>
       )}
 
-      {/* sacola: fundo, produtos dentro e frente */}
-      <polygon points={pts([[34, 3.6, 9], [40, 3.6, 9], [40, 3.6, 13.4], [34, 3.6, 13.4]])} fill="#bfc5cc" opacity="0.7" />
-      <polygon points={pts([[34, 3.6, 9], [34, 8.6, 9], [34, 8.6, 13.4], [34, 3.6, 13.4]])} fill="#a9b0b8" opacity="0.7" />
+      {/* sacola: fundo, produtos dentro (separados) e frente */}
+      <polygon points={pts([[x0, y0, zs], [x1, y0, zs], [x1, y0, zs + hs], [x0, y0, zs + hs]])} fill="#bfc5cc" opacity="0.6" />
+      <polygon points={pts([[x0, y0, zs], [x0, y1, zs], [x0, y1, zs + hs], [x0, y0, zs + hs]])} fill="#a9b0b8" opacity="0.6" />
       {naSacola.map((i) => (
         <Produto key={i.it.id} tipo={i.it.tipo} pos={i.pos} n={i.it.n} />
       ))}
-      <polygon points={pts([[34, 8.6, 9], [40, 8.6, 9], [40, 8.6, 13.4], [34, 8.6, 13.4]])} fill="#e7eaee" opacity="0.5" stroke="rgb(255 255 255 / 0.5)" strokeWidth="0.1" />
-      <polygon points={pts([[40, 3.6, 9], [40, 8.6, 9], [40, 8.6, 13.4], [40, 3.6, 13.4]])} fill="#cfd4da" opacity="0.5" stroke="rgb(255 255 255 / 0.5)" strokeWidth="0.1" />
-      <path d={`M${p(35.6, 8.6, 13.4).join(" ")}Q${p(37, 8.6, 15.8).join(" ")} ${p(38.4, 8.6, 13.4).join(" ")}`} fill="none" stroke="#d5d9de" strokeWidth="0.28" />
+      <polygon points={pts([[x0, y1, zs], [x1, y1, zs], [x1, y1, zs + hs], [x0, y1, zs + hs]])} fill="#e7eaee" opacity="0.32" stroke="rgb(255 255 255 / 0.5)" strokeWidth="0.1" />
+      <polygon points={pts([[x1, y0, zs], [x1, y1, zs], [x1, y1, zs + hs], [x1, y0, zs + hs]])} fill="#cfd4da" opacity="0.32" stroke="rgb(255 255 255 / 0.5)" strokeWidth="0.1" />
+      <path d={`M${p(36, y1, zs + hs).join(" ")}Q${p(38.5, y1, zs + hs + 2.6).join(" ")} ${p(41, y1, zs + hs).join(" ")}`} fill="none" stroke="#d5d9de" strokeWidth="0.28" />
 
-      {/* carrinho com os produtos */}
-      <Carrinho fase="fundo" />
-      {noCarrinho.map((i) => (
-        <Produto key={i.it.id} tipo={i.it.tipo} pos={i.pos} n={i.it.n} />
-      ))}
-      <Carrinho fase="frente" />
+      {/* carrinho com os produtos (só no caixa com operador) */}
+      {op && <Carrinho fase="fundo" />}
+      {op &&
+        noCarrinho.map((i) => (
+          <Produto key={i.it.id} tipo={i.it.tipo} pos={i.pos} n={i.it.n} />
+        ))}
+      {op && <Carrinho fase="frente" />}
 
       {outros.map((i) => (
         <Produto key={i.it.id} tipo={i.it.tipo} pos={i.pos} n={i.it.n} />
       ))}
 
-      {!op && <Pessoa x={20.5} y={20.5} mao={e.mao} />}
+      <Pessoa x={clx} y={cly} mao={maoCli} />
 
       {/* câmera no teto e linhas do campo de visão */}
       <g stroke={C} strokeOpacity="0.22" strokeWidth="0.1">
@@ -297,6 +396,10 @@ export function Cena({ sit, t, modo, id }: { sit: Situacao; t: number; modo: Mod
       <Prisma x={CAMERA[0] - 1.2} y={CAMERA[1] - 0.8} z={CAMERA[2]} w={2.4} d={1.6} h={1.3} tons={["#e6e9ed", "#c3c8cf", "#a7adb5"]} />
       <circle cx={ax} cy={ay + 0.55} r="0.55" fill="#0b0d10" stroke={C} strokeWidth="0.15" />
       <circle cx={ax} cy={ay + 0.55} r="0.18" fill={C} className="bz-pisca" />
+
+      {/* alerta indo da câmera para o celular do fiscal */}
+      {op && alerta && <line x1={ax + 1.4} y1={ay} x2={29.3} y2={-18.5} stroke={R} strokeWidth="0.2" strokeDasharray="0.8 0.6" className="bz-surge" />}
+      {op && <CelularFiscal fase={e.fase} />}
 
       {/* leitura da IA: colchetes nos produtos */}
       {e.itens
@@ -311,157 +414,19 @@ export function Cena({ sit, t, modo, id }: { sit: Situacao; t: number; modo: Mod
 
       <Rotulo x={CAMERA[0] + 5} y={CAMERA[1] - 4} z={CAMERA[2] + 0.4} texto="CÂMERA" ancora="start" />
       <Rotulo x={21} y={12} z={4.6} texto="LEITOR" />
-      <Rotulo x={37} y={12} z={4.6} texto="SACOLA" />
-      <Rotulo x={-11.3} y={27.5} z={0} texto="CARRINHO" />
-      {op ? <Rotulo x={25} y={-8} z={15} texto="OPERADOR(A)" ancora="start" /> : <Rotulo x={20.5} y={20.5} z={-2.6} texto="CLIENTE" />}
+      <Rotulo x={38.5} y={12} z={4.6} texto="SACOLA" />
+      {op ? (
+        <>
+          <Rotulo x={7} y={12} z={4.6} texto="ESTEIRA" />
+          <Rotulo x={-11.3} y={27.5} z={0} texto="CARRINHO" />
+          <Rotulo x={clx} y={cly} z={-2.6} texto="CLIENTE" />
+        </>
+      ) : (
+        <>
+          <Rotulo x={clx} y={cly} z={-2.6} texto="CLIENTE" />
+        </>
+      )}
     </svg>
-  );
-}
-
-/* ------------------------------ painel lateral ------------------------------ */
-
-function Contador({ titulo, valor, cor }: { titulo: string; valor: string; cor: string }) {
-  return (
-    <div className="border p-[clamp(0.6rem,1.4vh,1rem)] transition-colors duration-300" style={{ borderColor: cor === "#fff" ? "rgb(255 255 255 / 0.14)" : cor }}>
-      <p className="bz-mono text-[clamp(0.62rem,1.15vh,0.75rem)] uppercase tracking-[0.14em] text-white/55">{titulo}</p>
-      <p className="bz-num mt-1 text-[clamp(2rem,5.4vh,3.4rem)] font-semibold leading-none transition-colors duration-300" style={{ color: cor }}>
-        {valor}
-      </p>
-    </div>
-  );
-}
-
-function Celular({ sit, escala }: { sit: Situacao; escala: boolean }) {
-  const cor = sit.produtoAlerta.startsWith("Leite") ? "#dde2e8" : sit.produtoAlerta.startsWith("Café") ? "#61412b" : "#653a96";
-  return (
-    <div className="bz-surge rounded-[0.7rem] border border-white/20 bg-[#0b0d10] p-1.5">
-      <div className="flex gap-3 rounded-[0.45rem] bg-[#15181d] p-2.5">
-        <div className="w-[5.2rem] shrink-0">
-          <svg viewBox="0 0 64 44" className="block w-full border border-white/10 bg-[#0e1116]" aria-hidden>
-            <rect x="6" y="28" width="52" height="12" fill="#1e2228" />
-            <rect x="22" y="26" width="18" height="3" fill="#0b1520" stroke={C} strokeWidth="0.5" />
-            <rect x="26" y="12" width="10" height="11" fill={cor} />
-            <path d="M23 15V9h6M33 9h6v6M39 20v6h-6M29 26h-6v-6" fill="none" stroke={R} strokeWidth="1" />
-          </svg>
-          <p className="bz-mono mt-1 text-[0.5rem] uppercase leading-tight tracking-[0.1em] text-white/40">Imagem do momento</p>
-        </div>
-        <div className="min-w-0">
-          <p className="bz-mono flex items-center gap-1.5 text-[0.58rem] uppercase tracking-[0.14em] text-white/55">
-            <span className="h-1.5 w-1.5 animate-pulse bg-[#F0444B]" /> Celular do fiscal
-          </p>
-          <p className="mt-1 text-[0.92rem] font-semibold leading-tight text-white">Caixa 3 · {sit.produtoAlerta}</p>
-          <p className="mt-0.5 text-[0.78rem] leading-snug text-white/65">{escala ? "O cliente não conferiu. Vá até o caixa." : sit.diferenca}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Evento({ sit, e, modo }: { sit: Situacao; e: Estado; modo: Modo }) {
-  const op = modo === "operador";
-  const peloFiscal = op || sit.escala !== undefined;
-  const resultado = sit.div === undefined ? "Compra conferida" : peloFiscal ? "Corrigido com o fiscal" : "Corrigido pelo cliente";
-  let corpo: ReactNode;
-  if (e.fase === "conferindo")
-    corpo = (
-      <Linha cor={C} titulo="Conferindo cada produto">
-        {e.pagar ? "O cliente tocou em Pagar." : "A câmera acompanha o que passa pelo caixa."}
-      </Linha>
-    );
-  else if (e.fase === "certo")
-    corpo = (
-      <Linha cor={G} titulo="Tudo certo">
-        Ninguém foi interrompido.
-      </Linha>
-    );
-  else if (e.fase === "diferenca")
-    corpo = (
-      <Linha cor={R} titulo="Diferença encontrada">
-        {sit.diferenca}
-      </Linha>
-    );
-  else if ((e.fase === "aviso" && op) || e.fase === "escala") corpo = <Celular sit={sit} escala={e.fase === "escala" && !op} />;
-  else if (e.fase === "aviso")
-    corpo = (
-      <div className="bz-surge border border-[#F0444B]/60 bg-[#F0444B]/[0.07] p-3">
-        <p className="bz-mono text-[0.62rem] uppercase tracking-[0.14em] text-[#F0444B]">Na tela do caixa</p>
-        <p className="mt-1 text-[clamp(0.9rem,1.7vh,1.05rem)] leading-snug text-white">{sit.telaCaixa}</p>
-      </div>
-    );
-  else if (e.fase === "resolvido")
-    corpo = (
-      <Linha cor={G} titulo={resultado}>
-        A compra segue normalmente.
-      </Linha>
-    );
-  else
-    corpo = (
-      <div className="bz-surge border border-white/14 bg-white/[0.03] p-3">
-        <p className="bz-mono text-[0.62rem] uppercase tracking-[0.14em] text-white/50">Registrado no painel</p>
-        <p className="mt-1 text-[clamp(0.85rem,1.6vh,1rem)] text-white">
-          {HORA} · Caixa 3 · <span style={{ color: G }}>{resultado}</span>
-        </p>
-      </div>
-    );
-  return <div className="min-h-[7rem]">{corpo}</div>;
-}
-
-function Linha({ cor, titulo, children }: { cor: string; titulo: string; children: ReactNode }) {
-  return (
-    <div className="bz-surge border-l-2 py-1 pl-3" style={{ borderColor: cor }}>
-      <p className="text-[clamp(0.95rem,1.8vh,1.1rem)] font-semibold" style={{ color: cor }}>
-        {titulo}
-      </p>
-      <p className="mt-0.5 text-[clamp(0.85rem,1.6vh,1rem)] leading-snug text-white/75">{children}</p>
-    </div>
-  );
-}
-
-const real = (n: number) => `R$ ${Math.round(n)}`;
-
-function Cupom({ e }: { e: Estado }) {
-  const total = e.linhas.reduce((s, l) => s + l.qtd * l.preco, 0);
-  return (
-    <div className="border border-white/12 bg-[#0e1014]">
-      <p className="bz-mono flex justify-between border-b border-white/10 px-3 py-1.5 text-[0.62rem] uppercase tracking-[0.14em] text-white/50">
-        <span>Cupom · Caixa 3</span>
-        <span>{HORA}</span>
-      </p>
-      <ul className="min-h-[4.6rem] px-3 py-1.5 text-[clamp(0.8rem,1.5vh,0.95rem)]">
-        {e.linhas.length === 0 && <li className="py-0.5 text-white/35">Aguardando o primeiro produto</li>}
-        {e.linhas.map((l, k) => (
-          <li key={k} className="bz-surge flex justify-between gap-3 py-0.5" style={{ color: l.estado === "errado" ? R : l.estado === "corrigido" ? G : "rgb(255 255 255 / 0.85)" }}>
-            <span>
-              {l.qtd > 1 ? `${l.qtd}× ` : ""}
-              {l.nome}
-            </span>
-            <span className="bz-num">{real(l.qtd * l.preco)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="flex justify-between border-t border-white/10 px-3 py-1.5 text-[clamp(0.8rem,1.5vh,0.95rem)] font-semibold text-white">
-        <span>Total</span>
-        <span className="bz-num">{real(total)}</span>
-      </p>
-    </div>
-  );
-}
-
-export function Painel({ sit, t, modo }: { sit: Situacao; t: number; modo: Modo }) {
-  const e = estado(sit, t);
-  const diferente = e.fase === "diferenca" || e.fase === "aviso" || e.fase === "escala";
-  const igual = e.fase === "certo" || e.fase === "resolvido" || e.fase === "registro";
-  const corCupom = diferente ? R : igual ? G : "#fff";
-  const corViu = igual ? G : diferente ? C : "#fff";
-  return (
-    <div className="grid gap-[clamp(0.6rem,1.4vh,1rem)]">
-      <div className="grid grid-cols-2 gap-2">
-        <Contador titulo="A câmera viu" valor={sit.porNome ? e.viuNome : String(e.viu)} cor={corViu} />
-        <Contador titulo="O cupom registrou" valor={sit.porNome ? e.cupomNome : String(e.cupom)} cor={corCupom} />
-      </div>
-      <Cupom e={e} />
-      <Evento sit={sit} e={e} modo={modo} />
-    </div>
   );
 }
 
@@ -485,14 +450,14 @@ function useVisivel<T extends HTMLElement>() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const o = new IntersectionObserver(([en]) => setVis(en.isIntersecting), { threshold: 0.2 });
+    const o = new IntersectionObserver(([en]) => setVis(en.isIntersecting), { threshold: 0.25 });
     o.observe(el);
     return () => o.disconnect();
   }, []);
   return [ref, vis] as const;
 }
 
-/** Tempo da animação (s), parado quando fora da tela ou pausado. */
+/** Tempo da animação (s), parado quando fora da tela. */
 function useTempo(rodando: boolean, chave: string) {
   const [t, setT] = useState(0);
   useEffect(() => setT(0), [chave]);
@@ -509,183 +474,213 @@ function useTempo(rodando: boolean, chave: string) {
     raf = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(raf);
   }, [rodando, chave]);
-  return [t, setT] as const;
+  return t;
 }
 
-/* ------------------------------ tela 4: animação base ------------------------------ */
+/* ------------------------------ ícones ------------------------------ */
 
-export const PASSOS = ["A câmera acompanha cada produto.", "A IA compara o que viu com o que entrou no cupom.", "Se algo não bate, o sistema avisa na hora.", "A equipe resolve e tudo fica registrado no painel."];
-const BASE = SITUACOES[1];
-const QUADROS_BASE = [3.2, 5.4, 6.2, 8.6];
+const LINHA = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-export function AnimacaoBase() {
-  const leve = useLeve();
+/** Código de barras simples. */
+const barras = (x: number, y: number, h: number) => [0, 1.6, 2.6, 4.2, 5.2, 6.6].map((dx, k) => <line key={k} x1={x + dx} y1={y} x2={x + dx} y2={y + h} strokeWidth={k % 2 ? 0.9 : 1.4} />);
+
+export function IconeSituacao({ id, className = "" }: { id: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 40 28" className={className} aria-hidden {...LINHA}>
+      {id === "sem-registro" && (
+        <>
+          <rect x="2" y="7" width="11" height="13" rx="1" />
+          {barras(4, 11, 6)}
+          <line x1="2.5" y1="20" x2="12.5" y2="8" stroke="#F0444B" strokeWidth="1.8" />
+          <path d="M15.5 13.5h6m-2.4-2.6 2.6 2.6-2.6 2.6" />
+          <path d="M25 11h12l-1.6 13h-8.8z" />
+          <path d="M28.5 11c0-3.4 5-3.4 5 0" />
+        </>
+      )}
+      {id === "dois-um" && (
+        <>
+          <rect x="4" y="3" width="13" height="11" rx="1" />
+          <rect x="21" y="3" width="13" height="11" rx="1" />
+          <g>{barras(15.6, 18.5, 7)}</g>
+        </>
+      )}
+      {id === "codigo" && (
+        <>
+          <rect x="3" y="5" width="15" height="18" rx="1" />
+          <path d="M23 7h9.5l4.5 5.5-4.5 5.5H23z" />
+          <circle cx="26" cy="12.5" r="1" />
+          <path d="M20 21.5c3 2.5 8 2.5 11-1.5m0 0v3m0-3h-3" />
+        </>
+      )}
+      {id === "quantidade" && (
+        <>
+          {[1, 5.6, 10.2, 14.8, 19.4].map((x) => (
+            <rect key={x} x={x} y="10" width="3.4" height="13" rx="0.6" />
+          ))}
+          <text x="33" y="22.5" textAnchor="middle" fontSize="15" fontWeight="700" fill="currentColor" stroke="none">
+            2
+          </text>
+        </>
+      )}
+      {id === "carrinho" && (
+        <>
+          <path d="M3 5h4l3.4 13h18l3.2-10H8.4" />
+          <circle cx="12.5" cy="22.5" r="1.8" />
+          <circle cx="26" cy="22.5" r="1.8" />
+          <rect x="16" y="9" width="6.5" height="6" rx="0.6" fill="currentColor" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Ícones dos dois tipos de caixa. */
+export function IconeCaixa({ modo, className = "" }: { modo: Modo; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...LINHA}>
+      {modo === "auto" ? (
+        <>
+          <rect x="5" y="2.5" width="14" height="10" rx="1" />
+          <path d="M8.5 9.5h4M8.5 6.5h7" />
+          <path d="M3 16h18v5H3zM9 16v-3.5h6V16" />
+        </>
+      ) : (
+        <>
+          <circle cx="12" cy="5.5" r="2.6" />
+          <path d="M6.5 14c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+          <path d="M2.5 14.5h19v6h-19z" />
+          <path d="M6 17.5h5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/* ------------------------------ tela: situações em dois blocos ------------------------------ */
+
+const PORID = Object.fromEntries(SITUACOES.map((s) => [s.id, s])) as Record<string, Situacao>;
+/** Segundos (tempo real) de cada situação, e a pausa no fim antes da próxima. */
+const DURACAO = 7;
+const PAUSA = 0.6;
+
+type Bloco = { modo: Modo; titulo: string; frase: string; ids: string[] };
+const BLOCOS: Bloco[] = [
+  { modo: "auto", titulo: "No autoatendimento", frase: "O cliente corrige na tela. Se não corrigir, o fiscal é chamado.", ids: ["sem-registro", "dois-um", "codigo"] },
+  { modo: "operador", titulo: "No caixa com operador", frase: "O alerta vai para o celular do fiscal, que ajuda a corrigir.", ids: ["sem-registro", "quantidade", "carrinho"] },
+];
+
+const MOMENTOS = ["O que aconteceu", "O sistema avisa", "Resolvido"];
+const momento = (f: Estado["fase"]) => (f === "aviso" || f === "escala" ? 1 : f === "resolvido" || f === "registro" ? 2 : 0);
+
+function fraseDoMomento(sit: Situacao, f: Estado["fase"], modo: Modo) {
+  const m = momento(f);
+  if (m === 0) return sit.frase;
+  if (m === 1) return modo === "auto" && f !== "escala" ? "A tela avisa o cliente." : "O celular do fiscal recebe o alerta.";
+  return sit.id === "quantidade" ? "Corrigido: 5 leites no cupom." : "Corrigido: o item entra no cupom.";
+}
+
+function Quadro({ titulo, valor, cor }: { titulo: string; valor: string; cor: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2 border px-[clamp(0.55rem,1vw,0.8rem)] py-[clamp(0.3rem,0.8vh,0.5rem)] transition-colors duration-300" style={{ borderColor: cor === "#fff" ? "rgb(255 255 255 / 0.14)" : cor }}>
+      <span className="bz-mono text-[clamp(0.58rem,min(0.8vw,1.3vh),0.72rem)] uppercase leading-tight tracking-[0.1em] text-white/60">{titulo}</span>
+      <span className="bz-num text-[clamp(1.25rem,min(2vw,3.2vh),1.9rem)] font-semibold leading-none transition-colors duration-300" style={{ color: cor }}>
+        {valor}
+      </span>
+    </div>
+  );
+}
+
+function BlocoSituacoes({ bloco, leve, n }: { bloco: Bloco; leve: boolean; n: number }) {
   const [ref, vis] = useVisivel<HTMLDivElement>();
+  const [atual, setAtual] = useState(0);
   const [volta, setVolta] = useState(0);
-  const [t] = useTempo(vis && !leve, `base-${volta}`);
-  useEffect(() => {
-    if (t > BASE.dur + 1.2) setVolta((v) => v + 1);
-  }, [t]);
-  const tt = Math.min(t, BASE.dur);
-  const passo = passoBase(tt);
+  const sit = PORID[bloco.ids[atual]];
+  const t = useTempo(vis && !leve, `${atual}-${volta}`);
 
-  if (leve)
-    return (
-      <div ref={ref} className="grid gap-4 sm:grid-cols-2">
-        {QUADROS_BASE.map((q, i) => (
-          <figure key={i} className="border border-white/10 bg-[#0e1014]">
-            <Cena sit={BASE} t={q} modo="auto" id={`bq${i}`} />
-            <figcaption className="flex gap-3 border-t border-white/10 p-3 text-[clamp(0.9rem,1.7vh,1.05rem)] text-white/85">
-              <span className="bz-num text-[#5FD3FF]">{i + 1}</span>
-              {PASSOS[i]}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-    );
+  useEffect(() => {
+    if (t > DURACAO + PAUSA) setAtual((a) => (a + 1) % bloco.ids.length);
+  }, [t, bloco.ids.length]);
+
+  // em aparelho fraco: quadro parado no momento do aviso
+  const tt = leve ? (sit.aviso ?? sit.div ?? 0) + 0.4 : Math.min(t * (sit.dur / DURACAO), sit.dur);
+  const e = estado(sit, tt, bloco.modo);
+  const m = momento(e.fase);
+  const diferente = e.fase === "diferenca" || m === 1;
+  const igual = m === 2;
+  const cor = diferente ? R : igual ? G : "#fff";
+  const corMomento = [e.fase === "diferenca" ? R : C, R, G];
 
   return (
-    <div ref={ref} className="grid items-start gap-[clamp(0.9rem,2vw,1.75rem)] lg:grid-cols-[minmax(0,1fr)_clamp(17rem,25vw,24rem)]">
-      <div className="w-full border border-white/10 lg:ml-auto lg:max-w-[calc((100svh-17rem)*1.39)]">
-        <Cena sit={BASE} t={tt} modo="auto" id="base" />
+    <div ref={ref} className="grid content-start gap-[clamp(0.5rem,1.1vh,0.8rem)] border border-white/10 bg-white/[0.015] p-[clamp(0.7rem,1.4vh,1.1rem)]">
+      <div>
+        <h3 className="flex items-center gap-2.5 text-[clamp(1.25rem,min(1.9vw,3.2vh),1.9rem)] font-semibold leading-tight text-white">
+          <IconeCaixa modo={bloco.modo} className="h-[1.3em] w-[1.3em] shrink-0 text-[#5FD3FF]" />
+          {bloco.titulo}
+        </h3>
+        <p className="mt-1 text-[clamp(0.88rem,min(1.1vw,1.85vh),1.1rem)] leading-snug text-white/70">{bloco.frase}</p>
       </div>
-      <div className="grid gap-[clamp(0.7rem,1.6vh,1.1rem)]">
-        <ol className="grid grid-cols-4 gap-1.5" aria-label="Passos">
-          {PASSOS.map((x, i) => (
-            <li key={i} className="min-w-0">
-              <div className="h-[3px] bg-white/10">
-                <div className="h-full bg-[#5FD3FF] transition-[width] duration-300" style={{ width: i < passo ? "100%" : i === passo ? "60%" : "0%" }} />
-              </div>
-              <p className={`bz-mono mt-1.5 text-[0.62rem] uppercase tracking-[0.12em] transition-colors ${i === passo ? "text-[#5FD3FF]" : "text-white/35"}`}>Passo {i + 1}</p>
+
+      <div className="grid grid-cols-3 gap-[clamp(0.35rem,0.8vw,0.6rem)]" role="tablist" aria-label={`Situações ${bloco.titulo.toLowerCase()}`}>
+        {bloco.ids.map((id, i) => {
+          const ativo = i === atual;
+          const largura = ativo ? (leve ? 100 : Math.min(100, (t / DURACAO) * 100)) : 0;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={ativo}
+              onClick={() => {
+                setAtual(i);
+                setVolta((v) => v + 1);
+              }}
+              className={`group min-w-0 text-left transition-colors duration-300 ${ativo ? "text-[#5FD3FF]" : "text-white/35 hover:text-white/65"}`}
+            >
+              <span className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+                <IconeSituacao id={id} className="h-[clamp(1.45rem,3vh,2.1rem)] w-auto shrink-0" />
+                <span className="text-[clamp(0.72rem,min(0.85vw,1.5vh),0.92rem)] font-medium leading-tight">{PORID[id].nome}</span>
+              </span>
+              <span className="mt-1.5 block h-[3px] bg-white/10">
+                <span className="block h-full bg-[#5FD3FF]" style={{ width: `${largura}%` }} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="min-h-[1.4em] text-[clamp(0.98rem,min(1.25vw,2.15vh),1.25rem)] leading-snug text-white" aria-live="polite">
+        <span key={`${sit.id}-${m}-${e.fase === "escala"}`} className="bz-surge block">
+          {fraseDoMomento(sit, e.fase, bloco.modo)}
+        </span>
+      </p>
+
+      <div className={`bz-sit-cena relative mx-auto w-full border border-white/10`}>
+        <Cena sit={sit} t={tt} modo={bloco.modo} id={`sit${n}`} />
+        <ol className="bz-mono pointer-events-none absolute inset-x-0 bottom-0 grid grid-cols-3 gap-1 bg-gradient-to-t from-[#0c0e11] via-[#0c0e11]/85 to-transparent px-2 pb-1.5 pt-4 text-[clamp(0.55rem,min(0.75vw,1.2vh),0.7rem)] uppercase leading-tight tracking-[0.08em]">
+          {MOMENTOS.map((nome, k) => (
+            <li key={nome} className="flex items-start gap-1 border-t-2 pt-1 transition-colors duration-300" style={{ borderColor: k === m ? corMomento[k] : "rgb(255 255 255 / 0.14)", color: k === m ? corMomento[k] : "rgb(255 255 255 / 0.4)" }}>
+              <span className="bz-num">{k + 1}</span>
+              {nome}
             </li>
           ))}
         </ol>
-        <p key={passo} className="bz-surge min-h-[2.5em] text-[clamp(1.1rem,2.5vh,1.5rem)] font-medium leading-tight text-white" aria-live="polite">
-          {PASSOS[passo]}
-        </p>
-        <Painel sit={BASE} t={tt} modo="auto" />
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5">
+        <Quadro titulo="A câmera viu" valor={sit.porNome ? e.viuNome : String(e.viu)} cor={cor} />
+        <Quadro titulo="O cupom registrou" valor={sit.porNome ? e.cupomNome : String(e.cupom)} cor={cor} />
       </div>
     </div>
   );
 }
 
-/* ------------------------------ tela 5: situações ------------------------------ */
-
-export function Situacoes({ rodape, nota }: { rodape?: ReactNode; nota?: ReactNode }) {
+export function Situacoes() {
   const leve = useLeve();
-  const [ref, vis] = useVisivel<HTMLDivElement>();
-  const [atual, setAtual] = useState(0);
-  const [modo, setModo] = useState<Modo>("auto");
-  const [pausado, setPausado] = useState(false);
-  const [volta, setVolta] = useState(0);
-  const sit = SITUACOES[atual];
-  const [t, setT] = useTempo(vis && !pausado && !leve, `${atual}-${modo}-${volta}`);
-
-  useEffect(() => {
-    if (t > sit.dur + 1.0) {
-      setAtual((a) => (a + 1) % SITUACOES.length);
-    }
-  }, [t, sit.dur]);
-
-  const tt = Math.min(t, sit.dur);
-
-  if (leve)
-    return (
-      <div>
-        <SituacoesParadas modo={modo} setModo={setModo} />
-        {rodape}
-        {nota}
-      </div>
-    );
-
   return (
-    <div ref={ref} className="grid gap-[clamp(0.7rem,1.6vh,1.1rem)]">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="grid flex-1 grid-cols-2 gap-1.5 sm:grid-cols-3 xl:flex xl:flex-wrap" role="tablist" aria-label="Situações">
-          {SITUACOES.map((s, i) => (
-            <button key={s.id} type="button" role="tab" aria-selected={i === atual} onClick={() => { setAtual(i); setVolta((v) => v + 1); setPausado(false); }} className={`bz-botao-sit ${i === atual ? "ativo" : ""}`}>
-              <span className="bz-num text-[0.7rem] opacity-60">{i + 1}</span> {s.nome}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-1.5">
-          <button type="button" className="bz-botao-ctl" onClick={() => setPausado((v) => !v)}>
-            {pausado ? "▶ Continuar" : "❚❚ Pausar"}
-          </button>
-          <button type="button" className="bz-botao-ctl" onClick={() => { setT(0); setVolta((v) => v + 1); setPausado(false); }}>
-            ↺ Repetir
-          </button>
-        </div>
-      </div>
-      <div className="grid items-start gap-[clamp(0.9rem,2vw,1.75rem)] lg:grid-cols-[minmax(0,1fr)_clamp(17rem,25vw,24rem)]">
-        <div className="w-full lg:ml-auto lg:max-w-[calc((100svh-24rem)*1.39)] 2xl:max-w-[calc((100svh-29rem)*1.39)]">
-          <div className="relative border border-white/10">
-            <Cena sit={sit} t={tt} modo={modo} id="sit" />
-            <p className="bz-mono absolute left-3 top-3 max-w-[62%] text-[clamp(0.6rem,1.15vh,0.75rem)] uppercase leading-snug tracking-[0.12em] text-white/60">{sit.frase}</p>
-            <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/10">
-              <div className="h-full bg-[#5FD3FF]" style={{ width: `${(tt / sit.dur) * 100}%` }} />
-            </div>
-          </div>
-          {rodape}
-          {nota}
-        </div>
-        <div className="grid gap-[clamp(0.6rem,1.4vh,1rem)]">
-          <SeletorModo modo={modo} setModo={setModo} />
-          <Painel sit={sit} t={tt} modo={modo} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SeletorModo({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void }) {
-  return (
-    <div className="inline-flex border border-white/15 p-0.5" role="radiogroup" aria-label="Tipo de caixa">
-      {(["auto", "operador"] as Modo[]).map((m) => (
-        <button key={m} type="button" role="radio" aria-checked={modo === m} onClick={() => setModo(m)} className={`px-2.5 py-1.5 text-[clamp(0.75rem,1.35vh,0.88rem)] transition-colors ${modo === m ? "bg-[#5FD3FF] font-semibold text-[#0b0d10]" : "text-white/70 hover:text-white"}`}>
-          {m === "auto" ? "Autoatendimento" : "Caixa com operador"}
-        </button>
+    <div className="grid gap-[clamp(0.8rem,1.6vw,1.4rem)] lg:grid-cols-2">
+      {BLOCOS.map((b, i) => (
+        <BlocoSituacoes key={b.modo} bloco={b} leve={leve} n={i} />
       ))}
     </div>
   );
 }
-
-/** Versão parada: as mesmas situações em imagens da cena, com os mesmos textos. */
-function SituacoesParadas({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void }) {
-  return (
-    <div className="grid gap-4">
-      <SeletorModo modo={modo} setModo={setModo} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {SITUACOES.map((s, i) => {
-          const tq = s.div === undefined ? s.dur - 0.5 : (s.aviso ?? s.div) + 0.3;
-          const e = estado(s, tq);
-          const peloFiscal = modo === "operador" || s.escala !== undefined;
-          return (
-            <figure key={s.id} className="border border-white/10 bg-[#0e1014]">
-              <Cena sit={s} t={tq} modo={modo} id={`sp${i}`} />
-              <figcaption className="grid gap-1.5 border-t border-white/10 p-3 text-[0.92rem] leading-snug">
-                <p className="font-semibold text-white">
-                  {i + 1}. {s.nome}
-                </p>
-                <p className="text-white/70">{s.frase}</p>
-                <p className="bz-mono text-[0.72rem] uppercase tracking-[0.12em]">
-                  <span className="text-white/50">Câmera viu </span>
-                  <span style={{ color: s.div === undefined ? G : C }}>{s.porNome ? e.viuNome : e.viu}</span>
-                  <span className="text-white/50"> · Cupom </span>
-                  <span style={{ color: s.div === undefined ? G : R }}>{s.porNome ? e.cupomNome : e.cupom}</span>
-                </p>
-                {s.div !== undefined && (
-                  <p className="text-white/70">
-                    {modo === "auto" ? `Tela do caixa: “${s.telaCaixa}”` : "O alerta vai direto para o celular do fiscal."} {modo === "operador" ? "O fiscal vai até o caixa e ajuda a corrigir." : peloFiscal ? "O cliente não corrigiu: o fiscal recebe o alerta no celular e ajuda a corrigir." : "O cliente corrige e a compra segue."}
-                  </p>
-                )}
-              </figcaption>
-            </figure>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-
