@@ -367,9 +367,6 @@ export default function Apresentacao() {
                 O projeto é dimensionado para que a maior parte do valor recuperado fique com o Bonanza.
               </p>
             </div>
-            <p className="ap-in bz-nota mt-[clamp(1rem,2.6vh,1.75rem)]" style={d(1500)}>
-              Metas estimadas, não garantia de resultado. Valores antes do investimento no sistema. Os números reais serão medidos no mapeamento.
-            </p>
           </div>
         </Slide>
 
