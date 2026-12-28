@@ -618,7 +618,7 @@ export function Situacoes({ rodape, nota }: { rodape?: ReactNode; nota?: ReactNo
         </div>
       </div>
       <div className="grid items-start gap-[clamp(0.9rem,2vw,1.75rem)] lg:grid-cols-[minmax(0,1fr)_clamp(17rem,25vw,24rem)]">
-        <div className="w-full lg:ml-auto lg:max-w-[calc((100svh-24rem)*1.39)] min-[1700px]:max-w-[calc((100svh-27rem)*1.39)]">
+        <div className="w-full lg:ml-auto lg:max-w-[calc((100svh-24rem)*1.39)] 2xl:max-w-[calc((100svh-29rem)*1.39)]">
           <div className="relative border border-white/10">
             <Cena sit={sit} t={tt} modo={modo} id="sit" />
             <p className="bz-mono absolute left-3 top-3 max-w-[62%] text-[clamp(0.6rem,1.15vh,0.75rem)] uppercase leading-snug tracking-[0.12em] text-white/60">{sit.frase}</p>
