@@ -10,109 +10,6 @@
   --f3-cartao: #111214;
 }
 
-/* ---------- abertura: o campo de proteção se fecha em 360° ---------- */
-
-.f3-anel {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: f3-desenha 3.2s cubic-bezier(0.55, 0.1, 0.25, 1) 0.5s forwards;
-}
-
-.f3-anel-fino {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: f3-desenha 3.6s cubic-bezier(0.55, 0.1, 0.25, 1) 0.2s forwards;
-}
-
-@keyframes f3-desenha {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.f3-no {
-  opacity: 0;
-  animation: f3-acende 0.5s ease-out var(--d, 0ms) forwards;
-}
-
-@keyframes f3-acende {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.f3-no,
-.f3-gira,
-.f3-pulso-anel {
-  transform-box: view-box;
-}
-
-.f3-cupula {
-  opacity: 0;
-  animation: f3-surge 1.6s ease-out 3.4s forwards;
-}
-
-.f3-fechado {
-  opacity: 0;
-  animation: f3-surge 0.8s ease-out 3.7s forwards;
-}
-
-@keyframes f3-surge {
-  to {
-    opacity: 1;
-  }
-}
-
-.f3-gira {
-  transform-origin: 300px 300px;
-  opacity: 0;
-  animation:
-    f3-surge 1.2s ease-out 3.8s forwards,
-    f3-rotacao 14s linear 3.8s infinite;
-}
-
-@keyframes f3-rotacao {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.f3-pulso-anel {
-  transform-origin: 300px 300px;
-  opacity: 0;
-  animation: f3-pulso-anel 4.5s ease-out 4.2s infinite;
-}
-
-@keyframes f3-pulso-anel {
-  0% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.14);
-  }
-}
-
-.f3-janela {
-  animation: f3-janela 7s ease-in-out var(--d, 0ms) infinite;
-}
-
-@keyframes f3-janela {
-  0%,
-  100% {
-    opacity: 0.85;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-
 /* Rótulos dentro das ilustrações: maiores no celular, onde o SVG encolhe. */
 .f3-svg-rotulo {
   font-size: 14.5px;
@@ -355,26 +252,6 @@ html.id-shield .f3 .f3-titulo-abertura {
 /* ---------- menos movimento: estado final, parado ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .f3-anel,
-  .f3-anel-fino {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-
-  .f3-no,
-  .f3-cupula,
-  .f3-fechado {
-    animation: none;
-    opacity: 1;
-  }
-
-  .f3-gira {
-    animation: none;
-    opacity: 1;
-  }
-
-  .f3-pulso-anel,
-  .f3-janela,
   .f3-fluxo,
   .f3-pisca,
   .f3-troca,
@@ -389,7 +266,3 @@ html.id-shield .f3 .f3-titulo-abertura {
   }
 }
 
-/* Página inicial: animações paradas até a seção chegar perto da tela. */
-.f3-espera * {
-  animation-play-state: paused !important;
-}

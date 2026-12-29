@@ -42,7 +42,7 @@ export default async function Inicio() {
         fundoForte
       />
 
-      <SecaoFortaleza t={t.fortaleza} />
+      <SecaoFortaleza t={{ rotulo: d.comum.produto, nome: d.produtos.fortaleza.nome, ...t.fortaleza }} />
 
       <TelaDividida
         titulo={t.maisTitulo}

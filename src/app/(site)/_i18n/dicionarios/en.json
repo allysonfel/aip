@@ -97,26 +97,9 @@
     "encerramentoTexto": "See how AIP makes public and private organizations safer and more efficient.",
     "encerramentoBotao": "Talk to our team",
     "fortaleza": {
-      "rotulo": "Fortaleza 360",
-      "titulo": "Your property protected 24 hours a day, 7 days a week.",
-      "texto": "Artificial intelligence, strategic cameras and real-time alerts in one system.",
-      "pontos": [
-        {
-          "titulo": "Sees",
-          "texto": "cameras at strategic points."
-        },
-        {
-          "titulo": "Understands",
-          "texto": "artificial intelligence identifies risk situations."
-        },
-        {
-          "titulo": "Alerts",
-          "texto": "the alert arrives right away, in the app and on WhatsApp."
-        }
-      ],
-      "publico": "For cities, businesses, rural properties and residential communities.",
+      "texto": "Complete smart security system. It brings together cameras, artificial intelligence and real-time alerts to protect cities, businesses, rural properties and residential communities.",
       "botao": "Discover Fortaleza 360",
-      "alt": "Illustration of a site seen from above at night, with a 360-degree protective field around it."
+      "alt": "Aerial night view of a site with a building, parking lot, wall and gate, surrounded by a 360-degree ring of blue light, with cameras at the corners and the gate."
     }
   },
   "sobre": {
@@ -840,7 +823,7 @@
       "titulo": "Your property protected 24 hours a day, 7 days a week.",
       "texto": "Fortaleza 360 brings artificial intelligence, strategic cameras and real-time alerts together in one system. For cities, businesses, rural properties and residential communities.",
       "botao": "I want to protect my site",
-      "alt": "Illustration of a site seen from above at night, with a protective field closing 360 degrees around it."
+      "alt": "Animation of a site at night: the cameras switch on, a blue ring closes 360 degrees around it and, when a person crosses the ring, the phone receives a restricted-area entry alert."
     },
     "problema": {
       "rotulo": "The problem",

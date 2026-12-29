@@ -3,11 +3,11 @@ import { metadados } from "../../_config/metadados";
 import { Botao } from "../../_components/Base";
 import Reveal from "../../_components/Reveal";
 import Ambientes from "../../_components/fortaleza/Ambientes";
-import CampoAbertura from "../../_components/fortaleza/CampoAbertura";
 import CercaDigital from "../../_components/fortaleza/CercaDigital";
 import FormProjeto from "../../_components/fortaleza/FormProjeto";
 import { Confere, ICONES_ORGAOS, ICONES_PROBLEMA, ICONES_RECURSOS } from "../../_components/fortaleza/Icones360";
 import LinhaDoTempo from "../../_components/fortaleza/LinhaDoTempo";
+import Local3D from "../../_components/fortaleza/Local3D";
 import SistemaMontagem from "../../_components/fortaleza/SistemaMontagem";
 import "../../_components/fortaleza/fortaleza.css";
 import { i18n } from "../../_i18n/servidor";
@@ -35,6 +35,10 @@ const ROTULO = "rotulo mb-4";
 export default async function Fortaleza360() {
   const { d } = await i18n();
   const t = d.fortaleza;
+  // "7 dias por semana" sempre junto na mesma linha (o "7" nunca sozinho).
+  const corte = t.hero.titulo.lastIndexOf("7 ");
+  const inicioTitulo = corte > 0 ? t.hero.titulo.slice(0, corte) : t.hero.titulo;
+  const fimTitulo = corte > 0 ? t.hero.titulo.slice(corte) : "";
 
   return (
     <div className="f3">
@@ -42,15 +46,19 @@ export default async function Fortaleza360() {
       <section className="relative isolate overflow-hidden pb-16 pt-28 lg:flex lg:min-h-[calc(var(--vh-fixo,1svh)*100)] lg:items-center lg:py-24">
         <div className="margem grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
           <div>
-            <p className="entra-1 f3-marca mb-6">{t.hero.rotulo}</p>
-            <h1 className="entra-1 titulo-hero f3-titulo-abertura">{t.hero.titulo}</h1>
+            {/* Logotipo em SVG: nítido em qualquer tela */}
+            <img src="/site/fortaleza-360-logo.svg" alt={t.hero.rotulo} width={1245} height={260} className="entra-1 mb-8 h-auto w-[min(20rem,78vw)] sm:w-[23rem]" />
+            <h1 className="entra-1 titulo-hero f3-titulo-abertura">
+              {inicioTitulo}
+              <span className="whitespace-nowrap">{fimTitulo}</span>
+            </h1>
             <p className="entra-2 mt-6 max-w-[40rem] text-lg leading-relaxed text-white/80">{t.hero.texto}</p>
             <div className="entra-3 mt-9 flex flex-wrap gap-3">
               <Botao href="#projeto">{t.hero.botao}</Botao>
             </div>
           </div>
           <div className="entra-2 relative mx-auto aspect-square w-full max-w-[26rem] sm:max-w-[32rem] lg:max-w-[40rem]">
-            <CampoAbertura alt={t.hero.alt} />
+            <Local3D poster="/site/media/fortaleza-360-abertura.jpg" t={{ alt: t.hero.alt, alerta: t.solucao.demo.alerta, aviso: t.solucao.demo.alertaTitulo }} />
           </div>
         </div>
       </section>

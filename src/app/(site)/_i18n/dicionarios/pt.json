@@ -97,26 +97,9 @@
     "encerramentoTexto": "Conheça como a AIP torna organizações públicas e privadas mais seguras e eficientes.",
     "encerramentoBotao": "Fale com nossa equipe",
     "fortaleza": {
-      "rotulo": "Fortaleza 360",
-      "titulo": "Seu patrimônio protegido 24 horas por dia, 7 dias por semana.",
-      "texto": "Inteligência artificial, câmeras estratégicas e alertas em tempo real em um só sistema.",
-      "pontos": [
-        {
-          "titulo": "Vê",
-          "texto": "câmeras em pontos estratégicos."
-        },
-        {
-          "titulo": "Entende",
-          "texto": "a inteligência artificial identifica situações de risco."
-        },
-        {
-          "titulo": "Avisa",
-          "texto": "o alerta chega na hora, no aplicativo e no WhatsApp."
-        }
-      ],
-      "publico": "Para cidades, empresas, propriedades rurais e condomínios.",
+      "texto": "Sistema completo de segurança inteligente. Une câmeras, inteligência artificial e alertas em tempo real para proteger cidades, empresas, propriedades rurais e condomínios.",
       "botao": "Conheça o Fortaleza 360",
-      "alt": "Ilustração de um local visto de cima, à noite, com um campo de proteção de 360 graus ao redor dele."
+      "alt": "Vista aérea, à noite, de um local com prédio, estacionamento, muro e portão, cercado por um anel de luz azul de 360 graus, com câmeras nos cantos e no portão."
     }
   },
   "sobre": {
@@ -840,7 +823,7 @@
       "titulo": "Seu patrimônio protegido 24 horas por dia, 7 dias por semana.",
       "texto": "O Fortaleza 360 une inteligência artificial, câmeras estratégicas e alertas em tempo real em um só sistema. Para cidades, empresas, propriedades rurais e condomínios.",
       "botao": "Quero proteger o meu local",
-      "alt": "Ilustração de um local visto de cima, à noite, com um campo de proteção se fechando em 360 graus ao redor dele."
+      "alt": "Animação de um local à noite: as câmeras se acendem, um anel azul fecha os 360 graus em volta e, quando uma pessoa cruza o anel, o celular recebe o aviso de entrada em área proibida."
     },
     "problema": {
       "rotulo": "O problema",
