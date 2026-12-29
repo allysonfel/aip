@@ -888,15 +888,24 @@
       "registroRotulo": "Record",
       "registro": "Everything is recorded, with image, time and place.",
       "cena": {
-        "canais": [
-          "Dashboard",
-          "App",
-          "WhatsApp"
-        ],
+        "cam1": "CAM 04 · YARD",
+        "cam2": "CAM 05 · DOCK",
+        "alerta": "Restricted area entry",
+        "roupa": "Dark clothes, hood",
+        "movimento": "Moving",
+        "app": "AIP Fortaleza 360",
+        "agora": "now",
+        "local": "Yard",
         "confirmado": "Confirmed",
         "acionado": "Security forces called",
-        "registrado": "Record saved",
-        "area": "Forbidden area"
+        "ficha": "Incident record",
+        "locais": [
+          "Yard",
+          "Dock",
+          "Storage"
+        ],
+        "enviado": "Alert sent at",
+        "confirmadoAs": "Confirmed at"
       }
     },
     "identifica": {
@@ -963,7 +972,9 @@
         "Other agencies"
       ],
       "alt": "Diagram: an incident with image, time and place is sent to the Police, the Municipal Guard, the Fire Department and other agencies.",
-      "camera": "CAM 07 · Entrance"
+      "camera": "CAM 07 · STORAGE",
+      "desde": "Tracked since",
+      "enviado": "Alert sent at"
     },
     "sistema": {
       "rotulo": "The system",

@@ -276,3 +276,91 @@ html.id-shield .f3 .f3-titulo-abertura {
     margin-top: 2.25rem;
   }
 }
+
+/* ---------- imagens reais com a detecção da IA ---------- */
+
+/* a marcação se fecha em volta da pessoa */
+.f3-fecha {
+  animation: f3-fecha 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes f3-fecha {
+  from {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.f3-rotulo-ia {
+  animation: f3-rotulo-ia 0.4s ease-out 0.35s both;
+}
+@keyframes f3-rotulo-ia {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* aproximação bem leve da imagem (a marcação vai junto) */
+.f3-aproxima {
+  animation: f3-aproxima 14s ease-in-out infinite alternate;
+  transform-origin: 50% 45%;
+}
+@keyframes f3-aproxima {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+/* notificação chegando na tela do celular */
+.f3-notifica {
+  animation: f3-notifica 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.1) 0.25s both;
+}
+@keyframes f3-notifica {
+  from {
+    opacity: 0;
+    transform: translateY(-70px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* ponto de luz indo da ocorrência até cada órgão, que se acende */
+.f3-orgao {
+  animation: f3-orgao 4.8s ease-out infinite;
+}
+@keyframes f3-orgao {
+  0%,
+  20% {
+    border-color: rgb(255 255 255 / 0.12);
+    background-color: #0b0c0d;
+  }
+  26%,
+  62% {
+    border-color: rgb(95 211 255 / 0.85);
+    background-color: rgb(95 211 255 / 0.09);
+  }
+  80%,
+  100% {
+    border-color: rgb(255 255 255 / 0.12);
+    background-color: #0b0c0d;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f3-fecha,
+  .f3-rotulo-ia,
+  .f3-aproxima,
+  .f3-notifica,
+  .f3-orgao {
+    animation: none;
+  }
+}

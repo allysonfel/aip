@@ -888,15 +888,24 @@
       "registroRotulo": "Registro",
       "registro": "Tudo fica registrado, com imagem, horário e local.",
       "cena": {
-        "canais": [
-          "Painel",
-          "Aplicativo",
-          "WhatsApp"
-        ],
+        "cam1": "CAM 04 · PÁTIO",
+        "cam2": "CAM 05 · DOCA",
+        "alerta": "Entrada em área proibida",
+        "roupa": "Roupa escura, capuz",
+        "movimento": "Em movimento",
+        "app": "AIP Fortaleza 360",
+        "agora": "agora",
+        "local": "Pátio",
         "confirmado": "Confirmado",
         "acionado": "Força de segurança acionada",
-        "registrado": "Registro salvo",
-        "area": "Área proibida"
+        "ficha": "Registro da ocorrência",
+        "locais": [
+          "Pátio",
+          "Doca",
+          "Depósito"
+        ],
+        "enviado": "Alerta enviado às",
+        "confirmadoAs": "Confirmado às"
       }
     },
     "identifica": {
@@ -963,7 +972,9 @@
         "Outros órgãos"
       ],
       "alt": "Diagrama: uma ocorrência com imagem, horário e local é enviada à Polícia, à Guarda Municipal, aos Bombeiros e a outros órgãos.",
-      "camera": "CAM 07 · Entrada"
+      "camera": "CAM 07 · DEPÓSITO",
+      "desde": "Acompanhada desde",
+      "enviado": "Alerta enviado às"
     },
     "sistema": {
       "rotulo": "O sistema",

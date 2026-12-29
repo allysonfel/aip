@@ -4,6 +4,7 @@ import { Botao } from "../../_components/Base";
 import Reveal from "../../_components/Reveal";
 import AberturaVideo from "../../_components/fortaleza/AberturaVideo";
 import Ambientes from "../../_components/fortaleza/Ambientes";
+import CartaoOcorrencia from "../../_components/fortaleza/CartaoOcorrencia";
 import CercaDigital from "../../_components/fortaleza/CercaDigital";
 import FormProjeto from "../../_components/fortaleza/FormProjeto";
 import { Confere, ICONES_ORGAOS, ICONES_PROBLEMA, ICONES_RECURSOS } from "../../_components/fortaleza/Icones360";
@@ -148,53 +149,19 @@ export default async function Fortaleza360() {
 
       {/* 6. Integração com a segurança pública */}
       <section className="secao border-t border-linha">
-        <div className="margem grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
-          <Reveal>
-            <p className={ROTULO}>{t.integracao.rotulo}</p>
-            <h2 className="titulo-secao">{t.integracao.titulo}</h2>
-            <p className="corpo mt-6 text-lg">{t.integracao.texto}</p>
-            <p className="mt-8 border-l-2 border-white py-1 pl-5 text-xl font-light leading-snug text-white">{t.integracao.destaque}</p>
-          </Reveal>
-          <Reveal atraso={120}>
-            <figure aria-label={t.integracao.alt} className="grid items-stretch gap-0 sm:grid-cols-[1fr_4.5rem_1fr]">
-              {/* ocorrência */}
-              <div className="self-center border border-white/15 bg-[#0d0d0d] p-5">
-                <p className="flex items-center gap-2 font-[family-name:var(--sh-mono)] text-[0.6875rem] uppercase tracking-[0.16em] text-[#f5b544]">
-                  <span aria-hidden className="f3-pisca h-1.5 w-1.5 rounded-full bg-[#f5b544]" />
-                  {t.integracao.ocorrencia}
-                </p>
-                {/* outro momento da mesma cena: horário e câmera sobre a imagem, marcação em volta do corpo */}
-                <div className="relative mt-4 aspect-[960/528] w-full overflow-hidden border border-white/10">
-                  <img src="/site/media/fortaleza-360-ocorrencia.jpg" alt="" width={960} height={528} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                  <span aria-hidden className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/75 to-transparent" />
-                  <span className="absolute left-2 top-1.5 font-[family-name:var(--sh-mono)] text-[0.625rem] uppercase tracking-[0.14em] text-white/85">{t.integracao.camera}</span>
-                  <span className="absolute right-2 top-1.5 font-[family-name:var(--sh-mono)] text-[0.625rem] tracking-[0.14em] text-white/85">02:14:06</span>
-                  <svg viewBox="0 0 960 528" className="absolute inset-0 h-full w-full" aria-hidden>
-                    <path d="M440 222v-26h26M508 196h26v26M534 330v26h-26M466 356h-26v-26" fill="none" stroke="#5fd3ff" strokeWidth="4" />
-                  </svg>
-                </div>
-              </div>
-              {/* ligações */}
-              <div aria-hidden className="relative flex h-12 justify-center sm:h-auto">
-                <svg viewBox="0 0 10 48" preserveAspectRatio="none" className="h-full w-2.5 sm:hidden">
-                  <path d="M5 0V48" className="f3-fluxo" stroke="#5fd3ff" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-                </svg>
-                <svg viewBox="0 0 72 400" preserveAspectRatio="none" className="hidden h-full w-full sm:block">
-                  {[50, 150, 250, 350].map((y) => (
-                    <path key={y} d={`M0 200C36 200 36 ${y} 72 ${y}`} fill="none" className="f3-fluxo" stroke="#5fd3ff" strokeOpacity="0.8" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
-                  ))}
-                </svg>
-              </div>
-              {/* órgãos */}
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-1 sm:grid-rows-4">
-                {t.integracao.orgaos.map((o, i) => (
-                  <li key={o} className="flex items-center gap-3 border border-white/12 bg-[#0b0c0d] px-4 py-4">
-                    {ICONES_ORGAOS[i]}
-                    <span className="text-[0.9375rem] leading-tight text-white/90">{o}</span>
-                  </li>
-                ))}
-              </ul>
-            </figure>
+        <div className="margem">
+          <div className="grid items-end gap-8 lg:grid-cols-2 lg:gap-20">
+            <Reveal>
+              <p className={ROTULO}>{t.integracao.rotulo}</p>
+              <h2 className="titulo-secao">{t.integracao.titulo}</h2>
+              <p className="corpo mt-6 text-lg">{t.integracao.texto}</p>
+            </Reveal>
+            <Reveal atraso={80}>
+              <p className="border-l-2 border-white py-1 pl-5 text-xl font-light leading-snug text-white">{t.integracao.destaque}</p>
+            </Reveal>
+          </div>
+          <Reveal atraso={120} className="mt-12 lg:mt-14">
+            <CartaoOcorrencia t={{ ...t.integracao, pessoa: t.solucao.demo.pessoa, simulacao: t.como.simulacao }} icones={ICONES_ORGAOS} />
           </Reveal>
         </div>
       </section>
