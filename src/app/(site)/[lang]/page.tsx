@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Botao, Cabecalho, Encerramento, Hero, TelaDividida, TelaFoto } from "../_components/Base";
 import Carrossel from "../_components/Carrossel";
+import SecaoFortaleza from "../_components/fortaleza/SecaoInicio";
 import { CartaoSegmento } from "../_components/Cartoes";
 import Reveal from "../_components/Reveal";
 import VideoSecao from "../_components/VideoSecao";
@@ -40,6 +41,8 @@ export default async function Inicio() {
         pelicula={0.08}
         fundoForte
       />
+
+      <SecaoFortaleza t={t.fortaleza} />
 
       <TelaDividida
         titulo={t.maisTitulo}

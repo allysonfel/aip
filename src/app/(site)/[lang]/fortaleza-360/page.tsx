@@ -13,22 +13,21 @@ import "../../_components/fortaleza/fortaleza.css";
 import { i18n } from "../../_i18n/servidor";
 
 /*
- * Fortaleza 360: página oculta (acesso só pelo endereço direto), sem link no
- * menu, na página inicial ou no rodapé, fora do sitemap e com noindex/nofollow
- * (aqui e no cabeçalho X-Robots-Tag, em next.config.ts).
+ * Fortaleza 360: produto principal da AIP. Página pública (menu, rodapé,
+ * página inicial e sitemap), nos três idiomas.
  */
 
 // WhatsApp da AIP usado nas propostas (o WHATSAPP de _config/contato.ts está vazio
 // e mexer nele faria o botão aparecer no rodapé e no contato do site todo).
 const WHATSAPP_AIP = "5581998027146";
 
+// Prévia de compartilhamento (WhatsApp, LinkedIn, Google), com o título traduzido.
+const IMAGEM = { pt: "https://aipbrasil.com/og-fortaleza-360.jpg", en: "https://aipbrasil.com/og-fortaleza-360-en.jpg", ru: "https://aipbrasil.com/og-fortaleza-360-ru.jpg" };
+
 export async function generateMetadata(): Promise<Metadata> {
   const { idioma, d } = await i18n();
   const t = d.fortaleza.meta;
-  return {
-    ...metadados(idioma, "/fortaleza-360", t.titulo, t.descricao, { tituloAbsoluto: true, marca: "Fortaleza 360" }),
-    robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
-  };
+  return metadados(idioma, "/fortaleza-360", t.titulo, t.descricao, { tituloAbsoluto: true, imagem: { url: IMAGEM[idioma], width: 1200, height: 630, alt: t.titulo } });
 }
 
 const ROTULO = "rotulo mb-4";

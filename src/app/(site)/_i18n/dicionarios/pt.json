@@ -26,6 +26,10 @@
     "idioma": "Idioma"
   },
   "produtos": {
+    "fortaleza": {
+      "nome": "Fortaleza 360",
+      "descricao": "Sistema completo de segurança inteligente."
+    },
     "cameras": {
       "nome": "Câmeras IA",
       "descricao": "Inteligência artificial nas câmeras que você já tem."
@@ -91,7 +95,29 @@
     "segmentosTitulo": "Diferentes ambientes. Novas possibilidades.",
     "encerramentoTitulo": "Leve inteligência\npara o seu patrimônio.",
     "encerramentoTexto": "Conheça como a AIP torna organizações públicas e privadas mais seguras e eficientes.",
-    "encerramentoBotao": "Fale com nossa equipe"
+    "encerramentoBotao": "Fale com nossa equipe",
+    "fortaleza": {
+      "rotulo": "Fortaleza 360",
+      "titulo": "Seu patrimônio protegido 24 horas por dia, 7 dias por semana.",
+      "texto": "Inteligência artificial, câmeras estratégicas e alertas em tempo real em um só sistema.",
+      "pontos": [
+        {
+          "titulo": "Vê",
+          "texto": "câmeras em pontos estratégicos."
+        },
+        {
+          "titulo": "Entende",
+          "texto": "a inteligência artificial identifica situações de risco."
+        },
+        {
+          "titulo": "Avisa",
+          "texto": "o alerta chega na hora, no aplicativo e no WhatsApp."
+        }
+      ],
+      "publico": "Para cidades, empresas, propriedades rurais e condomínios.",
+      "botao": "Conheça o Fortaleza 360",
+      "alt": "Ilustração de um local visto de cima, à noite, com um campo de proteção de 360 graus ao redor dele."
+    }
   },
   "sobre": {
     "rotulo": "Sobre a AIP",

@@ -11,6 +11,7 @@ export function menu(idioma: Idioma): { produtos: ItemMenu[]; solucoes: ItemMenu
   const d = dicionario(idioma);
   return {
     produtos: [
+      { href: "/fortaleza-360", rotulo: d.produtos.fortaleza.nome, descricao: d.produtos.fortaleza.descricao },
       { href: "/cameras-ia", rotulo: d.produtos.cameras.nome, descricao: d.produtos.cameras.descricao },
       { href: "/totem-ia", rotulo: d.produtos.totem.nome, descricao: d.produtos.totem.descricao },
     ],

@@ -388,3 +388,8 @@ html.id-shield .f3 .f3-titulo-abertura {
     transition: none !important;
   }
 }
+
+/* Página inicial: animações paradas até a seção chegar perto da tela. */
+.f3-espera * {
+  animation-play-state: paused !important;
+}

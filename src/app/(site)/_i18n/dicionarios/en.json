@@ -26,6 +26,10 @@
     "idioma": "Language"
   },
   "produtos": {
+    "fortaleza": {
+      "nome": "Fortaleza 360",
+      "descricao": "Complete smart security system."
+    },
     "cameras": {
       "nome": "Camera AI",
       "descricao": "Artificial intelligence for the cameras you already have."
@@ -91,7 +95,29 @@
     "segmentosTitulo": "Different spaces. New possibilities.",
     "encerramentoTitulo": "Bring intelligence to your assets.",
     "encerramentoTexto": "See how AIP makes public and private organizations safer and more efficient.",
-    "encerramentoBotao": "Talk to our team"
+    "encerramentoBotao": "Talk to our team",
+    "fortaleza": {
+      "rotulo": "Fortaleza 360",
+      "titulo": "Your property protected 24 hours a day, 7 days a week.",
+      "texto": "Artificial intelligence, strategic cameras and real-time alerts in one system.",
+      "pontos": [
+        {
+          "titulo": "Sees",
+          "texto": "cameras at strategic points."
+        },
+        {
+          "titulo": "Understands",
+          "texto": "artificial intelligence identifies risk situations."
+        },
+        {
+          "titulo": "Alerts",
+          "texto": "the alert arrives right away, in the app and on WhatsApp."
+        }
+      ],
+      "publico": "For cities, businesses, rural properties and residential communities.",
+      "botao": "Discover Fortaleza 360",
+      "alt": "Illustration of a site seen from above at night, with a 360-degree protective field around it."
+    }
   },
   "sobre": {
     "rotulo": "About AIP",
