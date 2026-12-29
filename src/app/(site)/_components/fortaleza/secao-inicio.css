@@ -1,0 +1,13 @@
+/* Fortaleza 360 na página inicial: só a linha azul da foto pulsa, devagar. */
+.f3-inicio-pulso {
+  mix-blend-mode: screen;
+  opacity: 0.18;
+  animation: f3-inicio-pulso 4.5s ease-in-out infinite alternate;
+}
+@keyframes f3-inicio-pulso {
+  from { opacity: 0.12; }
+  to { opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .f3-inicio-pulso { animation: none; opacity: 0.35; }
+}

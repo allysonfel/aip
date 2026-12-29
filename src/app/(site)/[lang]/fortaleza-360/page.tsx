@@ -23,7 +23,7 @@ import { i18n } from "../../_i18n/servidor";
 const WHATSAPP_AIP = "5581998027146";
 
 // Prévia de compartilhamento (WhatsApp, LinkedIn, Google), com o título traduzido.
-const IMAGEM = { pt: "https://aipbrasil.com/og-fortaleza-360.jpg?v=2", en: "https://aipbrasil.com/og-fortaleza-360-en.jpg?v=2", ru: "https://aipbrasil.com/og-fortaleza-360-ru.jpg?v=2" };
+const IMAGEM = { pt: "https://aipbrasil.com/og-fortaleza-360.jpg?v=3", en: "https://aipbrasil.com/og-fortaleza-360-en.jpg?v=3", ru: "https://aipbrasil.com/og-fortaleza-360-ru.jpg?v=3" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const { idioma, d } = await i18n();
@@ -37,6 +37,8 @@ export default async function Fortaleza360() {
   const { d } = await i18n();
   const t = d.fortaleza;
   // "7 dias por semana" sempre junto na mesma linha (o "7" nunca sozinho).
+  // as duas últimas palavras ficam juntas: nada de palavra sozinha na última linha
+  const semViuva = (txt: string) => txt.replace(/ (\S+)$/, "\u00a0$1");
   const corte = t.hero.titulo.lastIndexOf("7 ");
   const inicioTitulo = corte > 0 ? t.hero.titulo.slice(0, corte) : t.hero.titulo;
   const fimTitulo = corte > 0 ? t.hero.titulo.slice(corte) : "";
@@ -53,7 +55,7 @@ export default async function Fortaleza360() {
               {inicioTitulo}
               <span className="whitespace-nowrap">{fimTitulo}</span>
             </h1>
-            <p className="entra-2 mt-5 max-w-[34rem] text-lg leading-relaxed text-white/80 sm:mt-6">{t.hero.texto}</p>
+            <p className="entra-2 mt-5 max-w-[34rem] text-lg leading-relaxed text-white/80 sm:mt-6 [text-wrap:pretty]">{semViuva(t.hero.texto)}</p>
             <div className="entra-3 mt-8 flex flex-wrap gap-3 sm:mt-9">
               <Botao href="#projeto">{t.hero.botao}</Botao>
             </div>
