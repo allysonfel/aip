@@ -902,7 +902,7 @@
     },
     "identifica": {
       "rotulo": "Recursos",
-      "titulo": "O que o sistema identifica.",
+      "titulo": "O que nossa Inteligência Artificial identifica.",
       "itens": [
         {
           "nome": "Cerca digital",
@@ -1016,7 +1016,7 @@
             "Praças",
             "Prédios públicos"
           ],
-          "alt": "Vista aérea noturna do centro de uma cidade, com praça, coreto e prédio histórico, contornada por uma cerca digital azul."
+          "alt": "Vista aérea noturna de uma avenida molhada de chuva, com ônibus e um prédio público iluminado, contornado por uma cerca digital azul."
         },
         {
           "nome": "Empresarial",
@@ -1028,7 +1028,7 @@
             "Fumaça e fogo",
             "Prevenção de furtos"
           ],
-          "alt": "Vista aérea noturna de uma empresa com galpão, escritório e estacionamento, contornada por uma cerca digital azul."
+          "alt": "Vista aérea noturna de um centro de distribuição com carretas nas docas, ao lado de uma rodovia, contornado por uma cerca digital azul."
         },
         {
           "nome": "Rural",
@@ -1055,7 +1055,7 @@
             "Pessoa caída",
             "Alertas para a portaria e para o síndico"
           ],
-          "alt": "Vista aérea noturna de um condomínio com portaria, casas, área de lazer e piscina, contornado por uma cerca digital azul."
+          "alt": "Vista aérea noturna de um condomínio com duas torres, piscina e quadra, com o mar ao fundo, contornado por uma cerca digital azul."
         }
       ],
       "ilustrativa": "Imagem ilustrativa"

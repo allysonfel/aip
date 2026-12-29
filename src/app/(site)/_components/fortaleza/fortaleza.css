@@ -377,31 +377,88 @@ html.id-shield .f3 .f3-titulo-abertura {
     transform: scale(var(--f3-zoom, 1.03));
   }
 }
-.f3-amb-brilho {
-  mix-blend-mode: screen;
-  -webkit-mask-image: linear-gradient(110deg, transparent 42%, #000 50%, transparent 58%);
-  mask-image: linear-gradient(110deg, transparent 42%, #000 50%, transparent 58%);
-  -webkit-mask-size: 300% 100%;
-  mask-size: 300% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  animation: f3-amb-brilho 7s linear infinite;
-}
-@keyframes f3-amb-brilho {
-  from {
-    -webkit-mask-position: 100% 0;
-    mask-position: 100% 0;
-  }
-  to {
-    -webkit-mask-position: 0% 0;
-    mask-position: 0% 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .f3-amb-zoom {
     animation: none;
   }
-  .f3-amb-brilho {
-    display: none;
+  .f3-cerca-halo {
+    animation: none;
+    opacity: 0.4;
   }
+}
+
+/* ---------- cerca azul viva nas fotos dos ambientes (CenaCerca) ---------- */
+.f3-cerca-halo {
+  mix-blend-mode: screen;
+  opacity: 0.3;
+  animation: f3-cerca-halo 5s ease-in-out infinite alternate;
+}
+@keyframes f3-cerca-halo {
+  from { opacity: 0.22; }
+  to { opacity: 0.55; }
+}
+[data-cerca] .f3-amb-zoom,
+[data-cerca] .f3-cerca-halo,
+[data-cerca] .f3-cerca-capa,
+[data-cerca] .f3-cerca-respira,
+[data-cerca] .f3-cerca-ponto,
+[data-cerca] .f3-cerca-varre,
+[data-cerca] .f3-cerca-cam {
+  animation-play-state: paused;
+}
+[data-cerca="ativo"] .f3-amb-zoom,
+[data-cerca="ativo"] .f3-cerca-halo,
+[data-cerca="ativo"] .f3-cerca-capa,
+[data-cerca="ativo"] .f3-cerca-respira,
+[data-cerca="ativo"] .f3-cerca-ponto,
+[data-cerca="ativo"] .f3-cerca-varre,
+[data-cerca="ativo"] .f3-cerca-cam {
+  animation-play-state: running;
+}
+.f3-cerca-capa {
+  stroke-dasharray: 1000 1000;
+  stroke-dashoffset: 0;
+  animation: f3-cerca-acende 2s cubic-bezier(0.45, 0, 0.3, 1) forwards;
+}
+@keyframes f3-cerca-acende {
+  to { stroke-dashoffset: -1000; }
+}
+.f3-cerca-respira {
+  opacity: 0;
+  animation: f3-cerca-respira 5s ease-in-out 2s infinite alternate;
+}
+@keyframes f3-cerca-respira {
+  from { opacity: 0.04; }
+  to { opacity: 0.22; }
+}
+.f3-cerca-ponto {
+  opacity: 0;
+  animation: f3-cerca-corre 6s linear infinite;
+}
+@keyframes f3-cerca-corre {
+  0% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -1000; opacity: 1; }
+}
+.f3-cerca-varre {
+  opacity: 0;
+  animation: f3-cerca-varre 6s ease-in-out infinite;
+}
+@keyframes f3-cerca-varre {
+  0% { transform: translateX(0); opacity: 0; }
+  4% { opacity: 1; }
+  34% { opacity: 1; }
+  40% { transform: translateX(2200px); opacity: 0; }
+  100% { transform: translateX(2200px); opacity: 0; }
+}
+.f3-cerca-cam {
+  opacity: 0.25;
+  animation-name: f3-cerca-cam;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@keyframes f3-cerca-cam {
+  0% { opacity: 0.25; }
+  10% { opacity: 1; }
+  25% { opacity: 0.25; }
+  100% { opacity: 0.25; }
 }

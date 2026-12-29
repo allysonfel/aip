@@ -902,7 +902,7 @@
     },
     "identifica": {
       "rotulo": "Features",
-      "titulo": "What the system identifies.",
+      "titulo": "What our Artificial Intelligence identifies.",
       "itens": [
         {
           "nome": "Digital fence",
@@ -1016,7 +1016,7 @@
             "Squares",
             "Public buildings"
           ],
-          "alt": "Night aerial view of a town center, with a square, a bandstand and a historic building, outlined by a blue digital fence."
+          "alt": "Night aerial view of a rain-soaked avenue with a bus and a lit public building, outlined by a blue digital fence."
         },
         {
           "nome": "Business",
@@ -1028,7 +1028,7 @@
             "Smoke and fire",
             "Theft prevention"
           ],
-          "alt": "Night aerial view of a company with a warehouse, an office and a parking lot, outlined by a blue digital fence."
+          "alt": "Night aerial view of a distribution center with trucks at the docks, next to a highway, outlined by a blue digital fence."
         },
         {
           "nome": "Rural",
@@ -1055,7 +1055,7 @@
             "Person down",
             "Alerts to the gatehouse and the building manager"
           ],
-          "alt": "Night aerial view of a condominium with a gatehouse, houses, a leisure area and a pool, outlined by a blue digital fence."
+          "alt": "Night aerial view of a condominium with two towers, a pool and a sports court, with the sea behind, outlined by a blue digital fence."
         }
       ],
       "ilustrativa": "Illustrative image"
