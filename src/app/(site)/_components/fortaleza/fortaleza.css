@@ -462,3 +462,18 @@ html.id-shield .f3 .f3-titulo-abertura {
   25% { opacity: 0.25; }
   100% { opacity: 0.25; }
 }
+
+/* ---------- fluxo da seção "A solução" (FluxoSolucao) ---------- */
+.f3-fluxo-luz {
+  animation: f3-fluxo-luz 1.6s linear infinite;
+}
+@keyframes f3-fluxo-luz {
+  to {
+    stroke-dashoffset: -30.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .f3-fluxo-luz {
+    display: none;
+  }
+}

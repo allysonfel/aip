@@ -5,7 +5,7 @@ import Reveal from "../../_components/Reveal";
 import AberturaVideo from "../../_components/fortaleza/AberturaVideo";
 import Ambientes from "../../_components/fortaleza/Ambientes";
 import CartaoOcorrencia from "../../_components/fortaleza/CartaoOcorrencia";
-import CercaDigital from "../../_components/fortaleza/CercaDigital";
+import FluxoSolucao from "../../_components/fortaleza/FluxoSolucao";
 import FormProjeto from "../../_components/fortaleza/FormProjeto";
 import { Confere, ICONES_ORGAOS, ICONES_PROBLEMA, ICONES_RECURSOS } from "../../_components/fortaleza/Icones360";
 import LinhaDoTempo from "../../_components/fortaleza/LinhaDoTempo";
@@ -95,18 +95,10 @@ export default async function Fortaleza360() {
             <p className="mt-7 max-w-[44rem] text-xl font-light leading-relaxed text-white/80 sm:text-[1.375rem]">{t.solucao.texto}</p>
           </Reveal>
 
-          <div className="mt-12 grid gap-8 lg:mt-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-            <div>
-              <div className="lg:sticky lg:top-[calc(50vh-6rem)]">
-                <h3 className="text-[1.625rem] font-light leading-snug tracking-[-0.02em] text-white sm:text-3xl">{t.solucao.cercaTitulo}</h3>
-                <p className="mt-6 hidden border-l-2 border-[#5fd3ff] pl-4 text-[0.9375rem] leading-snug text-white/65 lg:block">{t.solucao.destaque}</p>
-              </div>
-            </div>
-            <div>
-              <CercaDigital textos={t.solucao.demo} alt={t.solucao.alt} />
-              <p className="mt-5 border-l-2 border-[#5fd3ff] pl-4 text-[0.9375rem] leading-snug text-white/65 lg:hidden">{t.solucao.destaque}</p>
-            </div>
+          <div className="mt-12 xl:relative xl:left-1/2 xl:mt-16 xl:w-[min(calc(100vw-4rem),112rem)] xl:-translate-x-1/2">
+            <FluxoSolucao textos={t.solucao.fluxo} alt={t.solucao.alt} />
           </div>
+          <p className="mt-10 border-l-2 border-[#5fd3ff] pl-4 text-[0.9375rem] leading-snug text-white/70 lg:mt-12">{t.solucao.destaque}</p>
         </div>
       </section>
 
