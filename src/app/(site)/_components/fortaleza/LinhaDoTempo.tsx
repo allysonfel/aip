@@ -186,7 +186,6 @@ function QuadroCelular(props: { etapa: number; passos: Passo[]; pessoa: string; 
       <div className="border border-white/10">
         <Quadro etapa={props.etapa} ativo={visivel} passos={props.passos} pessoa={props.pessoa} cena={props.cena} />
       </div>
-      <p className="mt-2.5 font-[family-name:var(--sh-mono)] text-[0.625rem] uppercase tracking-[0.16em] text-white/40">{props.simulacao}</p>
     </div>
   );
 }
@@ -238,7 +237,6 @@ export default function LinhaDoTempo({ passos, registroRotulo, registro, simulac
               </div>
             ))}
           </div>
-          <p className="mt-3 font-[family-name:var(--sh-mono)] text-[0.6875rem] uppercase tracking-[0.16em] text-white/45">{simulacao}</p>
         </div>
       </div>
 

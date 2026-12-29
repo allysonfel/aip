@@ -104,7 +104,6 @@ export default function CartaoOcorrencia({ t, icones }: { t: Textos; icones: Rea
           ))}
         </ul>
       </figure>
-      <p className="mt-3 font-[family-name:var(--sh-mono)] text-[0.6875rem] uppercase tracking-[0.16em] text-white/45">{t.simulacao}</p>
     </div>
   );
 }
