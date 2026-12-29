@@ -111,8 +111,8 @@ export default function CercaDigital({ textos, alt }: { textos: Textos; alt: str
             {textos.rolar} ↓
           </p>
         </div>
-        <p aria-live="polite" className="mx-auto mt-5 max-w-[44rem] text-lg leading-snug text-white/80">
-          <span className={`mr-2.5 inline-block h-2 w-2 align-middle ${dentro ? "bg-[#f5b544]" : "bg-[#5fd3ff]"}`} aria-hidden />
+        {/* legenda só para leitor de tela: na tela, a frase acima da animação já diz isso */}
+        <p aria-live="polite" className="sr-only">
           {dentro ? textos.legendaDepois : textos.legendaAntes}
         </p>
       </div>

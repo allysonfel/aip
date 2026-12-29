@@ -15,16 +15,6 @@ const A = "#f5b544";
 type Passo = { hora: string; texto: string };
 type Cena = { canais: string[]; confirmado: string; acionado: string; registrado: string; area: string };
 
-/** Silhueta sólida e sem rosto, de pé, vista pela câmera. */
-function Silhueta({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} fill="#d7dbe0" fillOpacity="0.9">
-      <circle cx="0" cy="-46" r="6.5" />
-      <path d="M-9 -37h18l3 26h-5l-2 -17v52h-5.5v-30h-1v30H-7v-52l-2 17h-5z" />
-    </g>
-  );
-}
-
 function CenaOcorrencia({ etapa, hora, pessoa, cena }: { etapa: number; hora: string; pessoa: string; cena: Cena }) {
   const detectada = etapa >= 1;
   const avisada = etapa >= 2;
@@ -32,25 +22,26 @@ function CenaOcorrencia({ etapa, hora, pessoa, cena }: { etapa: number; hora: st
   const registrada = etapa >= 4;
   return (
     <svg viewBox="0 0 320 250" className="block h-auto w-full" aria-hidden>
-      <rect width="320" height="250" fill="#08090a" />
-      {/* visão da câmera: pátio à noite em perspectiva */}
-      <path d="M0 250L110 120H210L320 250Z" fill="#0d0f11" />
-      <path d="M110 120V40H210V120" fill="#101317" stroke="#fff" strokeOpacity="0.12" />
-      <g fill="#f3d9a4" fillOpacity="0.5">
-        <rect x="128" y="58" width="10" height="7" />
-        <rect x="182" y="58" width="10" height="7" />
-      </g>
-      {/* linha proibida no chão */}
-      <path d="M40 200L280 200" stroke={detectada ? A : C} strokeWidth="1.6" strokeDasharray={detectada ? undefined : "6 5"} style={{ transition: "stroke 0.4s" }} />
-      <text x="44" y="216" fontFamily="var(--sh-mono)" fontSize="8" letterSpacing="1.2" fill={detectada ? A : C}>
+      {/* visão real da câmera: pátio à noite, pessoa entrando (imagem 3D) */}
+      <image href="/site/media/fortaleza-360-como.jpg" x="0" y="0" width="320" height="250" preserveAspectRatio="xMidYMid slice" />
+      <rect width="320" height="34" fill="url(#f3-topo)" />
+      <defs>
+        <linearGradient id="f3-topo" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#000" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {/* linha da área proibida no chão, à frente da pessoa (não passa por cima dela) */}
+      <path d="M34 196L292 186" stroke={detectada ? A : C} strokeWidth="1.8" strokeDasharray={detectada ? undefined : "6 5"} style={{ transition: "stroke 0.4s" }} />
+      <text x="38" y="211" fontFamily="var(--sh-mono)" fontSize="8" letterSpacing="1.2" fill={detectada ? A : C} stroke="#000" strokeWidth="2.4" paintOrder="stroke">
         {cena.area.toUpperCase()}
       </text>
-      <Silhueta x={168} y={186} s={1.15} />
       {detectada && (
         <g className="f3-troca">
-          <path d="M146 115v-6h6M184 109h6v6M190 186v6h-6M152 192h-6v-6" fill="none" stroke={C} strokeWidth="1.4" />
-          <rect x="146" y="96" width={pessoa.length * 6.2 + 10} height="12" fill={C} />
-          <text x="151" y="105" fontFamily="var(--sh-mono)" fontSize="8" letterSpacing="1" fill="#000">
+          {/* marcação em volta do corpo todo */}
+          <path d="M122 117v-9h9M163 108h9v9M172 177v9h-9M131 186h-9v-9" fill="none" stroke={C} strokeWidth="1.6" />
+          <rect x="122" y="93" width={pessoa.length * 6.2 + 10} height="12" fill={C} />
+          <text x="127" y="102" fontFamily="var(--sh-mono)" fontSize="8" letterSpacing="1" fill="#000">
             {pessoa}
           </text>
         </g>

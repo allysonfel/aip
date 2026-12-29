@@ -821,9 +821,17 @@
     "hero": {
       "rotulo": "Fortaleza 360",
       "titulo": "Your property protected 24 hours a day, 7 days a week.",
-      "texto": "Fortaleza 360 brings artificial intelligence, strategic cameras and real-time alerts together in one system. For cities, businesses, rural properties and residential communities.",
+      "texto": "Cameras, artificial intelligence and alerts in one system.",
       "botao": "I want to protect my site",
-      "alt": "Animation of a site at night: the cameras switch on, a blue ring closes 360 degrees around it and, when a person crosses the ring, the phone receives a restricted-area entry alert."
+      "alt": "Video: a site at night seen from above, protected by a 360-degree blue ring. The system identifies a car's plate at the gate, a person entering a restricted area, smoke at the warehouse and a person who has fallen, and the alerts reach a phone.",
+      "etiquetas": {
+        "protegido": "360° protected site",
+        "placa": "Plate identified",
+        "cerca": "Restricted area entry",
+        "fumaca": "Smoke detected",
+        "queda": "Person down",
+        "avisos": "Instant alert on the phone"
+      }
     },
     "problema": {
       "rotulo": "The problem",
@@ -839,9 +847,7 @@
     "solucao": {
       "rotulo": "The solution",
       "titulo": "A smart fortress around what matters.",
-      "texto": "Fortaleza 360 creates a digital protection field around your site. Everything that happens inside it is followed by artificial intelligence, which identifies risky situations and alerts the right people right away.",
-      "camerasRotulo": "The role of the cameras",
-      "cameras": "Cameras placed at strategic points, defined in the project, work together with artificial intelligence to form a digital fence. When someone enters a forbidden area or at a forbidden time, the system notices and alerts.",
+      "texto": "Artificial intelligence watches over your site, identifies risks and alerts the right people right away.",
       "destaque": "Already have cameras? Compatible ones can be reused.",
       "alt": "Illustrative floor plan of a site with a digital fence. A person crosses the line, the fence changes color and an alert appears.",
       "demo": {
@@ -854,7 +860,8 @@
         "rolar": "Scroll down",
         "legendaAntes": "The digital fence watches the protected area, day and night.",
         "legendaDepois": "Someone crossed the line. The system notices and alerts right away."
-      }
+      },
+      "cercaTitulo": "Cross the digital fence, the alert goes off."
     },
     "como": {
       "rotulo": "How it works, in practice",
@@ -946,21 +953,17 @@
     "integracao": {
       "rotulo": "Public safety",
       "titulo": "The right information, for those who can act.",
-      "texto": "Fortaleza 360 can be integrated with the Police, the Municipal Guard, the Fire Department and other security agencies, as each one authorizes. They receive the incident with image, time and place.",
+      "texto": "The Police, the Municipal Guard, the Fire Department and other agencies can receive the incident with image, time and place, as each one authorizes.",
       "destaque": "AIP detects, records and communicates. Action on the ground is always up to the security forces.",
       "ocorrencia": "Incident",
-      "campos": [
-        "Image",
-        "Time",
-        "Place"
-      ],
       "orgaos": [
         "Police",
         "Municipal Guard",
         "Fire Department",
         "Other agencies"
       ],
-      "alt": "Diagram: an incident with image, time and place is sent to the Police, the Municipal Guard, the Fire Department and other agencies."
+      "alt": "Diagram: an incident with image, time and place is sent to the Police, the Municipal Guard, the Fire Department and other agencies.",
+      "camera": "CAM 07 · Entrance"
     },
     "sistema": {
       "rotulo": "The system",

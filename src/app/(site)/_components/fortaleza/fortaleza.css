@@ -266,3 +266,13 @@ html.id-shield .f3 .f3-titulo-abertura {
   }
 }
 
+
+/* ---------- celular: menos vazio entre as seções (só nesta página) ---------- */
+@media (max-width: 767px) {
+  html.id-shield .f3 .secao {
+    padding-block: 3.5rem;
+  }
+  .f3 .secao .mt-14 {
+    margin-top: 2.25rem;
+  }
+}

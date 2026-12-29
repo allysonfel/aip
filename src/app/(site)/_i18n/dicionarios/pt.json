@@ -821,9 +821,17 @@
     "hero": {
       "rotulo": "Fortaleza 360",
       "titulo": "Seu patrimônio protegido 24 horas por dia, 7 dias por semana.",
-      "texto": "O Fortaleza 360 une inteligência artificial, câmeras estratégicas e alertas em tempo real em um só sistema. Para cidades, empresas, propriedades rurais e condomínios.",
+      "texto": "Câmeras, inteligência artificial e alertas em um só sistema.",
       "botao": "Quero proteger o meu local",
-      "alt": "Animação de um local à noite: as câmeras se acendem, um anel azul fecha os 360 graus em volta e, quando uma pessoa cruza o anel, o celular recebe o aviso de entrada em área proibida."
+      "alt": "Vídeo: um local à noite visto do alto, protegido por um anel azul de 360 graus. O sistema identifica a placa de um carro no portão, uma pessoa entrando em área proibida, fumaça no galpão e uma pessoa caída, e os avisos chegam a um celular.",
+      "etiquetas": {
+        "protegido": "Local protegido em 360°",
+        "placa": "Placa identificada",
+        "cerca": "Entrada em área proibida",
+        "fumaca": "Fumaça detectada",
+        "queda": "Pessoa caída",
+        "avisos": "Aviso na hora no celular"
+      }
     },
     "problema": {
       "rotulo": "O problema",
@@ -839,9 +847,7 @@
     "solucao": {
       "rotulo": "A solução",
       "titulo": "Uma fortaleza inteligente em volta do que importa.",
-      "texto": "O Fortaleza 360 cria um campo de proteção digital no seu local. O que acontece dentro dele é acompanhado pela inteligência artificial, que identifica situações de risco e avisa as pessoas certas na hora.",
-      "camerasRotulo": "O papel das câmeras",
-      "cameras": "Câmeras posicionadas em pontos estratégicos, definidos em projeto, trabalham junto com a inteligência artificial para formar uma cerca digital. Quando alguém entra em uma área ou em um horário proibido, o sistema percebe e alerta.",
+      "texto": "A inteligência artificial acompanha o seu local, identifica riscos e avisa as pessoas certas na hora.",
       "destaque": "Já tem câmeras? As compatíveis podem ser aproveitadas.",
       "alt": "Planta ilustrativa de um local com uma cerca digital. Uma pessoa cruza a linha, a cerca muda de cor e surge um alerta.",
       "demo": {
@@ -854,7 +860,8 @@
         "rolar": "Role a página",
         "legendaAntes": "A cerca digital acompanha a área protegida, dia e noite.",
         "legendaDepois": "Alguém cruzou a linha. O sistema percebe e alerta na hora."
-      }
+      },
+      "cercaTitulo": "Cruzou a cerca digital, o alerta dispara."
     },
     "como": {
       "rotulo": "Como funciona, na prática",
@@ -946,21 +953,17 @@
     "integracao": {
       "rotulo": "Segurança pública",
       "titulo": "A informação certa, para quem pode agir.",
-      "texto": "O Fortaleza 360 pode ser integrado à Polícia, à Guarda Municipal, aos Bombeiros e a outros órgãos de segurança, conforme a autorização de cada um. Eles recebem a ocorrência com imagem, horário e local.",
+      "texto": "Polícia, Guarda Municipal, Bombeiros e outros órgãos podem receber a ocorrência com imagem, horário e local, conforme a autorização de cada um.",
       "destaque": "A AIP detecta, registra e comunica. A ação em campo é sempre das forças de segurança.",
       "ocorrencia": "Ocorrência",
-      "campos": [
-        "Imagem",
-        "Horário",
-        "Local"
-      ],
       "orgaos": [
         "Polícia",
         "Guarda Municipal",
         "Bombeiros",
         "Outros órgãos"
       ],
-      "alt": "Diagrama: uma ocorrência com imagem, horário e local é enviada à Polícia, à Guarda Municipal, aos Bombeiros e a outros órgãos."
+      "alt": "Diagrama: uma ocorrência com imagem, horário e local é enviada à Polícia, à Guarda Municipal, aos Bombeiros e a outros órgãos.",
+      "camera": "CAM 07 · Entrada"
     },
     "sistema": {
       "rotulo": "O sistema",

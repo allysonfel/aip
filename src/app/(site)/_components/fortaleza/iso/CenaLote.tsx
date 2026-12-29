@@ -56,7 +56,7 @@ export default function CenaLote({
   const cam = (cid: string) => <Camera key={cid} cam={camera(cid)} ativo={ativa(cid)} rotulo={rotulos} visivel={cameras} />;
   const pessoaDentro = pessoa && pessoa[1] < 32.3;
   const detectada = !!pessoa && ativos.length > 0;
-  const figura = pessoa && <Pessoa x={pessoa[0]} y={pessoa[1]} destaque={detectada} alerta={alerta} rotulo={pessoaRotulo} />;
+  const figura = pessoa && <Pessoa x={pessoa[0]} y={pessoa[1]} destaque={detectada} alerta={alerta} rotulo={pessoaRotulo} parado={id !== "cerca"} />;
 
   return (
     <g>

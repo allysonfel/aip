@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { metadados } from "../../_config/metadados";
 import { Botao } from "../../_components/Base";
 import Reveal from "../../_components/Reveal";
+import AberturaVideo from "../../_components/fortaleza/AberturaVideo";
 import Ambientes from "../../_components/fortaleza/Ambientes";
 import CercaDigital from "../../_components/fortaleza/CercaDigital";
 import FormProjeto from "../../_components/fortaleza/FormProjeto";
 import { Confere, ICONES_ORGAOS, ICONES_PROBLEMA, ICONES_RECURSOS } from "../../_components/fortaleza/Icones360";
 import LinhaDoTempo from "../../_components/fortaleza/LinhaDoTempo";
-import Local3D from "../../_components/fortaleza/Local3D";
 import SistemaMontagem from "../../_components/fortaleza/SistemaMontagem";
 import "../../_components/fortaleza/fortaleza.css";
 import { i18n } from "../../_i18n/servidor";
@@ -42,26 +42,23 @@ export default async function Fortaleza360() {
 
   return (
     <div className="f3">
-      {/* 1. Abertura */}
-      <section className="relative isolate overflow-hidden pb-16 pt-28 lg:flex lg:min-h-[calc(var(--vh-fixo,1svh)*100)] lg:items-center lg:py-24">
-        <div className="margem grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
-          <div>
+      {/* 1. Abertura: vídeo 3D com as etiquetas traduzidas por cima */}
+      <AberturaVideo etiquetas={t.hero.etiquetas} alt={t.hero.alt}>
+        <div className="margem">
+          <div className="lg:max-w-[36rem]">
             {/* Logotipo em SVG: nítido em qualquer tela */}
-            <img src="/site/fortaleza-360-logo.svg" alt={t.hero.rotulo} width={1245} height={260} className="entra-1 mb-8 h-auto w-[min(20rem,78vw)] sm:w-[23rem]" />
+            <img src="/site/fortaleza-360-logo.svg" alt={t.hero.rotulo} width={1245} height={260} className="entra-1 mb-6 h-auto w-[min(17rem,70vw)] sm:mb-8 sm:w-[21rem]" />
             <h1 className="entra-1 titulo-hero f3-titulo-abertura">
               {inicioTitulo}
               <span className="whitespace-nowrap">{fimTitulo}</span>
             </h1>
-            <p className="entra-2 mt-6 max-w-[40rem] text-lg leading-relaxed text-white/80">{t.hero.texto}</p>
-            <div className="entra-3 mt-9 flex flex-wrap gap-3">
+            <p className="entra-2 mt-5 max-w-[34rem] text-lg leading-relaxed text-white/80 sm:mt-6">{t.hero.texto}</p>
+            <div className="entra-3 mt-8 flex flex-wrap gap-3 sm:mt-9">
               <Botao href="#projeto">{t.hero.botao}</Botao>
             </div>
           </div>
-          <div className="entra-2 relative mx-auto aspect-square w-full max-w-[26rem] sm:max-w-[32rem] lg:max-w-[40rem]">
-            <Local3D poster="/site/media/fortaleza-360-abertura.jpg" t={{ alt: t.hero.alt, alerta: t.solucao.demo.alerta, aviso: t.solucao.demo.alertaTitulo }} />
-          </div>
         </div>
-      </section>
+      </AberturaVideo>
 
       {/* 2. O problema */}
       <section className="secao border-t border-linha">
@@ -95,15 +92,17 @@ export default async function Fortaleza360() {
             <p className="mt-7 max-w-[44rem] text-xl font-light leading-relaxed text-white/80 sm:text-[1.375rem]">{t.solucao.texto}</p>
           </Reveal>
 
-          <div className="mt-16 grid gap-10 lg:mt-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+          <div className="mt-12 grid gap-8 lg:mt-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
             <div>
-              <div className="lg:sticky lg:top-[calc(50vh-9rem)]">
-                <p className={ROTULO}>{t.solucao.camerasRotulo}</p>
-                <p className="text-lg leading-relaxed text-white/80">{t.solucao.cameras}</p>
-                <p className="mt-8 border-l-2 border-[#5fd3ff] bg-[#5fd3ff]/[0.06] py-4 pl-5 pr-4 text-lg leading-snug text-white">{t.solucao.destaque}</p>
+              <div className="lg:sticky lg:top-[calc(50vh-6rem)]">
+                <h3 className="text-[1.625rem] font-light leading-snug tracking-[-0.02em] text-white sm:text-3xl">{t.solucao.cercaTitulo}</h3>
+                <p className="mt-6 hidden border-l-2 border-[#5fd3ff] pl-4 text-[0.9375rem] leading-snug text-white/65 lg:block">{t.solucao.destaque}</p>
               </div>
             </div>
-            <CercaDigital textos={t.solucao.demo} alt={t.solucao.alt} />
+            <div>
+              <CercaDigital textos={t.solucao.demo} alt={t.solucao.alt} />
+              <p className="mt-5 border-l-2 border-[#5fd3ff] pl-4 text-[0.9375rem] leading-snug text-white/65 lg:hidden">{t.solucao.destaque}</p>
+            </div>
           </div>
         </div>
       </section>
@@ -164,26 +163,16 @@ export default async function Fortaleza360() {
                   <span aria-hidden className="f3-pisca h-1.5 w-1.5 rounded-full bg-[#f5b544]" />
                   {t.integracao.ocorrencia}
                 </p>
-                <svg viewBox="0 0 200 110" className="mt-4 block h-auto w-full border border-white/10" aria-hidden>
-                  <rect width="200" height="110" fill="#08090a" />
-                  <path d="M0 110L70 50H130L200 110Z" fill="#0f1114" />
-                  <path d="M30 92H170" stroke="#f5b544" strokeWidth="1.2" />
-                  <g transform="translate(104 88)" fill="#d7dbe0" fillOpacity="0.85">
-                    <circle cx="0" cy="-34" r="5" />
-                    <path d="M-7 -27h14l2 19h-4l-1-12v38h-4v-22h-1v22h-4v-38l-1 12h-4z" />
-                  </g>
-                  <path d="M88 55v-5h5M115 50h5v5M120 92v5h-5M93 97h-5v-5" fill="none" stroke="#5fd3ff" strokeWidth="1.2" />
-                </svg>
-                <ul className="mt-4 space-y-2">
-                  {t.integracao.campos.map((c) => (
-                    <li key={c} className="flex items-center gap-2.5 text-[0.9375rem] text-white/85">
-                      <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="#5fd3ff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M3.5 8.5l3 3 6-7" />
-                      </svg>
-                      {c}
-                    </li>
-                  ))}
-                </ul>
+                {/* outro momento da mesma cena: horário e câmera sobre a imagem, marcação em volta do corpo */}
+                <div className="relative mt-4 aspect-[960/528] w-full overflow-hidden border border-white/10">
+                  <img src="/site/media/fortaleza-360-ocorrencia.jpg" alt="" width={960} height={528} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                  <span aria-hidden className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-black/75 to-transparent" />
+                  <span className="absolute left-2 top-1.5 font-[family-name:var(--sh-mono)] text-[0.625rem] uppercase tracking-[0.14em] text-white/85">{t.integracao.camera}</span>
+                  <span className="absolute right-2 top-1.5 font-[family-name:var(--sh-mono)] text-[0.625rem] tracking-[0.14em] text-white/85">02:14:06</span>
+                  <svg viewBox="0 0 960 528" className="absolute inset-0 h-full w-full" aria-hidden>
+                    <path d="M440 222v-26h26M508 196h26v26M534 330v26h-26M466 356h-26v-26" fill="none" stroke="#5fd3ff" strokeWidth="4" />
+                  </svg>
+                </div>
               </div>
               {/* ligações */}
               <div aria-hidden className="relative flex h-12 justify-center sm:h-auto">

@@ -389,14 +389,14 @@ export function CercaCortina({ id, contorno, alerta = false, h = 3.4, visivel = 
 }
 
 /** Pessoa (silhueta sem rosto) num ponto da planta. */
-export function Pessoa({ x, y, destaque = false, alerta = false, rotulo }: { x: number; y: number; destaque?: boolean; alerta?: boolean; rotulo?: string }) {
+export function Pessoa({ x, y, destaque = false, alerta = false, rotulo, parado = false }: { x: number; y: number; destaque?: boolean; alerta?: boolean; rotulo?: string; parado?: boolean }) {
   const [a, b] = p(x, y);
   const cor = alerta ? A : C;
   return (
     <g>
       <ellipse cx={a + 0.4} cy={b + 0.1} rx="0.75" ry="0.32" fill="#000" fillOpacity="0.5" />
-      <path d={`M${a - 0.32} ${b} v-0.85 h-0.04 v-0.68 q0 -0.25 0.36 -0.25 q0.36 0 0.36 0.25 v0.68 h-0.04 v0.85 z`} fill="#c9ced6" />
-      <circle cx={a} cy={b - 2.0} r="0.24" fill="#c9ced6" />
+      {/* pessoa 3D (roupa, volume, sem rosto), renderizada na mesma vista isométrica */}
+      <image href={`/site/media/fortaleza-360-pessoa-${parado ? "parado" : "andando"}.webp`} x={a - 1.81} y={b - 2.966} width="3.62" height="3.62" preserveAspectRatio="none" />
       {destaque && (
         <g>
           <path d={`M${a - 0.9} ${b - 1.7} v-0.8 h0.6 M${a + 0.3} ${b - 2.5} h0.6 v0.8 M${a + 0.9} ${b - 0.4} v0.6 h-0.6 M${a - 0.3} ${b + 0.2} h-0.6 v-0.6`} fill="none" stroke={cor} strokeWidth="0.14" style={{ transition: "stroke 0.3s" }} />
