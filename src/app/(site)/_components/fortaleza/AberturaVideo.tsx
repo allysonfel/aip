@@ -124,7 +124,7 @@ export default function AberturaVideo({ etiquetas, alt, children }: { etiquetas:
         <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-24 bg-gradient-to-l from-black to-transparent sm:block lg:hidden" />
 
         {/* etiqueta da vez (uma por vez, ao menos 1,5 s) */}
-        <div aria-live="off" className="pointer-events-none absolute left-1/2 top-[64%] -translate-x-1/2 lg:left-auto lg:right-[6%] lg:top-auto lg:bottom-[16%] lg:translate-x-0">
+        <div aria-live="off" className="pointer-events-none absolute left-1/2 top-[64%] -translate-x-1/2 lg:left-auto lg:right-[5%] lg:top-[19%] lg:translate-x-0">
           <div className="relative">
             {TEMPOS.map((e) => (
               <Etiqueta key={e.id} texto={etiquetas[e.id]} tom={e.tom} visivel={tocando && atual === e.id} />
