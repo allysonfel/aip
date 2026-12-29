@@ -35,9 +35,10 @@ function Celular({ visivel }: { visivel: boolean }) {
         <rect x="1.8" y="4" width="11.4" height="8.6" rx="0.5" fill="#16181c" stroke={A} strokeOpacity="0.6" strokeWidth="0.15" />
         <circle cx="3.1" cy="5.4" r="0.45" fill={A} className="f3-pisca" />
         <rect x="4.1" y="5" width="6" height="0.8" fill="rgb(255 255 255 / 0.7)" />
-        <rect x="2.6" y="6.8" width="4.4" height="4.8" fill="#0b0d10" stroke="rgb(255 255 255 / 0.15)" strokeWidth="0.1" />
-        <path d="M4.1 11.2v-1.5h0.3v-1.2q0-.4.4-.4t.4.4v1.2h.3v1.5z" fill="#c9ced6" />
-        <path d="M3.5 8.2v-.6h.5M5.9 7.6h.5v.6" fill="none" stroke={C} strokeWidth="0.12" />
+        {/* miniatura da foto real (etapa 1) com a marcação da IA em volta da pessoa */}
+        <image href="/site/media/fortaleza-360-etapa-1-p.webp" x="2.6" y="7.4" width="4.4" height="3.3" preserveAspectRatio="none" />
+        <rect x="2.6" y="7.4" width="4.4" height="3.3" fill="none" stroke="rgb(255 255 255 / 0.15)" strokeWidth="0.1" />
+        <path d="M4.15 8.85v-.3h.3M4.32 8.55h.3v.3M4.62 9.52v.3h-.3M4.45 9.82h-.3v-.3" fill="none" stroke={C} strokeWidth="0.09" />
         <rect x="7.6" y="7.4" width="4.8" height="0.6" fill="rgb(255 255 255 / 0.35)" />
         <rect x="7.6" y="8.8" width="3.6" height="0.6" fill="rgb(255 255 255 / 0.25)" />
         <rect x="7.6" y="10.2" width="4.2" height="0.6" fill="rgb(255 255 255 / 0.25)" />

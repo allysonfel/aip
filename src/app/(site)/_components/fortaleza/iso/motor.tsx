@@ -388,21 +388,30 @@ export function CercaCortina({ id, contorno, alerta = false, h = 3.4, visivel = 
   );
 }
 
-/** Pessoa (silhueta sem rosto) num ponto da planta. */
-export function Pessoa({ x, y, destaque = false, alerta = false, rotulo, parado = false }: { x: number; y: number; destaque?: boolean; alerta?: boolean; rotulo?: string; parado?: boolean }) {
+/** Ponto de luz no lugar da pessoa (sem boneco): azul caminhando, laranja depois de cruzar a cerca. */
+export function Pessoa({ x, y, destaque = false, alerta = false, rotulo }: { x: number; y: number; destaque?: boolean; alerta?: boolean; rotulo?: string; parado?: boolean }) {
   const [a, b] = p(x, y);
+  const k = 1.35; // tamanho do ponto
   const cor = alerta ? A : C;
+  const t = { transition: "fill 0.3s, stroke 0.3s" };
   return (
     <g>
-      <ellipse cx={a + 0.4} cy={b + 0.1} rx="0.75" ry="0.32" fill="#000" fillOpacity="0.5" />
-      {/* pessoa 3D (roupa, volume, sem rosto), renderizada na mesma vista isométrica */}
-      <image href={`/site/media/fortaleza-360-pessoa-${parado ? "parado" : "andando"}.webp`} x={a - 1.81} y={b - 2.966} width="3.62" height="3.62" preserveAspectRatio="none" />
+      {/* brilho no chão */}
+      <ellipse cx={a} cy={b} rx="1.7" ry="0.85" fill={cor} fillOpacity="0.16" style={t} />
+      <ellipse cx={a} cy={b} rx="0.9" ry="0.45" fill={cor} fillOpacity="0.28" style={t} />
+      <ellipse cx={a} cy={b} rx="1.25" ry="0.62" fill="none" stroke={cor} strokeWidth="0.08" strokeOpacity="0.8" className="f3-pisca" style={t} />
+      {/* feixe curto e o ponto */}
+      <line x1={a} y1={b} x2={a} y2={b - 1.1} stroke={cor} strokeWidth="0.1" strokeOpacity="0.55" style={t} />
+      <circle cx={a} cy={b - 1.15} r={0.55 * k} fill={cor} fillOpacity="0.25" style={t} />
+      <circle cx={a} cy={b - 1.15} r={0.28 * k} fill="#fff" />
+      <circle cx={a} cy={b - 1.15} r={0.28 * k} fill={cor} fillOpacity="0.55" style={t} />
       {destaque && (
         <g>
-          <path d={`M${a - 0.9} ${b - 1.7} v-0.8 h0.6 M${a + 0.3} ${b - 2.5} h0.6 v0.8 M${a + 0.9} ${b - 0.4} v0.6 h-0.6 M${a - 0.3} ${b + 0.2} h-0.6 v-0.6`} fill="none" stroke={cor} strokeWidth="0.14" style={{ transition: "stroke 0.3s" }} />
+          {/* marcação da IA em volta do ponto */}
+          <path d={`M${a - 1.1} ${b - 1.7} v-0.6 h0.6 M${a + 0.5} ${b - 2.3} h0.6 v0.6 M${a + 1.1} ${b + 0.1} v0.6 h-0.6 M${a - 0.5} ${b + 0.7} h-0.6 v-0.6`} fill="none" stroke={cor} strokeWidth="0.14" style={{ transition: "stroke 0.3s" }} />
           {rotulo && (
-            <g transform={`translate(${a - 0.9} ${b - 3.9})`}>
-              <rect width={rotulo.length * 0.62 + 0.6} height="1.15" fill={cor} />
+            <g transform={`translate(${a - 1.1} ${b - 3.7})`}>
+              <rect width={rotulo.length * 0.62 + 0.6} height="1.15" fill={cor} style={t} />
               <text x="0.3" y="0.86" fontFamily="var(--sh-mono)" fontSize="0.82" fill="#000">
                 {rotulo}
               </text>
