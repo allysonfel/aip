@@ -16,6 +16,8 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
+type Vista = { az: number; el: number; dist: number; fov?: number; alvoY?: number; dx?: number; dy?: number };
+const W = window as unknown as { pronto: boolean; quadro: (t: number, formato: string, w: number, h: number) => string; vista?: Vista };
 const T = 12;
 const CIANO = new THREE.Color(0x5fd3ff);
 const BRANCO = new THREE.Color(0xffffff);
@@ -402,11 +404,25 @@ function atualiza(t: number) {
   const dist = 18.6 - 1.0 * (0.5 - 0.5 * Math.cos(ciclo * TAU));
   const alvo = new THREE.Vector3(0, 0.35, 0);
   camera.position.set(alvo.x + dist * Math.cos(el) * Math.sin(az), alvo.y + dist * Math.sin(el), alvo.z + dist * Math.cos(el) * Math.cos(az));
+  // vista fixa (imagens paradas da página inicial e do compartilhamento)
+  const vi = W.vista;
+  if (vi) {
+    const az2 = THREE.MathUtils.degToRad(vi.az), el2 = THREE.MathUtils.degToRad(vi.el);
+    alvo.set(0, vi.alvoY ?? 0.35, 0);
+    camera.position.set(vi.dist * Math.cos(el2) * Math.sin(az2), alvo.y + vi.dist * Math.sin(el2), vi.dist * Math.cos(el2) * Math.cos(az2));
+    camera.fov = vi.fov ?? 30;
+    const w = renderer.domElement.width, h = renderer.domElement.height;
+    camera.setViewOffset(w, h, -(vi.dx ?? 0) * w, (vi.dy ?? 0) * h, w, h);
+  } else if (camera.view) {
+    camera.clearViewOffset();
+    camera.fov = 30;
+  }
+  camera.updateProjectionMatrix();
   camera.lookAt(alvo);
   camera.updateMatrixWorld();
 
   // estrela: leve balanço para mostrar a espessura, sempre de frente para a câmera
-  estrela.rotation.y = az + 0.22 * Math.sin(ciclo * TAU * 2);
+  estrela.rotation.y = (W.vista ? THREE.MathUtils.degToRad(W.vista.az) + 0.18 : az + 0.22 * Math.sin(ciclo * TAU * 2));
   estrela.position.y = ALT + 0.04 * Math.sin(ciclo * TAU);
 
   // partículas
@@ -502,7 +518,7 @@ function atualiza(t: number) {
   (cupula.material as THREE.ShaderMaterial).uniforms.uOp.value = cu * 0.22;
 }
 
-const W = window as unknown as { pronto: boolean; quadro: (t: number, formato: string, w: number, h: number) => string };
+
 let tamanho = "";
 W.quadro = (t, _formato, w, h) => {
   if (tamanho !== `${w}x${h}`) {

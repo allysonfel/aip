@@ -23,7 +23,7 @@ import { i18n } from "../../_i18n/servidor";
 const WHATSAPP_AIP = "5581998027146";
 
 // Prévia de compartilhamento (WhatsApp, LinkedIn, Google), com o título traduzido.
-const IMAGEM = { pt: "https://aipbrasil.com/og-fortaleza-360.jpg", en: "https://aipbrasil.com/og-fortaleza-360-en.jpg", ru: "https://aipbrasil.com/og-fortaleza-360-ru.jpg" };
+const IMAGEM = { pt: "https://aipbrasil.com/og-fortaleza-360.jpg?v=2", en: "https://aipbrasil.com/og-fortaleza-360-en.jpg?v=2", ru: "https://aipbrasil.com/og-fortaleza-360-ru.jpg?v=2" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const { idioma, d } = await i18n();
