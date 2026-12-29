@@ -43,9 +43,9 @@ export default async function Fortaleza360() {
 
   return (
     <div className="f3">
-      {/* 1. Abertura: vídeo 3D com as etiquetas traduzidas por cima */}
-      <AberturaVideo etiquetas={t.hero.etiquetas} alt={t.hero.alt}>
-        <div className="margem">
+      {/* 1. Abertura: animação simbólica (sem texto dentro) */}
+      <AberturaVideo alt={t.hero.alt}>
+        <div>
           <div className="lg:max-w-[36rem]">
             {/* Logotipo em SVG: nítido em qualquer tela */}
             <img src="/site/fortaleza-360-logo.svg" alt={t.hero.rotulo} width={1245} height={260} className="entra-1 mb-6 h-auto w-[min(17rem,70vw)] sm:mb-8 sm:w-[21rem]" />

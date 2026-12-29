@@ -823,15 +823,7 @@
       "titulo": "Seu patrimônio protegido 24 horas por dia, 7 dias por semana.",
       "texto": "Câmeras, inteligência artificial e alertas em um só sistema.",
       "botao": "Quero proteger o meu local",
-      "alt": "Vídeo: um local à noite visto do alto, protegido por um anel azul de 360 graus. O sistema identifica a placa de um carro no portão, uma pessoa entrando em área proibida, fumaça no galpão e uma pessoa caída, e os avisos chegam a um celular.",
-      "etiquetas": {
-        "protegido": "Local protegido em 360°",
-        "placa": "Placa identificada",
-        "cerca": "Entrada em área proibida",
-        "fumaca": "Fumaça detectada",
-        "queda": "Pessoa caída",
-        "avisos": "Aviso na hora no celular"
-      }
+      "alt": "Animação: a estrela do Fortaleza 360 no centro de um círculo azul de 360 graus. Uma varredura acende a câmera, a placa, a pessoa e a chama, o sinal chega ao centro e segue para o celular e para o escudo das forças de segurança."
     },
     "problema": {
       "rotulo": "O problema",
