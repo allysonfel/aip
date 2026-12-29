@@ -839,56 +839,31 @@
     "solucao": {
       "rotulo": "A solução",
       "titulo": "Da câmera a quem pode agir, em segundos.",
-      "texto": "Tudo conectado em um só sistema, do primeiro sinal ao registro final.",
       "destaque": "Já tem câmeras? As compatíveis podem ser aproveitadas.",
-      "alt": "Fluxo animado: câmeras e regras do local chegam à inteligência artificial. Se está tudo normal, o sistema segue acompanhando. Se há risco, o alerta vai ao aplicativo, ao WhatsApp e ao painel; o responsável confirma, as forças de segurança agem em campo e tudo fica registrado. Cada ocorrência ajuda a ajustar o sistema.",
       "demo": {
         "pessoa": "PESSOA"
       },
-      "fluxo": {
-        "cameras": {
-          "nome": "Câmeras",
-          "frase": "Acompanham o local 24 horas."
-        },
-        "regras": {
-          "nome": "Regras do local",
-          "frase": "Áreas, horários e listas de interesse."
-        },
-        "ia": {
-          "nome": "Inteligência artificial",
-          "frase": "Entende o que está acontecendo."
-        },
-        "normal": {
-          "nome": "Tudo normal",
-          "frase": "O sistema segue acompanhando."
-        },
-        "risco": "Risco identificado",
-        "app": {
-          "nome": "Aplicativo e WhatsApp",
-          "frase": "Foto, vídeo curto e local."
-        },
-        "painel": {
-          "nome": "Painel",
-          "frase": "Câmeras, mapa e alertas."
-        },
-        "responsavel": {
-          "nome": "Responsável",
-          "frase": "Confirma a ocorrência."
-        },
-        "forcas": {
-          "nome": "Forças de segurança",
-          "frase": "Recebem as informações e agem em campo."
-        },
-        "registro": {
-          "nome": "Registro",
-          "frase": "Imagem, horário e local guardados."
-        },
-        "volta": "Cada ocorrência ajuda a ajustar o sistema.",
-        "situacoes": [
-          "Invasão",
-          "Placa de interesse",
-          "Fumaça",
-          "Pessoa caída"
+      "ciclo": {
+        "de": "de",
+        "passo": "Ir para a etapa",
+        "alt": "Ciclo em quatro etapas: câmeras com IA veem e entendem o que acontece; o alerta chega na hora ao celular, com foto e local; o responsável confirma e aciona a segurança; tudo fica registrado.",
+        "etapas": [
+          {
+            "nome": "Câmeras com IA",
+            "frase": "Veem e entendem o que acontece."
+          },
+          {
+            "nome": "Alerta na hora",
+            "frase": "Chega no celular, com foto e local."
+          },
+          {
+            "nome": "Ação rápida",
+            "frase": "O responsável confirma e aciona a segurança."
+          },
+          {
+            "nome": "Tudo registrado",
+            "frase": "Imagem, horário e local guardados."
+          }
         ]
       }
     },

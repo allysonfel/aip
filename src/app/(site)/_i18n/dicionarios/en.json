@@ -839,56 +839,31 @@
     "solucao": {
       "rotulo": "The solution",
       "titulo": "From the camera to those who can act, in seconds.",
-      "texto": "Everything connected in a single system, from the first signal to the final record.",
       "destaque": "Already have cameras? Compatible ones can be reused.",
-      "alt": "Animated flow: cameras and site rules reach the artificial intelligence. If everything is normal, the system keeps watching. If there is a risk, the alert goes to the app, WhatsApp and the dashboard; the person in charge confirms, the security forces act on site and everything is recorded. Each incident helps fine-tune the system.",
       "demo": {
         "pessoa": "PERSON"
       },
-      "fluxo": {
-        "cameras": {
-          "nome": "Cameras",
-          "frase": "Watch the site 24 hours a day."
-        },
-        "regras": {
-          "nome": "Site rules",
-          "frase": "Areas, schedules and watch lists."
-        },
-        "ia": {
-          "nome": "Artificial intelligence",
-          "frase": "Understands what is happening."
-        },
-        "normal": {
-          "nome": "All clear",
-          "frase": "The system keeps watching."
-        },
-        "risco": "Risk identified",
-        "app": {
-          "nome": "App and WhatsApp",
-          "frase": "Photo, short video and location."
-        },
-        "painel": {
-          "nome": "Dashboard",
-          "frase": "Cameras, map and alerts."
-        },
-        "responsavel": {
-          "nome": "Person in charge",
-          "frase": "Confirms the incident."
-        },
-        "forcas": {
-          "nome": "Security forces",
-          "frase": "Receive the information and act on site."
-        },
-        "registro": {
-          "nome": "Record",
-          "frase": "Image, time and location saved."
-        },
-        "volta": "Each incident helps fine-tune the system.",
-        "situacoes": [
-          "Intrusion",
-          "Plate of interest",
-          "Smoke",
-          "Person down"
+      "ciclo": {
+        "de": "of",
+        "passo": "Go to step",
+        "alt": "Four-step cycle: AI cameras see and understand what is happening; the alert reaches the phone instantly, with a photo and location; the person in charge confirms and calls security; everything is recorded.",
+        "etapas": [
+          {
+            "nome": "AI cameras",
+            "frase": "See and understand what is happening."
+          },
+          {
+            "nome": "Instant alert",
+            "frase": "Reaches the phone with a photo and location."
+          },
+          {
+            "nome": "Fast action",
+            "frase": "The person in charge confirms and calls security."
+          },
+          {
+            "nome": "Everything recorded",
+            "frase": "Image, time and location saved."
+          }
         ]
       }
     },

@@ -5,7 +5,7 @@ import Reveal from "../../_components/Reveal";
 import AberturaVideo from "../../_components/fortaleza/AberturaVideo";
 import Ambientes from "../../_components/fortaleza/Ambientes";
 import CartaoOcorrencia from "../../_components/fortaleza/CartaoOcorrencia";
-import FluxoSolucao from "../../_components/fortaleza/FluxoSolucao";
+import CicloSolucao from "../../_components/fortaleza/CicloSolucao";
 import FormProjeto from "../../_components/fortaleza/FormProjeto";
 import { Confere, ICONES_ORGAOS, ICONES_PROBLEMA, ICONES_RECURSOS } from "../../_components/fortaleza/Icones360";
 import LinhaDoTempo from "../../_components/fortaleza/LinhaDoTempo";
@@ -92,13 +92,12 @@ export default async function Fortaleza360() {
           <Reveal className="max-w-[60rem]">
             <p className={`${ROTULO} text-[#5fd3ff]`}>{t.solucao.rotulo}</p>
             <h2 className="titulo-tela">{t.solucao.titulo}</h2>
-            <p className="mt-7 max-w-[44rem] text-xl font-light leading-relaxed text-white/80 sm:text-[1.375rem]">{t.solucao.texto}</p>
           </Reveal>
 
-          <div className="mt-12 xl:relative xl:left-1/2 xl:mt-16 xl:w-[min(calc(100vw-4rem),112rem)] xl:-translate-x-1/2">
-            <FluxoSolucao textos={t.solucao.fluxo} alt={t.solucao.alt} />
+          <div className="mt-10 xl:mt-14">
+            <CicloSolucao textos={t.solucao.ciclo} />
           </div>
-          <p className="mt-10 border-l-2 border-[#5fd3ff] pl-4 text-[0.9375rem] leading-snug text-white/70 lg:mt-12">{t.solucao.destaque}</p>
+          <p className="mt-10 text-center text-[0.875rem] leading-snug text-white/55 xl:mt-14 xl:text-left">{t.solucao.destaque}</p>
         </div>
       </section>
 
