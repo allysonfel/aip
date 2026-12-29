@@ -364,3 +364,44 @@ html.id-shield .f3 .f3-titulo-abertura {
     animation: none;
   }
 }
+
+/* ---------- ambientes: imagem inteira, aproximação lenta e brilho na linha azul ---------- */
+.f3-amb-zoom {
+  animation: f3-amb-zoom 16s ease-in-out infinite alternate;
+}
+@keyframes f3-amb-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(var(--f3-zoom, 1.03));
+  }
+}
+.f3-amb-brilho {
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(110deg, transparent 42%, #000 50%, transparent 58%);
+  mask-image: linear-gradient(110deg, transparent 42%, #000 50%, transparent 58%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: f3-amb-brilho 7s linear infinite;
+}
+@keyframes f3-amb-brilho {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  to {
+    -webkit-mask-position: 0% 0;
+    mask-position: 0% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .f3-amb-zoom {
+    animation: none;
+  }
+  .f3-amb-brilho {
+    display: none;
+  }
+}

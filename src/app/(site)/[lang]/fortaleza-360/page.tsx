@@ -188,7 +188,7 @@ export default async function Fortaleza360() {
             <h2 className="titulo-secao">{t.ambientes.titulo}</h2>
           </Reveal>
           <div className="mt-12">
-            <Ambientes abas={t.ambientes.abas} rotulo={t.ambientes.rotuloAbas} />
+            <Ambientes abas={t.ambientes.abas} rotulo={t.ambientes.rotuloAbas} ilustrativa={t.ambientes.ilustrativa} />
           </div>
         </div>
       </section>

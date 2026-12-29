@@ -1024,7 +1024,7 @@
             "Praças",
             "Prédios públicos"
           ],
-          "alt": "Ilustração de uma cidade vista de cima, com as entradas protegidas e o centro em destaque."
+          "alt": "Vista aérea noturna do centro de uma cidade, com praça, coreto e prédio histórico, contornada por uma cerca digital azul."
         },
         {
           "nome": "Empresarial",
@@ -1036,7 +1036,7 @@
             "Fumaça e fogo",
             "Prevenção de furtos"
           ],
-          "alt": "Ilustração de um prédio comercial com perímetro protegido e uma área restrita."
+          "alt": "Vista aérea noturna de uma empresa com galpão, escritório e estacionamento, contornada por uma cerca digital azul."
         },
         {
           "nome": "Rural",
@@ -1048,21 +1048,25 @@
             "Movimento fora do horário",
             "Sede e galpões"
           ],
-          "alt": "Ilustração de uma propriedade rural com cerca extensa, porteira e sede."
+          "alt": "Vista aérea noturna de uma fazenda com sede, galpão, curral e plantação, contornada por uma cerca digital azul."
         },
         {
-          "nome": "Residencial",
-          "publico": "Para condomínios",
-          "texto": "Mais tranquilidade para quem mora e para quem administra.",
+          "nome": "Condomínio",
+          "publico": "Para condomínios de casas e prédios",
+          "texto": "Proteção para moradores, da portaria às áreas comuns.",
           "itens": [
-            "Portarias",
-            "Muros",
-            "Áreas comuns",
-            "Piscina"
+            "Portaria com leitura de placas",
+            "Muros com cerca digital",
+            "Garagem e estacionamento",
+            "Áreas comuns e piscina fora do horário",
+            "Fumaça e fogo",
+            "Pessoa caída",
+            "Alertas para a portaria e para o síndico"
           ],
-          "alt": "Ilustração de um condomínio com portaria, muros, áreas comuns e piscina."
+          "alt": "Vista aérea noturna de um condomínio com portaria, casas, área de lazer e piscina, contornado por uma cerca digital azul."
         }
-      ]
+      ],
+      "ilustrativa": "Imagem ilustrativa"
     },
     "privacidade": {
       "rotulo": "Privacidade",
@@ -1087,7 +1091,7 @@
         "Urbana",
         "Empresarial",
         "Rural",
-        "Residencial"
+        "Condomínio"
       ],
       "cameras": "Quantidade aproximada de câmeras",
       "faixas": [

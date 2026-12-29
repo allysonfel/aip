@@ -1024,7 +1024,7 @@
             "Squares",
             "Public buildings"
           ],
-          "alt": "Illustration of a city seen from above, with protected entrances and downtown highlighted."
+          "alt": "Night aerial view of a town center, with a square, a bandstand and a historic building, outlined by a blue digital fence."
         },
         {
           "nome": "Business",
@@ -1036,7 +1036,7 @@
             "Smoke and fire",
             "Theft prevention"
           ],
-          "alt": "Illustration of a commercial building with a protected perimeter and a restricted area."
+          "alt": "Night aerial view of a company with a warehouse, an office and a parking lot, outlined by a blue digital fence."
         },
         {
           "nome": "Rural",
@@ -1048,21 +1048,25 @@
             "Movement after hours",
             "Farmhouse and sheds"
           ],
-          "alt": "Illustration of a rural property with a long fence, a gate and the farmhouse."
+          "alt": "Night aerial view of a farm with a farmhouse, a barn, a corral and crops, outlined by a blue digital fence."
         },
         {
-          "nome": "Residential",
-          "publico": "For residential communities",
-          "texto": "More peace of mind for residents and managers.",
+          "nome": "Condominium",
+          "publico": "For gated communities and residential buildings",
+          "texto": "Protection for residents, from the gatehouse to the common areas.",
           "itens": [
-            "Gatehouses",
-            "Walls",
-            "Common areas",
-            "Pool"
+            "Gatehouse with license plate reading",
+            "Walls with a digital fence",
+            "Garage and parking",
+            "Common areas and pool after hours",
+            "Smoke and fire",
+            "Person down",
+            "Alerts to the gatehouse and the building manager"
           ],
-          "alt": "Illustration of a residential community with a gatehouse, walls, common areas and a pool."
+          "alt": "Night aerial view of a condominium with a gatehouse, houses, a leisure area and a pool, outlined by a blue digital fence."
         }
-      ]
+      ],
+      "ilustrativa": "Illustrative image"
     },
     "privacidade": {
       "rotulo": "Privacy",
@@ -1087,7 +1091,7 @@
         "Urban",
         "Business",
         "Rural",
-        "Residential"
+        "Condominium"
       ],
       "cameras": "Approximate number of cameras",
       "faixas": [
