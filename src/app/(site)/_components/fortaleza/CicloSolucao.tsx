@@ -114,6 +114,24 @@ function PecaCelular({ m, a, vidro, cor }: { m: Mat; a: number; vidro: string; c
   const zc = 14 - chega * 3.2; // a notificação desce do topo da tela
   return (
     <>
+      {/* painel ao lado, recebendo o mesmo alerta */}
+      <g transform={`translate(${p(-10.5, -6, 0)[0]} ${p(-10.5, -6, 0)[1]})`}>
+        <Bloco x={-2.4} y={-2} w={4.8} d={4} h={0.5} m={m} />
+        <Bloco x={-0.5} y={-0.5} z={0.5} w={1} d={1} h={3} m={m} />
+        <Bloco x={-6.2} y={-0.5} z={3.5} w={12.4} d={1} h={7.6} m={m} />
+        {face([[-5.7, 0.51, 4], [5.7, 0.51, 4], [5.7, 0.51, 10.6], [-5.7, 0.51, 10.6]], "#081016", 1)}
+        {face([[-5.7, 0.52, 4], [5.7, 0.52, 4], [5.7, 0.52, 10.6], [-5.7, 0.52, 10.6]], vidro, 0.5 + chega * 0.3)}
+        {[
+          [-5.2, 7.5],
+          [-2.3, 7.5],
+          [-5.2, 4.5],
+          [-2.3, 4.5],
+        ].map(([x0, z0], j) => (
+          <g key={j}>{face([[x0, 0.53, z0], [x0 + 2.6, 0.53, z0], [x0 + 2.6, 0.53, z0 + 2.6], [x0, 0.53, z0 + 2.6]], j === 0 ? cor : C, j === 0 ? 0.25 + chega * 0.6 : 0.22)}</g>
+        ))}
+        {face([[0.8, 0.53, 4.5], [5.2, 0.53, 4.5], [5.2, 0.53, 10.1], [0.8, 0.53, 10.1]], "#0b1418", 0.95, "rgb(95 211 255 / 0.5)", 0.1)}
+        <circle cx={p(3, 0.54, 7.3)[0]} cy={p(3, 0.54, 7.3)[1]} r={0.5 + chega * 0.35} fill={cor} opacity={0.4 + chega * 0.6} />
+      </g>
       <Bloco x={-3} y={-2.6} w={6} d={5.2} h={0.8} m={m} />
       <Bloco x={-3.9} y={-0.7} z={0.8} w={7.8} d={1.4} h={15.4} m={m} />
       {face([[-3.3, 0.71, 1.7], [3.3, 0.71, 1.7], [3.3, 0.71, 15.4], [-3.3, 0.71, 15.4]], "#081016", 1)}
@@ -306,14 +324,14 @@ function useRelogio() {
   return { ref, t, setT, parado };
 }
 
-function TextoEtapa({ e, n, de, centro }: { e: Etapa; n: number; de: string; centro?: boolean }) {
+function TextoEtapa({ e, n, de, centro, compacto }: { e: Etapa; n: number; de: string; centro?: boolean; compacto?: boolean }) {
   return (
     <div key={n} className={`f3-ciclo-texto ${centro ? "text-center" : ""}`}>
       <p className="font-[family-name:var(--sh-mono)] text-[0.75rem] uppercase tracking-[0.2em] text-[#5fd3ff]">
         {n + 1} {de} 4
       </p>
-      <h3 className="mt-3 text-[2.125rem] font-light leading-[1.05] tracking-[-0.03em] text-white sm:text-[2.75rem] xl:mt-4 xl:text-[clamp(3rem,4.2vw,4.5rem)]">{e.nome}</h3>
-      <p className="mt-3 text-lg leading-snug text-white/75 sm:text-xl xl:mt-5 xl:text-[1.5rem]">{e.frase}</p>
+      <h3 className={`mt-3 text-[2.125rem] font-light leading-[1.05] tracking-[-0.03em] text-white sm:text-[2.75rem] xl:mt-4 ${compacto ? "xl:text-[2.25rem]" : "xl:text-[clamp(3rem,4.2vw,4.5rem)]"}`}>{e.nome}</h3>
+      <p className={`mt-3 text-lg leading-snug text-white/75 sm:text-xl xl:mt-5 ${compacto ? "xl:text-lg" : "xl:text-[1.5rem]"}`}>{e.frase.replace(/ (\S+)$/, "\u00a0$1")}</p>
     </div>
   );
 }
@@ -345,7 +363,7 @@ export default function CicloSolucao({ textos }: { textos: TextosCiclo }) {
               <div className="mx-auto max-w-[16rem]">
                 <PecaSozinha i={i} />
               </div>
-              <TextoEtapa e={e} n={i} de={textos.de} centro />
+              <TextoEtapa e={e} n={i} de={textos.de} centro compacto />
             </li>
           ))}
         </ol>
@@ -389,7 +407,7 @@ function PecaSozinha({ i }: { i: number }) {
   const vidro = `url(#${id}-vidro)`;
   const pecas: ReactNode[] = [<PecaCamera key={0} m={m} a={1} vidro={vidro} />, <PecaCelular key={1} m={m} a={1} vidro={vidro} cor={LAR} />, <PecaEscudo key={2} m={m} a={1} />, <PecaFicha key={3} m={m} a={1} vidro={vidro} />];
   return (
-    <svg viewBox="-150 -260 300 300" className="block h-auto w-full" aria-hidden>
+    <svg viewBox="-215 -335 390 375" className="block h-auto w-full" aria-hidden>
       <Defs id={id} />
       <ellipse cx="0" cy="4" rx="120" ry="36" fill={`url(#${id}-chao)`} />
       <g transform="scale(14)">{pecas[i]}</g>
