@@ -11,14 +11,20 @@ const nextConfig: NextConfig = {
   // incluso). Os endereços antigos continuam funcionando e levam para lá.
   // Apresentação oculta da proposta da Fundac (arquivos estáticos em
   // public/proposta/fundac, com service worker para funcionar offline).
+  // /fundac-apresentacao é a mesma apresentação sem valores (public/fundac-apresentacao).
   async rewrites() {
-    return { beforeFiles: [{ source: '/proposta/fundac', destination: '/proposta/fundac/index.html' }], afterFiles: [], fallback: [] };
+    return { beforeFiles: [
+      { source: '/proposta/fundac', destination: '/proposta/fundac/index.html' },
+      { source: '/fundac-apresentacao', destination: '/fundac-apresentacao/index.html' },
+    ], afterFiles: [], fallback: [] };
   },
   async headers() {
     const oculta = { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' };
     return [
       { source: '/proposta/fundac', headers: [oculta, { key: 'Cache-Control', value: 'no-cache' }] },
       { source: '/proposta/fundac/:caminho*', headers: [oculta] },
+      { source: '/fundac-apresentacao', headers: [oculta, { key: 'Cache-Control', value: 'no-cache' }] },
+      { source: '/fundac-apresentacao/:caminho*', headers: [oculta] },
       // Landing de campanha e painel de leads: fora dos buscadores.
       { source: '/forms', headers: [oculta] },
       { source: '/proposta/difusora', headers: [oculta] },
@@ -26,6 +32,7 @@ const nextConfig: NextConfig = {
       { source: '/bonanza-proposta', headers: [oculta] },
       { source: '/admin/:caminho*', headers: [oculta] },
       { source: '/proposta/fundac/sw.js', headers: [oculta, { key: 'Service-Worker-Allowed', value: '/proposta/fundac' }, { key: 'Cache-Control', value: 'no-cache' }] },
+      { source: '/fundac-apresentacao/sw.js', headers: [oculta, { key: 'Service-Worker-Allowed', value: '/fundac-apresentacao' }, { key: 'Cache-Control', value: 'no-cache' }] },
     ];
   },
   async redirects() {

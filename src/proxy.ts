@@ -35,6 +35,7 @@ const FORA = [
   "/sem-acesso",
   "/lavateria",
   "/fundac-vistoria",
+  "/fundac-apresentacao",
   "/empresas",
   "/setor-publico",
   "/tecnologia",
