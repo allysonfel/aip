@@ -1,9 +1,9 @@
 // Service worker da apresentação da Fundac (versão sem valores): guarda tudo no primeiro acesso para funcionar sem internet.
-const VERSAO = 'aipfa-44e90b217c';
+const VERSAO = 'aipfa-67d610406e';
 const LISTA = [
  "/fundac-apresentacao",
- "/fundac-apresentacao/app.css?v=44e90b217c",
- "/fundac-apresentacao/app.js?v=44e90b217c",
+ "/fundac-apresentacao/app.css?v=67d610406e",
+ "/fundac-apresentacao/app.js?v=67d610406e",
  "/fundac-apresentacao/img/aip-logo.webp",
  "/fundac-apresentacao/img/camera-ia-lente-limpa.webp",
  "/fundac-apresentacao/img/central-24h.webp",

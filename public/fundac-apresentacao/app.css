@@ -472,3 +472,8 @@ a.lk:hover { color: var(--ciano); }
 .bt-pdf:hover { color: var(--ciano); border-color: var(--ciano); }
 .bt-pdf svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 700px) { .bt-pdf { top: 10px; right: 58px; height: 36px; font-size: 13px; padding: 0 11px; } }
+@media (max-height: 500px) and (orientation: landscape) {
+  .bt-pdf { top: 8px; right: 8px; height: auto; width: 54px; padding: 7px 0 6px; flex-direction: column; gap: 3px; font-size: 0; }
+  .bt-pdf::after { content: "PDF"; font: 700 11px "Barlow Condensed"; letter-spacing: .1em; }
+  .bt-pdf svg { width: 18px; height: 18px; }
+}
