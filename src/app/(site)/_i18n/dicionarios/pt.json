@@ -846,7 +846,7 @@
       "ciclo": {
         "de": "de",
         "passo": "Ir para a etapa",
-        "alt": "Ciclo em quatro etapas: câmeras com IA veem e entendem o que acontece; o alerta chega na hora ao celular, com foto e local; o responsável confirma e aciona a segurança; tudo fica registrado.",
+        "alt": "Ciclo em quatro etapas: câmeras com IA veem e entendem o que acontece; o alerta chega na hora ao painel e ao celular, com foto e local; o responsável confirma e aciona a segurança; tudo fica registrado.",
         "etapas": [
           {
             "nome": "Câmeras com IA",
@@ -854,7 +854,7 @@
           },
           {
             "nome": "Alerta na hora",
-            "frase": "Chega no celular, com foto e local."
+            "frase": "Chega no painel e no celular, com foto e local."
           },
           {
             "nome": "Ação rápida",

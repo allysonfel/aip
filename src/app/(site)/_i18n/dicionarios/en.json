@@ -846,7 +846,7 @@
       "ciclo": {
         "de": "of",
         "passo": "Go to step",
-        "alt": "Four-step cycle: AI cameras see and understand what is happening; the alert reaches the phone instantly, with a photo and location; the person in charge confirms and calls security; everything is recorded.",
+        "alt": "Four-step cycle: AI cameras see and understand what is happening; the alert instantly reaches the dashboard and the phone, with a photo and location; the person in charge confirms and calls security; everything is recorded.",
         "etapas": [
           {
             "nome": "AI cameras",
@@ -854,7 +854,7 @@
           },
           {
             "nome": "Instant alert",
-            "frase": "Reaches the phone with a photo and location."
+            "frase": "Reaches the dashboard and the phone, with a photo and location."
           },
           {
             "nome": "Fast action",
