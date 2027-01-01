@@ -1,6 +1,8 @@
 'use client';
 
 // Feirantes: denúncias enviadas pelo app, avisos publicados e cadastro.
+import { SemDadosReais } from '@/components/fundac/real/comum';
+import { useModo } from '@/components/fundac/Shell';
 import { useState } from 'react';
 import { Abas, Kpi, Pagina, Status, n } from '@/components/fundac/ui';
 import { FEIRANTES as F } from '@/lib/fundac/dados';
@@ -9,7 +11,7 @@ type Aba = 'denuncias' | 'avisos' | 'cadastrados';
 const tomDenuncia = (s: string) => (s === 'Aguardando validação' ? 'ciano' : s === 'Validada' ? 'ok' : 'off');
 const tomApp = (s: string) => (s === 'Ativo' ? 'ok' : s === 'Pendente' ? 'atencao' : 'off');
 
-export default function Feirantes() {
+function FeirantesDemo() {
   const [aba, setAba] = useState<Aba>('denuncias');
   const [feito, setFeito] = useState<Record<string, string>>({});
   const [quadra, setQuadra] = useState('Todas');
@@ -115,4 +117,10 @@ export default function Feirantes() {
       )}
     </Pagina>
   );
+}
+
+/** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
+export default function FeirantesPagina() {
+  const modo = useModo();
+  return modo === 'demo' ? <FeirantesDemo /> : <SemDadosReais titulo="Feirantes" item="feirantes" texto="O app dos feirantes ainda não existe. Esta tela fica vazia no modo Real até ele ser lançado." />;
 }

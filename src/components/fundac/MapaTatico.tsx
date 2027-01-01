@@ -13,10 +13,11 @@ import { DENUNCIAS, HISTORICO_ALERTAS, OCORRENCIAS, RECOMENDACOES } from '@/lib/
 
 export type Visao = 'Tático 3D' | 'Tático 2D' | 'Satélite';
 type Tema = 'escuro' | 'claro';
-type Estado = 'online' | 'offline' | 'alto' | 'critico';
+export type Estado = 'online' | 'offline' | 'alto' | 'critico' | 'plano';
 export type Camera = {
   codigo: string; local: string; origem: string; lat: number; lng: number;
   direcoes: number[]; abertura: number; alcance: number; grupo: string; lpr: boolean;
+  tipo?: string; posicao?: 'projeto' | 'gps';
 };
 type Placa = { codigo: string; grande: boolean; local: string; lat: number; lng: number };
 type Janela = { codigo: string; fixada: boolean; pos?: { x: number; y: number } };
@@ -36,7 +37,7 @@ const CAMADAS = [
   { id: 'rondas', nome: 'Rondas sugeridas' },
   { id: 'denuncias', nome: 'Denúncias do app' },
   { id: 'placas', nome: 'Placas "Feira Monitorada 24H"' },
-  { id: 'lpr', nome: 'Leitura de placa (LPR)' },
+  { id: 'lpr', nome: 'Leitura de placa pela IA' },
   { id: 'rotulos', nome: 'Rótulos' },
 ] as const;
 type CamadaId = (typeof CAMADAS)[number]['id'];
@@ -93,7 +94,7 @@ function paleta(tema: Tema, visao: Visao) {
     quadra: claro ? '#8f99a3' : '#46515c', quadraOp: sat ? 0 : 0.8,
     perimetro: claro ? '#1aa3d6' : '#5fd3ff',
     portao: sat ? '#ffffff' : claro ? '#3a434c' : '#c9d1d9',
-    online: claro ? '#0a8fc2' : '#5fd3ff', offline: claro ? '#8a939c' : '#6e767e', alto: '#f0883e', critico: '#e5484d',
+    online: claro ? '#0a8fc2' : '#5fd3ff', offline: claro ? '#8a939c' : '#6e767e', alto: '#f0883e', critico: '#e5484d', plano: claro ? '#c3c9cf' : '#3d454d',
     camBorda: claro ? '#ffffff' : '#0b0d10',
     cone: claro ? '#0a8fc2' : '#5fd3ff', coneOp: sat ? 0.1 : claro ? 0.06 : 0.07, coneBordaOp: sat ? 0.38 : claro ? 0.24 : 0.26,
     ronda: claro ? '#a88400' : '#e2c044',
@@ -126,9 +127,13 @@ type Props = {
   offline: string[];
   /** pedido da fila de alertas: voar até a câmera e abrir a janela (n muda a cada clique) */
   foco: { codigo: string; n: number } | null;
+  /** modo Real/Teste: estado de cada câmera do plano (as sem câmera ligada ficam "Planejada") */
+  estadoBase?: (codigo: string) => Estado | undefined;
+  /** modo Real/Teste: endereço do vídeo ao vivo (com a marcação da IA) da câmera ligada a este código */
+  videoDe?: (codigo: string) => string | null;
 };
 
-export default function MapaTatico({ visao, tema, alertas, offline, foco }: Props) {
+export default function MapaTatico({ visao, tema, alertas, offline, foco, estadoBase, videoDe }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapaEl = useRef<HTMLDivElement>(null);
   const mapa = useRef<MLMap | null>(null);
@@ -155,7 +160,7 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
   const arrumarRef = useRef<() => void>(() => {});
 
   const camPorCodigo = useMemo(() => new Map(cams.map((c) => [c.codigo, c])), [cams]);
-  const estadoDe = useCallback((codigo: string): Estado => alertas[codigo] ?? (offline.includes(codigo) ? 'offline' : 'online'), [alertas, offline]);
+  const estadoDe = useCallback((codigo: string): Estado => alertas[codigo] ?? estadoBase?.(codigo) ?? (offline.includes(codigo) ? 'offline' : 'online'), [alertas, offline, estadoBase]);
 
   // ---------------------------------------------------------------- janelas de vídeo
   const abrirJanela = useCallback((codigo: string) => {
@@ -411,7 +416,7 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
     pp('cones', 'fill-color', c.cone); pp('cones', 'fill-opacity', c.coneOp);
     pp('cones-borda', 'line-color', c.cone); pp('cones-borda', 'line-opacity', c.coneBordaOp);
     pp('rondas', 'line-color', c.sat ? '#f5d76e' : c.ronda);
-    pp('cam', 'circle-color', ['match', ['get', 'estado'], 'critico', c.critico, 'alto', c.alto, 'offline', c.offline, c.online]);
+    pp('cam', 'circle-color', ['match', ['get', 'estado'], 'critico', c.critico, 'alto', c.alto, 'offline', c.offline, 'plano', c.plano, c.online]);
     pp('cam', 'circle-stroke-color', c.camBorda);
     pp('cam-sel', 'circle-stroke-color', c.claro ? '#15181b' : '#ffffff');
     pp('lpr', 'circle-stroke-color', c.claro ? '#15181b' : '#e7e9eb');
@@ -553,6 +558,7 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
             key={j.codigo}
             cam={c}
             estado={estadoDe(c.codigo)}
+            video={videoDe?.(c.codigo) ?? null}
             fixada={j.fixada}
             estilo={pos}
             caixa={caixa}
@@ -570,11 +576,11 @@ export default function MapaTatico({ visao, tema, alertas, offline, foco }: Prop
 }
 
 // ------------------------------------------------------------------ janela de vídeo flutuante
-const NOME_ESTADO: Record<Estado, string> = { online: 'Online', offline: 'Offline', alto: 'Alerta alto', critico: 'Alerta crítico' };
-const TOM_ESTADO: Record<Estado, 'ok' | 'off' | 'alto' | 'critico'> = { online: 'ok', offline: 'off', alto: 'alto', critico: 'critico' };
+const NOME_ESTADO: Record<Estado, string> = { online: 'Online', offline: 'Offline', alto: 'Alerta alto', critico: 'Alerta crítico', plano: 'Planejada' };
+const TOM_ESTADO: Record<Estado, 'ok' | 'off' | 'alto' | 'critico'> = { online: 'ok', offline: 'off', alto: 'alto', critico: 'critico', plano: 'off' };
 
-function JanelaVideo({ cam, estado, fixada, estilo, caixa, aoFixar, aoFechar, aoMover, aoFocar }: {
-  cam: Camera; estado: Estado; fixada: boolean; estilo: React.CSSProperties; caixa: React.RefObject<HTMLDivElement | null>;
+function JanelaVideo({ cam, estado, fixada, estilo, caixa, aoFixar, aoFechar, aoMover, aoFocar, video }: {
+  cam: Camera; estado: Estado; video?: string | null; fixada: boolean; estilo: React.CSSProperties; caixa: React.RefObject<HTMLDivElement | null>;
   aoFixar: () => void; aoFechar: () => void; aoMover: (p: { x: number; y: number }) => void; aoFocar: () => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
@@ -611,7 +617,12 @@ function JanelaVideo({ cam, estado, fixada, estilo, caixa, aoFixar, aoFechar, ao
           <button type="button" onClick={aoFechar} aria-label="Fechar" title="Fechar"><IcFechar tamanho={14} /></button>
         </div>
       </div>
-      <div className="video">Aguardando integração</div>
+      {video ? (
+        // eslint-disable-next-line @next/next/no-img-element -- vídeo MJPEG com a marcação da IA
+        <img className="video" src={video} alt={`Vídeo ao vivo da câmera ${cam.codigo} com a marcação da IA`} style={{ objectFit: 'cover', width: '100%' }} />
+      ) : (
+        <div className="video">{estado === 'plano' ? (cam.posicao === 'gps' ? 'Planejada · posição aproximada (GPS da vistoria)' : 'Planejada · ainda sem câmera ligada') : 'Aguardando integração'}</div>
+      )}
     </div>
   );
 }

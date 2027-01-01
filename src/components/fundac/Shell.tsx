@@ -1,25 +1,31 @@
 'use client';
 
 // Estrutura da central: barra lateral (logos, menu por perfil, usuário, Sair, tema) e área principal.
-// Perfil e tema ficam no navegador (localStorage) só para a demonstração.
+// Modo Demonstração: perfil escolhido no rodapé (localStorage), dados de exemplo.
+// Modo Real / Teste: perfil vem da sessão (o servidor também bloqueia); alertas chegam ao vivo.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { LogoA, LogoAIP } from '@/components/shopping/Logo';
 import { PERFIS, perfilDe, pode, type ItemId, type PerfilId } from './perfis';
 import { NOTIFICACOES } from '@/lib/fundac/dados';
-import { sairFundac } from '@/app/(sistema)/fundac/entrar/actions';
-import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, IcMovimento, IcOcorrencia, IcSair, IcUsuarios, IcVeiculo, IcLua, IcSol, IcRecolher, IcExpandir, IcPerfil } from './Icones';
+import { sairFundac, trocarAmbiente } from '@/app/(sistema)/fundac/entrar/actions';
+import { useAlertasAoVivo } from './real/eventos';
+import { IcAlerta, IcBoletim, IcBusca, IcCadeado, IcCamera, IcFeirante, IcMapa, IcOcorrencia, IcSair, IcUsuarios, IcVeiculo, IcLua, IcSol, IcRecolher, IcExpandir, IcPerfil } from './Icones';
 
 type Tema = 'escuro' | 'claro';
-type Notificacao = (typeof NOTIFICACOES)[number];
-const Contexto = createContext<{ perfil: PerfilId; tema: Tema; notificacoes: Notificacao[]; marcarLida: (id?: string) => void }>({
+export type Modo = 'demo' | 'real' | 'teste' | 'nenhum';
+export type Notificacao = (typeof NOTIFICACOES)[number];
+const Contexto = createContext<{ perfil: PerfilId; tema: Tema; modo: Modo; notificacoes: Notificacao[]; marcarLida: (id?: string) => void }>({
   perfil: 'admin',
   tema: 'escuro',
+  modo: 'demo',
   notificacoes: NOTIFICACOES,
   marcarLida: () => {},
 });
 export const usePerfil = () => useContext(Contexto).perfil;
+/** demo = dados de exemplo; real = só câmeras reais; teste = só vídeos de teste. */
+export const useModo = () => useContext(Contexto).modo;
 export const useTema = () => useContext(Contexto).tema;
 /** Notificações do sino; o estado de lida vale para todas as páginas da sessão. */
 export const useNotificacoes = () => {
@@ -42,7 +48,6 @@ const MENU: { secao: string; itens: { href: string; nome: string; item: ItemId; 
     itens: [
       { href: '/fundac/listas', nome: 'Listas', item: 'listas', Icone: IcCadeado, restrito: true },
       { href: '/fundac/veiculos', nome: 'Veículos', item: 'veiculos', Icone: IcVeiculo },
-      { href: '/fundac/movimento', nome: 'Movimento', item: 'movimento', Icone: IcMovimento },
       { href: '/fundac/boletim', nome: 'Boletim AIP', item: 'boletim', Icone: IcBoletim },
     ],
   },
@@ -73,14 +78,20 @@ function LogoCliente() {
   );
 }
 
-export function Shell({ children }: { children: React.ReactNode }) {
+const NOME_PERFIL: Record<PerfilId, string> = { operador: 'Operador da central', admin: 'Administrador', gestor: 'Gestor FUNDAC' };
+
+export function Shell({ children, modo, usuario }: { children: React.ReactNode; modo: Modo; usuario: { nome: string; perfil: PerfilId } | null }) {
   const pathname = usePathname();
-  const [perfil, setPerfil] = useState<PerfilId>('admin');
+  const real = modo === 'real' || modo === 'teste';
+  const [perfilDemo, setPerfil] = useState<PerfilId>('admin');
+  const perfil: PerfilId = real && usuario ? usuario.perfil : perfilDemo;
   const [tema, setTema] = useState<Tema>('escuro');
   const [recolhido, setRecolhido] = useState(false);
   const [pronto, setPronto] = useState(false);
-  const [notificacoes, setNotificacoes] = useState(NOTIFICACOES);
-  const marcarLida = (id?: string) => setNotificacoes((l) => l.map((x) => (!id || x.id === id ? { ...x, lida: true } : x)));
+  const [notificacoesDemo, setNotificacoes] = useState(NOTIFICACOES);
+  const aoVivo = useAlertasAoVivo(real && pode(perfil, 'alertas'));
+  const notificacoes = real ? aoVivo.notificacoes : notificacoesDemo;
+  const marcarLida = real ? aoVivo.marcarLida : (id?: string) => setNotificacoes((l) => l.map((x) => (!id || x.id === id ? { ...x, lida: true } : x)));
 
   useEffect(() => {
     try {
@@ -103,14 +114,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setRecolhido(r);
     try { localStorage.setItem('fundac-menu', r ? 'recolhido' : 'expandido'); } catch {}
   };
-  const proximoPerfil = () => trocarPerfil(PERFIS[(PERFIS.findIndex((x) => x.id === perfil) + 1) % PERFIS.length].id);
+  const proximoPerfil = () => { if (!real) trocarPerfil(PERFIS[(PERFIS.findIndex((x) => x.id === perfil) + 1) % PERFIS.length].id); };
+  const mudarAmbiente = async (a: 'real' | 'teste') => { if (a !== modo) { await trocarAmbiente(a); window.location.reload(); } };
 
   const ativo = (href: string) => (href === '/fundac' ? pathname === '/fundac' : pathname.startsWith(href));
-  const p = perfilDe(perfil);
+  const p = real && usuario ? { usuario: usuario.nome, nome: NOME_PERFIL[usuario.perfil] } : perfilDe(perfil);
   const sair = () => { void sairFundac(); };
 
-  // tela de entrada: sem barra lateral
-  if (pathname === '/fundac/entrar') {
+  // tela de entrada e troca de senha: sem barra lateral
+  if (pathname === '/fundac/entrar' || pathname === '/fundac/senha' || modo === 'nenhum') {
     return (
       <div className="fx" data-tema={tema}>
         {children}
@@ -119,7 +131,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Contexto.Provider value={{ perfil, tema, notificacoes, marcarLida }}>
+    <Contexto.Provider value={{ perfil, tema, modo, notificacoes, marcarLida }}>
       <div className="fx" data-tema={tema} data-menu={recolhido ? 'recolhido' : 'expandido'} data-pronto={pronto ? '' : undefined}>
         <aside className="fx-lateral">
           <div className="fx-marca">
@@ -159,7 +171,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="fx-rodape">
             <div className="so-recolhido">
-              <button type="button" className="fx-icone-btn" onClick={proximoPerfil} aria-label={`Perfil: ${p.nome}. Trocar perfil`} data-dica={`${p.usuario} · ${p.nome} (clique para trocar)`}>
+              <button type="button" className="fx-icone-btn" onClick={proximoPerfil} aria-label={`Perfil: ${p.nome}${real ? '' : '. Trocar perfil'}`} data-dica={real ? `${p.usuario} · ${p.nome}` : `${p.usuario} · ${p.nome} (clique para trocar)`}>
                 <IcPerfil tamanho={16} />
               </button>
               <button type="button" className="fx-icone-btn" onClick={sair} aria-label="Sair" data-dica="Sair">
@@ -167,12 +179,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <div className="so-expandido">
-            <label htmlFor="fx-perfil">Perfil (demonstração)</label>
-            <select id="fx-perfil" value={perfil} onChange={(e) => trocarPerfil(e.target.value as PerfilId)}>
-              {PERFIS.map((x) => (
-                <option key={x.id} value={x.id}>{x.nome}</option>
-              ))}
-            </select>
+            {!real && (
+              <>
+                <label htmlFor="fx-perfil">Perfil (demonstração)</label>
+                <select id="fx-perfil" value={perfil} onChange={(e) => trocarPerfil(e.target.value as PerfilId)}>
+                  {PERFIS.map((x) => (
+                    <option key={x.id} value={x.id}>{x.nome}</option>
+                  ))}
+                </select>
+              </>
+            )}
+            {real && perfil === 'admin' && (
+              <>
+                <div className="fx-rotulo-amb">Modo</div>
+                <div className="fx-ambiente" role="group" aria-label="Modo">
+                  <button type="button" className={modo === 'real' ? 'ativo' : ''} aria-pressed={modo === 'real'} onClick={() => mudarAmbiente('real')}>Real</button>
+                  <button type="button" className={modo === 'teste' ? 'ativo' : ''} aria-pressed={modo === 'teste'} onClick={() => mudarAmbiente('teste')}>Teste</button>
+                </div>
+              </>
+            )}
             <div className="fx-usuario">
               <div>
                 <div className="nome">{p.usuario}</div>
@@ -189,7 +214,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </aside>
-        <div className="fx-principal">{children}</div>
+        <div className="fx-principal">
+          {modo === 'demo' && <div className="fx-faixa-modo demo">Demonstração · dados de exemplo</div>}
+          {modo === 'teste' && <div className="fx-faixa-modo teste">Modo Teste · só vídeos de teste; os alertas daqui não se misturam com os reais</div>}
+          {children}
+        </div>
       </div>
     </Contexto.Provider>
   );

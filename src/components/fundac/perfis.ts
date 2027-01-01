@@ -11,7 +11,6 @@ export type ItemId =
   | 'cameras'
   | 'listas'
   | 'veiculos'
-  | 'movimento'
   | 'boletim'
   | 'feirantes'
   | 'ocorrencias'
@@ -22,19 +21,19 @@ export const PERFIS: { id: PerfilId; nome: string; usuario: string; itens: ItemI
     id: 'operador',
     nome: 'Operador da central',
     usuario: 'Operador 01',
-    itens: ['mapa', 'indicadores', 'alertas', 'busca', 'cameras', 'veiculos', 'movimento', 'feirantes', 'ocorrencias'],
+    itens: ['mapa', 'indicadores', 'alertas', 'busca', 'cameras', 'veiculos', 'feirantes', 'ocorrencias'],
   },
   {
     id: 'admin',
     nome: 'Admin',
     usuario: 'Administrador AIP',
-    itens: ['mapa', 'indicadores', 'alertas', 'busca', 'rastreio', 'cameras', 'listas', 'veiculos', 'movimento', 'boletim', 'feirantes', 'ocorrencias', 'usuarios'],
+    itens: ['mapa', 'indicadores', 'alertas', 'busca', 'rastreio', 'cameras', 'listas', 'veiculos', 'boletim', 'feirantes', 'ocorrencias', 'usuarios'],
   },
   {
     id: 'gestor',
     nome: 'Gestor FUNDAC',
     usuario: 'Gestão FUNDAC',
-    itens: ['mapa', 'indicadores', 'movimento', 'boletim', 'ocorrencias'],
+    itens: ['mapa', 'indicadores', 'boletim', 'ocorrencias'],
   },
 ];
 

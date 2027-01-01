@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_FUNDAC, iguais, tokenFundac } from "@/lib/fundac/acesso";
+import { COOKIE_SESSAO, usuarioDoToken } from "@/lib/fundac/sessao";
 
 // Idiomas do site público (ver src/app/(site)/_i18n/idiomas.ts).
 // - Português fica sem prefixo: /sobre é atendido por dentro como /pt/sobre.
@@ -72,15 +73,31 @@ function gravar(res: NextResponse, idioma: string) {
 }
 
 /**
- * Central /fundac (demonstração): só entra quem passou pela tela /fundac/entrar.
+ * Central /fundac: só entra quem passou pela tela /fundac/entrar.
+ *  - Conta real (modo Real/Teste): sessão conferida no banco a cada página.
+ *  - Conta de demonstração: cookie assinado (modo Demonstração, dados de exemplo).
  * Vale também para os dados do mapa (/fundac/dados/...), que têm as posições das câmeras.
+ * As rotas /api/fundac/... conferem a sessão por conta própria.
  */
 async function protegerFundac(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (pathname === "/fundac/entrar") return NextResponse.next();
+  const sessao = req.cookies.get(COOKIE_SESSAO)?.value;
+  if (sessao) {
+    const u = await usuarioDoToken(sessao).catch(() => null);
+    if (u) {
+      if (u.trocarSenha && pathname !== "/fundac/senha" && !pathname.startsWith("/fundac/dados/")) {
+        const url = req.nextUrl.clone();
+        url.pathname = "/fundac/senha";
+        url.search = "";
+        return NextResponse.redirect(url, 307);
+      }
+      return NextResponse.next();
+    }
+  }
   const esperado = await tokenFundac();
   const cookie = req.cookies.get(COOKIE_FUNDAC)?.value ?? "";
-  if (esperado && iguais(cookie, esperado)) return NextResponse.next();
+  if (esperado && iguais(cookie, esperado) && pathname !== "/fundac/senha") return NextResponse.next();
   if (pathname.startsWith("/fundac/dados/")) return new NextResponse("Acesso restrito", { status: 401 });
   const url = req.nextUrl.clone();
   url.pathname = "/fundac/entrar";

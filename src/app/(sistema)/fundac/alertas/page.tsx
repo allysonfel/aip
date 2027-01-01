@@ -1,13 +1,15 @@
 'use client';
 
 // Alertas: histórico com filtros (tipo, gravidade, local, data) e lista em tabela.
+import { AlertasReal } from '@/components/fundac/real/AlertasReal';
+import { useModo } from '@/components/fundac/Shell';
 import { useMemo, useState } from 'react';
 import { PERIODO_VAZIO, Pagina, SeletorPeriodo, Status, corGravidade, noPeriodo, nomeGravidade, useAgora, type Periodo } from '@/components/fundac/ui';
 import { GRAVIDADES, HISTORICO_ALERTAS, LOCAIS_FILTRO, TIPOS_ALERTA } from '@/lib/fundac/dados';
 
 const localDe = (l: string) => (l.startsWith('Portão') ? 'Portões' : LOCAIS_FILTRO.find((x) => l.startsWith(x)) ?? 'Outros');
 
-export default function Alertas() {
+function AlertasDemo() {
   const [tipo, setTipo] = useState('');
   const [grav, setGrav] = useState('');
   const [local, setLocal] = useState('');
@@ -74,4 +76,10 @@ export default function Alertas() {
       </div>
     </Pagina>
   );
+}
+
+/** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
+export default function AlertasPagina() {
+  const modo = useModo();
+  return modo === 'demo' ? <AlertasDemo /> : <AlertasReal />;
 }

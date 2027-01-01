@@ -1,6 +1,8 @@
 'use client';
 
 // Mapa tático (tela inicial): indicadores, mapa tático (MapLibre), fila de alertas, denúncias e miniaturas.
+import { MapaReal } from '@/components/fundac/real/MapaReal';
+import { useModo } from '@/components/fundac/Shell';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePerfil, useTema } from '@/components/fundac/Shell';
 import MapaGL, { type Visao } from '@/components/fundac/MapaTatico';
@@ -39,7 +41,7 @@ function Rolavel({ className, rotulo, children }: { className: string; rotulo: s
   );
 }
 
-export default function MapaTatico() {
+function MapaTaticoDemo() {
   const perfil = usePerfil();
   const tema = useTema();
   const [visao, setVisao] = useState<Visao>('Tático 2D');
@@ -67,8 +69,10 @@ export default function MapaTatico() {
     <div className="fx-tatico">
       <div className="fx-indicadores">
         <div className="ind">
-          <div className="fx-rotulo">Pessoas na feira agora</div>
-          <div className="valor">{n(INDICADORES.pessoas)}</div>
+          <div className="fx-rotulo">Câmeras com IA (plano)</div>
+          <div className="valor">
+            {INDICADORES.camerasTotal}<small> · {INDICADORES.camerasNovas} novas</small>
+          </div>
         </div>
         <div className="ind alerta">
           <div className="fx-rotulo">Alertas ativos</div>
@@ -204,4 +208,10 @@ export default function MapaTatico() {
       </div>
     </div>
   );
+}
+
+/** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
+export default function MapaTaticoPagina() {
+  const modo = useModo();
+  return modo === 'demo' ? <MapaTaticoDemo /> : <MapaReal />;
 }

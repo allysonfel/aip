@@ -570,3 +570,74 @@
 .fx .fx-entrar-form button:disabled { opacity: 0.6; cursor: default; }
 .fx-entrar .nota { margin: 18px 0 0; color: var(--texto-3); font-size: 11px; text-align: center; }
 .fx-entrar { grid-column: 1 / -1; }
+
+/* ================================================================ modo Real / Teste */
+.fx-faixa-modo { flex: none; padding: 5px 24px; font-size: 11px; letter-spacing: 0.04em; border-bottom: 1px solid var(--linha); color: var(--texto-2); background: var(--painel); }
+.fx-faixa-modo.teste { color: var(--atencao); border-bottom-color: var(--atencao); }
+.fx-rotulo-amb { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--texto-3); margin: 4px 0 6px; }
+.fx-ambiente { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--linha-forte); border-radius: 2px; overflow: hidden; margin-bottom: 10px; }
+.fx-ambiente button { height: 28px; background: transparent; border: 0; color: var(--texto-2); font-size: 12px; cursor: pointer; }
+.fx-ambiente button + button { border-left: 1px solid var(--linha-forte); }
+.fx-ambiente button.ativo { background: var(--ciano-fundo); color: var(--ciano-texto); }
+.fx .det { font-size: 11.5px; color: var(--texto-3); }
+.fx-vazio-real { border: 1px dashed var(--linha-forte); border-radius: 4px; padding: 22px; color: var(--texto-2); max-width: 720px; }
+.fx-vazio-real strong { display: block; color: var(--texto); margin-bottom: 6px; font-size: 14px; }
+.fx-vazio-real p { font-size: 13px; line-height: 1.5; }
+.fx-aviso-real { border: 1px solid var(--atencao); border-radius: 2px; padding: 8px 12px; margin-bottom: 14px; font-size: 12.5px; color: var(--texto); background: var(--painel); }
+.fx-erro-real { color: var(--critico); font-size: 12px; margin-top: 4px; }
+
+.fx-filtros-real { display: flex; gap: 0; border: 1px solid var(--linha-forte); border-radius: 2px; width: fit-content; margin-bottom: 14px; }
+.fx-filtros-real button { height: 28px; padding: 0 12px; background: transparent; border: 0; color: var(--texto-2); font-size: 12px; cursor: pointer; }
+.fx-filtros-real button + button { border-left: 1px solid var(--linha-forte); }
+.fx-filtros-real button.ativo { background: var(--ciano-fundo); color: var(--ciano-texto); }
+.fx-lista-alertas-real { display: grid; gap: 8px; max-width: 980px; }
+.fx-alerta-real { display: grid; grid-template-columns: 168px 1fr; gap: 12px; padding: 10px; background: var(--painel); border: 1px solid var(--linha); border-left: 3px solid var(--g); border-radius: 2px; }
+.fx-alerta-real.compacto { grid-template-columns: 96px 1fr; gap: 8px; padding: 8px; margin-bottom: 6px; }
+.fx-alerta-real.feito { opacity: 0.72; border-left-color: var(--linha-forte); }
+.fx-alerta-real .miniatura { padding: 0; border: 0; background: var(--video); cursor: zoom-in; aspect-ratio: 16 / 9; border-radius: 2px; overflow: hidden; }
+.fx-alerta-real .miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fx-alerta-real .corpo { min-width: 0; display: grid; gap: 3px; align-content: start; }
+.fx-alerta-real .l1 { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+.fx-alerta-real .l1 .hora { font-weight: 400; color: var(--texto-3); font-size: 12px; }
+.fx-alerta-real .l2 { font-size: 12.5px; color: var(--texto-2); overflow-wrap: anywhere; }
+.fx-alerta-real .l2.cam { color: var(--texto-3); font-size: 11.5px; }
+.fx-alerta-real .l3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 3px; }
+.fx-alerta-real .marcado { font-size: 11px; color: var(--texto-3); }
+.fx-foto-grande { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.82); display: grid; place-items: center; cursor: zoom-out; padding: 24px; }
+.fx-foto-grande img { max-width: min(1280px, 96vw); max-height: 86vh; border-radius: 2px; }
+.fx-foto-grande span { color: #c9d1d9; font-size: 12px; margin-top: 8px; }
+
+.fx-grade-real { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; margin: 14px 0; }
+.fx-cam-real { background: var(--painel); border: 1px solid var(--linha); border-radius: 2px; padding: 10px; display: grid; gap: 8px; align-content: start; }
+.fx-cam-real.aberta { grid-column: 1 / -1; }
+.fx-cam-real .cab { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+.fx-cam-real .nome { font-weight: 600; font-size: 13px; }
+.fx-cam-real .tela { padding: 0; border: 0; background: var(--video); cursor: zoom-in; aspect-ratio: 16 / 9; border-radius: 2px; overflow: hidden; display: block; width: 100%; }
+.fx-cam-real.aberta .tela { cursor: zoom-out; }
+.fx-video-real { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+.fx-video-vazio { width: 100%; height: 100%; display: grid; place-content: center; gap: 8px; color: var(--texto-3); font-size: 12px; text-align: center; }
+.fx-video-vazio button { background: transparent; border: 1px solid var(--linha-forte); color: var(--texto-2); border-radius: 2px; font-size: 12px; padding: 3px 8px; cursor: pointer; }
+.fx-mini-real { position: relative; aspect-ratio: 16 / 9; background: var(--video); border-radius: 2px; overflow: hidden; }
+.fx-mini-real span { position: absolute; left: 6px; bottom: 5px; font-size: 11px; color: #fff; text-shadow: 0 1px 2px #000; }
+
+.fx-form-real { display: grid; gap: 8px; margin-top: 12px; }
+.fx-form-real h3 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-3); }
+.fx-form-real .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fx-form-real input:not([type='file']), .fx-form-real select, .fx-tabela select, .fx-cam-real select { height: 30px; padding: 0 8px; background: var(--painel-2); border: 1px solid var(--linha-forte); border-radius: 2px; color: var(--texto); font-size: 12.5px; flex: 1 1 220px; min-width: 0; }
+.fx-form-real .fx-btn { width: fit-content; }
+.fx-perfis-real { margin-top: 12px; font-size: 12px; color: var(--texto-2); display: grid; gap: 3px; list-style: none; padding: 0; }
+
+.fx-medida { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr); gap: 16px 24px; }
+.fx-medida .fx-tabela, .fx-medida > p { grid-column: 1 / -1; }
+.fx-medida .barras { display: grid; gap: 10px; }
+.fx-medida .rot { display: flex; justify-content: space-between; font-size: 12.5px; }
+.fx-medida .barra { position: relative; height: 8px; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 2px; margin: 4px 0 3px; }
+.fx-medida .barra span { position: absolute; inset: 0 auto 0 0; background: var(--ciano); }
+.fx-medida .barra i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--critico); }
+.fx-medida .grafico svg { width: 100%; height: 80px; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 2px; }
+.fx-medida svg polyline { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.fx-medida svg .cpu { stroke: var(--ciano); }
+.fx-medida svg .mem { stroke: var(--atencao); }
+.fx-medida svg .limite { stroke: var(--critico); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.fx-medida .det .cpu { color: var(--ciano); }
+.fx-medida .det .mem { color: var(--atencao); }

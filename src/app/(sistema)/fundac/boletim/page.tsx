@@ -1,6 +1,8 @@
 'use client';
 
 // Boletim AIP em 3 abas: Notícias (fontes locais), Panorama (resumo inteligente da semana) e Recomendações.
+import { SemDadosReais } from '@/components/fundac/real/comum';
+import { useModo } from '@/components/fundac/Shell';
 import { useState } from 'react';
 import { Abas, Caixa, PERIODO_VAZIO, Pagina, SeletorPeriodo, n, noPeriodoData, useAgora, type Periodo } from '@/components/fundac/ui';
 import { BOLETIM, CATEGORIAS_BOLETIM, PANORAMA as P, RECOMENDACOES as R, type CategoriaBoletim, type Nivel } from '@/lib/fundac/dados';
@@ -16,7 +18,7 @@ const variacao = (hoje: number, antes: number) => {
 const corNivel: Record<Nivel, string> = { NORMAL: 'var(--ok)', ELEVADO: 'var(--atencao)', ALTO: 'var(--critico)' };
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-export default function Boletim() {
+function BoletimDemo() {
   const [aba, setAba] = useState<Aba>('noticias');
   return (
     <Pagina titulo="Boletim AIP" sub="Notícias da região, panorama da semana e recomendações · conteúdo de exemplo" item="boletim">
@@ -269,4 +271,10 @@ function Recomendacoes() {
       </Caixa>
     </div>
   );
+}
+
+/** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
+export default function BoletimPagina() {
+  const modo = useModo();
+  return modo === 'demo' ? <BoletimDemo /> : <SemDadosReais titulo="Boletim AIP" item="boletim" />;
 }

@@ -1,11 +1,13 @@
 'use client';
 
 // Câmeras: grade de quadros vazios com filtros por área; código, local e status de cada câmera.
+import { CamerasReal } from '@/components/fundac/real/CamerasReal';
+import { useModo } from '@/components/fundac/Shell';
 import { useState } from 'react';
 import { Pagina, Status, VideoVazio } from '@/components/fundac/ui';
 import { CAMERAS, GRUPOS_CAMERA, type GrupoCamera } from '@/lib/fundac/dados';
 
-export default function Cameras() {
+function CamerasDemo() {
   const [grupo, setGrupo] = useState<GrupoCamera | 'Todas'>('Todas');
   const lista = CAMERAS.filter((c) => grupo === 'Todas' || c.grupo === grupo);
   const online = CAMERAS.filter((c) => c.online).length;
@@ -35,4 +37,10 @@ export default function Cameras() {
       </div>
     </Pagina>
   );
+}
+
+/** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
+export default function CamerasPagina() {
+  const modo = useModo();
+  return modo === 'demo' ? <CamerasDemo /> : <CamerasReal />;
 }

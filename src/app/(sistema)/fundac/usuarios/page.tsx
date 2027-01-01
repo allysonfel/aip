@@ -1,6 +1,8 @@
 'use client';
 
 // Usuários e permissões: contas da central e quadro de acesso por perfil.
+import { UsuariosReal } from '@/components/fundac/real/UsuariosReal';
+import { useModo } from '@/components/fundac/Shell';
 import { Fragment } from 'react';
 import { Caixa, Pagina, Status } from '@/components/fundac/ui';
 import { pode, type ItemId, type PerfilId } from '@/components/fundac/perfis';
@@ -13,11 +15,11 @@ const COLUNAS: { id: PerfilId; nome: string }[] = [
 ];
 const PAGINAS: { secao: string; itens: { id: ItemId; nome: string }[] }[] = [
   { secao: 'Operação', itens: [{ id: 'mapa', nome: 'Mapa tático' }, { id: 'indicadores', nome: 'Indicadores' }, { id: 'alertas', nome: 'Alertas' }, { id: 'busca', nome: 'Busca' }, { id: 'rastreio', nome: 'Busca › Rastreio ao vivo' }, { id: 'cameras', nome: 'Câmeras' }] },
-  { secao: 'Inteligência', itens: [{ id: 'listas', nome: 'Listas (Radar AIP e Lista negra)' }, { id: 'veiculos', nome: 'Veículos' }, { id: 'movimento', nome: 'Movimento' }, { id: 'boletim', nome: 'Boletim AIP' }] },
+  { secao: 'Inteligência', itens: [{ id: 'listas', nome: 'Listas (Radar AIP e Lista negra)' }, { id: 'veiculos', nome: 'Veículos' }, { id: 'boletim', nome: 'Boletim AIP' }] },
   { secao: 'Gestão', itens: [{ id: 'feirantes', nome: 'Feirantes' }, { id: 'ocorrencias', nome: 'Ocorrências' }, { id: 'usuarios', nome: 'Usuários e permissões' }] },
 ];
 
-export default function Usuarios() {
+function UsuariosDemo() {
   const total = (id: PerfilId) => PAGINAS.flatMap((s) => s.itens).filter((i) => pode(id, i.id)).length;
   return (
     <Pagina titulo="Usuários e permissões" sub="Contas com acesso à central e o que cada perfil pode ver" item="usuarios">
@@ -67,4 +69,10 @@ export default function Usuarios() {
       </div>
     </Pagina>
   );
+}
+
+/** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
+export default function UsuariosPagina() {
+  const modo = useModo();
+  return modo === 'demo' ? <UsuariosDemo /> : <UsuariosReal />;
 }

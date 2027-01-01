@@ -1,6 +1,8 @@
 'use client';
 
 // Ocorrências: tabela com situação e responsável; ao clicar, detalhe com vídeo (vazio), linha do tempo e exportação em PDF.
+import { OcorrenciasReal } from '@/components/fundac/real/OcorrenciasReal';
+import { useModo } from '@/components/fundac/Shell';
 import { useState } from 'react';
 import { IcExportar } from '@/components/fundac/Icones';
 import { Pagina, Status, VideoVazio } from '@/components/fundac/ui';
@@ -31,7 +33,7 @@ h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}.
   w.print();
 }
 
-export default function Ocorrencias() {
+function OcorrenciasDemo() {
   const [sel, setSel] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<SituacaoOcorrencia | ''>('');
   const lista = OCORRENCIAS.filter((x) => !filtro || x.situacao === filtro);
@@ -95,4 +97,10 @@ export default function Ocorrencias() {
       {!o && <p style={{ color: 'var(--texto-3)', fontSize: 12, marginTop: 10 }}>Clique em uma ocorrência para ver o detalhe.</p>}
     </Pagina>
   );
+}
+
+/** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
+export default function OcorrenciasPagina() {
+  const modo = useModo();
+  return modo === 'demo' ? <OcorrenciasDemo /> : <OcorrenciasReal />;
 }

@@ -1,10 +1,12 @@
 'use client';
 
 // Veículos: entradas, saídas, permanência, tipos e fluxo por horário (dados de exemplo).
+import { SemDadosReais } from '@/components/fundac/real/comum';
+import { useModo } from '@/components/fundac/Shell';
 import { BarrasHora, Caixa, Kpi, Pagina, n } from '@/components/fundac/ui';
 import { VEICULOS as V } from '@/lib/fundac/dados';
 
-export default function Veiculos() {
+function VeiculosDemo() {
   const total = V.porTipo.reduce((s, t) => s + t.n, 0);
   return (
     <Pagina titulo="Veículos" sub="Leitura de placas no Portão 11 e no estacionamento" item="veiculos">
@@ -48,4 +50,10 @@ export default function Veiculos() {
       </div>
     </Pagina>
   );
+}
+
+/** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
+export default function VeiculosPagina() {
+  const modo = useModo();
+  return modo === 'demo' ? <VeiculosDemo /> : <SemDadosReais titulo="Veículos" item="veiculos" texto="A leitura de placas ainda não está ligada às câmeras. Nesta etapa a IA só encontra e acompanha os veículos na tela Câmeras." />;
 }

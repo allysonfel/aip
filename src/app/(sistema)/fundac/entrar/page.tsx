@@ -2,7 +2,7 @@ import { LogoAIP } from '@/components/shopping/Logo';
 import { destinoFundac } from '@/lib/fundac/acesso';
 import { Formulario } from './Formulario';
 
-// Entrada da central (acesso de demonstração). A barra lateral não aparece aqui (ver Shell).
+// Entrada da central (conta real ou de demonstração; cada uma entra no seu modo). A barra lateral não aparece aqui (ver Shell).
 export default async function EntrarFundac({ searchParams }: { searchParams: Promise<{ volta?: string }> }) {
   const { volta } = await searchParams;
   return (
@@ -17,7 +17,7 @@ export default async function EntrarFundac({ searchParams }: { searchParams: Pro
         <h1>Central de monitoramento</h1>
         <p className="sub">Feira da Sulanca · FUNDAC</p>
         <Formulario volta={destinoFundac(volta)} />
-        <p className="nota">Acesso de demonstração · dados de exemplo</p>
+        <p className="nota">Conta cadastrada: modo Real. Conta de demonstração: dados de exemplo.</p>
       </div>
     </main>
   );

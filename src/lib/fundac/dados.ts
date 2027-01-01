@@ -1,3 +1,5 @@
+import PLANO from './cameras-plano.json';
+
 // Dados de EXEMPLO da central da Feira da Sulanca (FUNDAC). Fictícios, mas coerentes com a feira:
 // Portões 01 a 12, Quadras A a D, Transversais 1 a 14, Estacionamento, ADM e Camelódromo.
 // Nada aqui vem de câmera real; a integração entra numa próxima etapa.
@@ -57,61 +59,26 @@ export const HISTORICO_ALERTAS: Alerta[] = [
 
 // lng/lat: ponto aproximado do local informado no app (para o mapa tático)
 export const DENUNCIAS = [
-  { id: 'D-0412', titulo: 'Movimentação suspeita perto da banca', local: 'Quadra B · Rua 14', hora: '14:47', origem: 'App do feirante', lng: -35.971879, lat: -8.293756 },
+  { id: 'D-0412', titulo: 'Mercadoria furtada da banca', local: 'Quadra B · Rua 14', hora: '14:47', origem: 'App do feirante', lng: -35.971879, lat: -8.293756 },
   { id: 'D-0411', titulo: 'Porta de box arrombada', local: 'Quadra D · Rua 30', hora: '14:26', origem: 'App do feirante', lng: -35.970954, lat: -8.293859 },
   { id: 'D-0410', titulo: 'Venda ambulante bloqueando a passagem', local: 'Quadra A · Transv. 6', hora: '13:58', origem: 'App do feirante', lng: -35.972408, lat: -8.293713 },
 ];
 
-export const INDICADORES = { pessoas: 8742, alertasAtivos: FILA_ALERTAS.length, camerasOnline: 128, camerasTotal: 131, veiculos: 214, vagas: 380 };
+// Plano da proposta: 145 câmeras com IA = 88 novas (71 em pontos novos + 17 substituições) + 57 existentes aproveitadas.
+export const INDICADORES = { alertasAtivos: FILA_ALERTAS.length, camerasOnline: 142, camerasTotal: 145, camerasNovas: 88, veiculos: 214, vagas: 380 };
 
 // ------------------------------------------------------------------ câmeras
 export type GrupoCamera = 'Portões' | 'Quadra A' | 'Quadra B' | 'Quadra C' | 'Quadra D' | 'Estacionamento' | 'Avenida' | 'ADM';
 export const GRUPOS_CAMERA: GrupoCamera[] = ['Portões', 'Quadra A', 'Quadra B', 'Quadra C', 'Quadra D', 'Estacionamento', 'Avenida', 'ADM'];
 export type Camera = { codigo: string; local: string; grupo: GrupoCamera; online: boolean };
 
-const quadraDaRua = (n: number): GrupoCamera => (n <= 9 ? 'Quadra A' : n <= 18 ? 'Quadra B' : n <= 27 ? 'Quadra C' : 'Quadra D');
-const p2 = (n: number) => String(n).padStart(2, '0');
+// As 145 câmeras do plano (mesmo arquivo do mapa). No modo Demonstração, três aparecem offline de exemplo.
 const OFFLINE = new Set(['C01-36', 'P10-S', 'QB16-01']);
-
+const GRUPOS = new Set<string>(GRUPOS_CAMERA);
 function montarCameras(): Camera[] {
-  const l: Camera[] = [];
-  const add = (codigo: string, local: string, grupo: GrupoCamera) => l.push({ codigo, local, grupo, online: !OFFLINE.has(codigo) });
-  // portões: 2 câmeras novas por portão
-  for (let n = 1; n <= 12; n++) {
-    add(`P${p2(n)}-E`, `Portão ${p2(n)} · vão do portão`, 'Portões');
-    add(`P${p2(n)}-S`, `Portão ${p2(n)} · dentro da feira`, 'Portões');
-  }
-  // transversais com câmera: 5 aparelhos de lente dupla em cada (T00, T03, T06, T09, T11) e 3 na T14
-  const ruasT = [4, 12, 20, 28, 36];
-  for (const t of [0, 3, 6, 9, 11]) ruasT.forEach((r, i) => add(`T${p2(t)}-${i + 1}`, `${t === 0 ? 'Corredor norte' : `Transv. ${t}`} · Rua ${p2(r)}`, quadraDaRua(r)));
-  [22, 29, 36].forEach((r, i) => add(`T14-${i + 1}`, `Corredor sul · Rua ${p2(r)}`, quadraDaRua(r)));
-  // complemento: verticais nas avenidas
-  const comp: [string, string][] = [
-    ['C01-03', 'Rua 01 · Corredor norte–Transv. 3'], ['C01-36', 'Rua 01 · Transv. 3–6'], ['C01-69', 'Rua 01 · Transv. 6–9'], ['C01-911', 'Rua 01 · Transv. 9–11'],
-    ['C10-36', 'Rua 10 · Transv. 3–6'], ['C19-36', 'Rua 19 · Transv. 3–6'], ['C19-69', 'Rua 19 · Transv. 6–9'], ['C19-911', 'Rua 19 · Transv. 9–11'],
-    ['C28-36', 'Rua 28 · Transv. 3–6'], ['C28-69', 'Rua 28 · Transv. 6–9'], ['C28-1114', 'Rua 28 · Transv. 11–Corredor sul'],
-    ['CLJ-36', 'Corredor das lojas · Transv. 3–6'], ['CLJ-69', 'Corredor das lojas · Transv. 6–9'], ['CLJ-1114', 'Corredor das lojas · Transv. 11–sul'],
-  ];
-  for (const [c, local] of comp) add(c, local, 'Avenida');
-  // estacionamento
-  add('EN-L1', 'Estacionamento · entrada de veículos (Portão 11)', 'Estacionamento');
-  add('EN-P1', 'Estacionamento · pista central oeste', 'Estacionamento');
-  add('EN-P2', 'Estacionamento · pista central', 'Estacionamento');
-  add('EN-P3', 'Estacionamento · pista central leste', 'Estacionamento');
-  add('EN-C1', 'Estacionamento · cerca sul oeste', 'Estacionamento');
-  add('EN-C2', 'Estacionamento · cerca sul leste', 'Estacionamento');
-  // ADM e Camelódromo
-  for (const [c, local] of [['ESC-02', 'ADM · entrada'], ['ESC-03', 'ADM · lateral norte'], ['ESC-05', 'ADM · pátio'], ['ESC-06', 'ADM · lateral sul'], ['ESC-07', 'ADM · acesso restrito'], ['ESC-08', 'ADM · corredor'], ['CML-01', 'Camelódromo · entrada']] as const) add(c, local, 'ADM');
-  // câmeras que já existem nas quadras (completam 131)
-  let k = 0;
-  while (l.length < 131) {
-    const rua = 2 + ((k * 7) % 34);
-    const t = [2, 4, 5, 7, 8, 10, 12, 13][k % 8];
-    const g = quadraDaRua(rua);
-    add(`Q${g.slice(-1)}${p2(rua)}-${p2(1 + Math.floor(k / 34))}`, `${g} · Rua ${p2(rua)} × Transv. ${t}`, g);
-    k++;
-  }
-  return l;
+  return (PLANO as { codigo: string; local: string | null; grupo: string }[]).map((c) => ({
+    codigo: c.codigo, local: c.local ?? '', grupo: (GRUPOS.has(c.grupo) ? c.grupo : 'ADM') as GrupoCamera, online: !OFFLINE.has(c.codigo),
+  }));
 }
 export const CAMERAS: Camera[] = montarCameras();
 
@@ -156,35 +123,6 @@ export const VEICULOS = {
   ],
 };
 
-// ------------------------------------------------------------------ movimento
-// Pessoas por portão hoje e no mesmo dia da semana anterior (comparação).
-export const MOVIMENTO = {
-  porPortao: [
-    { portao: 'Portão 01', entradas: 1840, saidas: 1512, anterior: 1765 },
-    { portao: 'Portão 02', entradas: 3120, saidas: 2788, anterior: 2894 },
-    { portao: 'Portão 03', entradas: 1406, saidas: 1290, anterior: 1452 },
-    { portao: 'Portão 04', entradas: 2215, saidas: 1987, anterior: 2048 },
-    { portao: 'Portão 05', entradas: 1978, saidas: 1830, anterior: 1903 },
-    { portao: 'Portão 06', entradas: 1102, saidas: 1011, anterior: 1187 },
-    { portao: 'Portão 07', entradas: 1654, saidas: 1497, anterior: 1590 },
-    { portao: 'Portão 08', entradas: 988, saidas: 902, anterior: 1021 },
-    { portao: 'Portão 09', entradas: 1267, saidas: 1140, anterior: 1198 },
-    { portao: 'Portão 10', entradas: 744, saidas: 690, anterior: 812 },
-    { portao: 'Portão 11', entradas: 1530, saidas: 1366, anterior: 1406 },
-    { portao: 'Portão 12', entradas: 812, saidas: 745, anterior: 779 },
-  ],
-  porHora: [320, 1180, 2460, 3310, 3020, 2540, 2210, 1980, 1620, 1240, 810, 390],
-  porHoraAnterior: [290, 1050, 2310, 3180, 3090, 2410, 2050, 1890, 1570, 1180, 760, 330],
-  horaInicial: 5,
-  diaAnterior: 'terça, 01/12',
-  rondas: [
-    { horario: '15:00–15:30', trecho: 'Portão 02 → Transv. 3 → Quadra B (Ruas 10–18) → Transv. 6', motivo: 'Maior fluxo de entrada do dia (+8% sobre a semana passada)' },
-    { horario: '15:30–16:00', trecho: 'Quadra C · Transv. 6 → Transv. 9 → Camelódromo', motivo: '2 alertas de briga/correria nas últimas 48 h' },
-    { horario: '16:00–16:30', trecho: 'Quadra A · Rua 01 → Corredor norte → Portão 04', motivo: 'Furtos de celular registrados no Boletim AIP para o horário' },
-    { horario: '17:30–18:00', trecho: 'Estacionamento → Portão 11 → ADM', motivo: 'Veículos após o fechamento (3 casos na semana)' },
-  ],
-};
-
 // ------------------------------------------------------------------ boletim AIP (exemplos)
 // `horasAtras` é relativo ao momento em que a página abre, para os filtros de período fazerem sentido.
 export const CATEGORIAS_BOLETIM = ['Operação policial', 'Furto/roubo', 'Golpe', 'Trânsito/evento'] as const;
@@ -210,14 +148,12 @@ export const PANORAMA = {
   nivel: 'ELEVADO' as Nivel,
   motivo: 'Movimento de fim de ano acima da média e programação de Natal no Pátio do Forró no sábado.',
   resumo: [
-    'A semana passada teve 11% mais pessoas nos portões e 8% menos alertas que a anterior.',
+    'A semana passada teve 8% menos alertas que a anterior.',
     'Os furtos no estacionamento caíram depois do reforço das câmeras EN-P1 a EN-P3 nas primeiras horas.',
     'Aglomeração segue concentrada na Transv. 6 (Quadra C) entre 9 h e 11 h.',
     'Começo do mês e 13º salário tendem a aumentar o fluxo de compradores e de ônibus de excursão.',
   ],
   tendencias: [
-    { tipo: 'atencao' as const, descricao: 'Fluxo acima de 30 mil pessoas no sábado (12/12), com pico entre 8 h e 10 h nos Portões 02 e 04.', probabilidade: 80, confianca: 'Alta', base: 'Começo do mês + 13º salário + histórico dos sábados de dezembro de 2025' },
-    { tipo: 'atencao' as const, descricao: 'Saída mais lenta pelos Portões 01 e 02 no sábado, das 17 h às 19 h.', probabilidade: 70, confianca: 'Média', base: 'Evento no Pátio do Forró + histórico de sábados com evento no centro' },
     { tipo: 'atencao' as const, descricao: 'Aglomeração na Transv. 6 (Quadra C) entre 9 h e 11 h na segunda e na terça.', probabilidade: 65, confianca: 'Média', base: '4 alertas de aglomeração no mesmo trecho e horário nas últimas 2 semanas' },
     { tipo: 'positiva' as const, descricao: 'Furtos no estacionamento seguem em queda (−30% em relação à média do mês).', probabilidade: 75, confianca: 'Média', base: 'Ocorrências das últimas 3 semanas depois do reforço de câmeras' },
     { tipo: 'positiva' as const, descricao: 'Menos veículos parados após o fechamento no estacionamento.', probabilidade: 60, confianca: 'Baixa', base: 'Queda de 3 para 1 caso por semana; poucos dados ainda' },
@@ -225,41 +161,38 @@ export const PANORAMA = {
   numeros: [
     { rotulo: 'Alertas', valor: 142, anterior: 154 },
     { rotulo: 'Ocorrências', valor: 23, anterior: 22 },
-    { rotulo: 'Pessoas nos portões', valor: 96420, anterior: 86870 },
     { rotulo: 'Veículos no estacionamento', valor: 7380, anterior: 6770 },
   ],
   acerto: { percentual: 72, confirmadas: 13, total: 18, periodo: 'novembro de 2026' },
   historico: [
-    { semana: '30/11 a 06/12', descricao: 'Pico acima de 25 mil pessoas no sábado', probabilidade: 75, resultado: 'Confirmou' },
     { semana: '30/11 a 06/12', descricao: 'Aglomeração na Transv. 6 entre 9 h e 11 h', probabilidade: 60, resultado: 'Confirmou' },
     { semana: '30/11 a 06/12', descricao: 'Aumento de furtos no estacionamento', probabilidade: 40, resultado: 'Não confirmou' },
-    { semana: '23/11 a 29/11', descricao: 'Fluxo maior no Portão 11 com a obra na BR-104', probabilidade: 70, resultado: 'Confirmou' },
     { semana: '23/11 a 29/11', descricao: 'Queda de alertas de câmera offline após manutenção', probabilidade: 80, resultado: 'Confirmou' },
     { semana: '16/11 a 22/11', descricao: 'Chuva concentrando público no Camelódromo', probabilidade: 55, resultado: 'Não confirmou' },
   ],
-  fontes: ['Alertas, ocorrências e contagem de pessoas da própria central', 'Leitura de placas do Portão 11 e do estacionamento', 'Denúncias do app dos feirantes', 'g1 Caruaru e Região, TV Asa Branca, rádios e blogs locais', 'Agenda de eventos da Prefeitura de Caruaru', 'Avisos da PRF e da Polícia Militar de PE'],
+  fontes: ['Alertas e ocorrências da própria central', 'Leitura de placas do Portão 11 e do estacionamento', 'Denúncias do app dos feirantes', 'g1 Caruaru e Região, TV Asa Branca, rádios e blogs locais', 'Agenda de eventos da Prefeitura de Caruaru', 'Avisos da PRF e da Polícia Militar de PE'],
 };
 
 // ------------------------------------------------------------------ boletim AIP · recomendações (geradas pelos dados do sistema)
 export const RECOMENDACOES = {
   // Rondas: geradas principalmente por denúncias do app, avisos enviados, ocorrências registradas e
-  // alertas confirmados; o fluxo de pessoas entra como fator complementar (peso menor).
+  // alertas confirmados.
   rondas: [
     { id: 'R1', trecho: 'Quadra A · Rua 06 → Transv. 3 → Rua 01 → Portão 01', quando: 'Seg a sáb · 9 h às 11 h', motivo: 'Furtos de mercadoria em boxes', origem: 'Denúncias + ocorrência', base: '2 denúncias de furto na Quadra A (app) + 1 ocorrência confirmada nesta semana (OC-2026-127)' },
     { id: 'R2', trecho: 'Quadra C · Transv. 6 (Ruas 19–27) → Transv. 9 → Camelódromo', quando: 'Seg e ter · 9 h às 11 h', motivo: 'Brigas e correria no corredor', origem: 'Ocorrência + alertas confirmados', base: '1 ocorrência de briga aberta (OC-2026-131) + 3 alertas de briga/correria confirmados em 2 semanas' },
     { id: 'R3', trecho: 'Quadra D · Ruas 30 a 33, entre Transv. 6 e 9', quando: 'Diário · 14 h às 16 h', motivo: 'Box arrombado e princípio de incêndio', origem: 'Denúncias + ocorrência', base: '2 denúncias do app (porta de box arrombada, box aberto) + 1 ocorrência de fumaça nesta semana (OC-2026-130)' },
     { id: 'R4', trecho: 'Estacionamento · pista central e cerca sul', quando: 'Seg a sáb · 5 h às 7 h', motivo: 'Furtos de celular na chegada dos ônibus', origem: 'Ocorrências + aviso enviado', base: '3 ocorrências de furto no horário este mês + aviso AV-086 enviado aos feirantes' },
-    { id: 'R5', trecho: 'Portão 02 → Transv. 3 → Quadra B (Ruas 10–18)', quando: 'Sáb · 8 h às 10 h', motivo: 'Movimento suspeito no maior fluxo da semana', origem: 'Fluxo + denúncia', base: 'Fluxo acima da média no sábado (complementar) + 1 denúncia de movimentação suspeita (D-0412)' },
+    { id: 'R5', trecho: 'Portão 02 → Transv. 3 → Quadra B (Ruas 10–18)', quando: 'Sáb · 8 h às 10 h', motivo: 'Furto de mercadoria em banca', origem: 'Denúncia', base: '1 denúncia de furto de mercadoria na Quadra B (D-0412)' },
     { id: 'R6', trecho: 'Estacionamento → Portão 11 → ADM', quando: 'Diário · 17 h 30 às 18 h', motivo: 'Veículos parados após o fechamento', origem: 'Alertas confirmados', base: '3 alertas de veículo após o fechamento confirmados na semana passada, 1 nesta semana' },
   ],
   cameras: [
     { codigo: 'T06-3', local: 'Transv. 6 · Rua 20', motivo: 'Ponto quente de aglomeração', base: '6 alertas nas últimas 2 semanas, 2 de briga/correria' },
     { codigo: 'EN-P2', local: 'Estacionamento · pista central', motivo: 'Furtos na chegada dos ônibus', base: '3 ocorrências no mês entre 5 h e 7 h' },
-    { codigo: 'P02-E', local: 'Portão 02 · vão do portão', motivo: 'Entrada de maior fluxo e reconhecimentos da Lista negra', base: '2 reconhecimentos no mês; 3.120 entradas ontem' },
+    { codigo: 'P02-E', local: 'Portão 02 · vão do portão', motivo: 'Entrada principal e correspondências da Lista negra', base: '2 correspondências no mês' },
     { codigo: 'C01-36', local: 'Rua 01 · Transv. 3–6', motivo: 'Câmera offline em área com denúncias', base: 'Offline desde 08/12 14:05; 2 denúncias do app na Quadra A na semana' },
   ],
   avisos: [
-    { id: 'AS-1', texto: 'Movimento maior no sábado (12/12). Guarde o dinheiro do caixa em local seguro e evite contar valores à vista.', publico: 'Todos', base: 'Tendência de fluxo acima de 30 mil pessoas no sábado (80%)' },
+    { id: 'AS-1', texto: 'Movimento maior no sábado (12/12). Guarde o dinheiro do caixa em local seguro e evite contar valores à vista.', publico: 'Todos', base: 'Fim de ano: sábados com a feira mais cheia' },
     { id: 'AS-2', texto: 'Atenção a furtos de celular na chegada dos ônibus, entre 5 h e 7 h.', publico: 'Quadra A, Estacionamento', base: '3 furtos no estacionamento nesse horário no mês' },
     { id: 'AS-3', texto: 'A administração não cobra taxa por mensagem. Pague só no balcão da ADM.', publico: 'Todos', base: '5 denúncias do app sobre cobrança falsa nas últimas 2 semanas' },
   ],
@@ -270,7 +203,7 @@ export type TipoNotificacao = 'Alerta crítico' | 'Denúncia do app' | 'Panorama
 export const NOTIFICACOES: { id: string; tipo: TipoNotificacao; texto: string; local: string; hora: string; lida: boolean; href: string }[] = [
   { id: 'N-12', tipo: 'Alerta crítico', texto: 'Briga/correria', local: 'Quadra C · Transv. 6', hora: '14:52', lida: false, href: '/fundac' },
   { id: 'N-11', tipo: 'Alerta crítico', texto: 'Radar AIP · reconhecimento', local: 'Portão 05', hora: '14:49', lida: false, href: '/fundac' },
-  { id: 'N-10', tipo: 'Denúncia do app', texto: 'Movimentação suspeita perto da banca', local: 'Quadra B · Rua 14', hora: '14:47', lida: false, href: '/fundac/feirantes' },
+  { id: 'N-10', tipo: 'Denúncia do app', texto: 'Mercadoria furtada da banca', local: 'Quadra B · Rua 14', hora: '14:47', lida: false, href: '/fundac/feirantes' },
   { id: 'N-09', tipo: 'Alerta crítico', texto: 'Fumaça e fogo', local: 'Quadra D · Rua 33', hora: '14:37', lida: false, href: '/fundac' },
   { id: 'N-08', tipo: 'Denúncia do app', texto: 'Porta de box arrombada', local: 'Quadra D · Rua 30', hora: '14:26', lida: false, href: '/fundac/feirantes' },
   { id: 'N-07', tipo: 'Câmera offline', texto: 'C01-36 sem sinal', local: 'Rua 01 · Transv. 3–6', hora: '14:05', lida: true, href: '/fundac/cameras' },
@@ -283,7 +216,7 @@ export const NOTIFICACOES: { id: string; tipo: TipoNotificacao; texto: string; l
 // ------------------------------------------------------------------ feirantes
 export const FEIRANTES = {
   denuncias: [
-    { id: 'D-0412', assunto: 'Movimentação suspeita perto da banca', local: 'Quadra B · Rua 14', data: '08/12 14:47', status: 'Aguardando validação' },
+    { id: 'D-0412', assunto: 'Mercadoria furtada da banca', local: 'Quadra B · Rua 14', data: '08/12 14:47', status: 'Aguardando validação' },
     { id: 'D-0411', assunto: 'Porta de box arrombada', local: 'Quadra D · Rua 30', data: '08/12 14:26', status: 'Aguardando validação' },
     { id: 'D-0405', assunto: 'Furto de mercadoria', local: 'Quadra A · Rua 06', data: '07/12 10:02', status: 'Validada' },
     { id: 'D-0401', assunto: 'Briga entre ambulantes', local: 'Portão 07', data: '06/12 16:18', status: 'Descartada' },
@@ -321,9 +254,9 @@ export const OCORRENCIAS: {
     linha: [{ hora: '14:52', texto: 'Alerta gerado pela câmera T06-3' }, { hora: '14:53', texto: 'Ocorrência aberta pelo Operador 02' }] },
   { id: 'OC-2026-130', tipo: 'Fumaça e fogo', local: 'Quadra D · Rua 33', camera: 'T09-5', dataHora: '08/12 14:37', situacao: 'Encaminhada', responsavel: 'Supervisor AIP', resumo: 'Fumaça saindo de box fechado. Brigada da feira e Corpo de Bombeiros acionados.',
     linha: [{ hora: '14:37', texto: 'Alerta de fumaça na câmera T09-5' }, { hora: '14:38', texto: 'Confirmado pelo Operador 02' }, { hora: '14:39', texto: 'Brigada da feira acionada por rádio' }, { hora: '14:44', texto: 'Encaminhada ao Corpo de Bombeiros' }] },
-  { id: 'OC-2026-129', tipo: 'Lista negra Fundac', local: 'Portão 02', camera: 'P02-E', dataHora: '08/12 14:44', situacao: 'Em análise', responsavel: 'Operador 02', resumo: 'Registro LN-0032 reconhecido na entrada. Equipe da portaria acompanhando.',
-    linha: [{ hora: '14:44', texto: 'Reconhecimento na câmera P02-E' }, { hora: '14:45', texto: 'Equipe da portaria avisada' }, { hora: '14:47', texto: 'Imagens separadas para conferência' }] },
-  { id: 'OC-2026-128', tipo: 'Denúncia do app', local: 'Quadra B · Rua 14', camera: 'T06-2', dataHora: '08/12 14:47', situacao: 'Em análise', responsavel: 'Operador 01', resumo: 'Feirante relatou movimentação suspeita perto da banca.',
+  { id: 'OC-2026-129', tipo: 'Lista negra Fundac', local: 'Portão 02', camera: 'P02-E', dataHora: '08/12 14:44', situacao: 'Em análise', responsavel: 'Operador 02', resumo: 'Correspondência com o registro LN-0032 na entrada. Equipe da portaria acompanhando.',
+    linha: [{ hora: '14:44', texto: 'Correspondência na câmera P02-E' }, { hora: '14:45', texto: 'Equipe da portaria avisada' }, { hora: '14:47', texto: 'Imagens separadas para conferência' }] },
+  { id: 'OC-2026-128', tipo: 'Denúncia do app', local: 'Quadra B · Rua 14', camera: 'T06-2', dataHora: '08/12 14:47', situacao: 'Em análise', responsavel: 'Operador 01', resumo: 'Feirante relatou mercadoria furtada da banca.',
     linha: [{ hora: '14:47', texto: 'Denúncia D-0412 recebida pelo app' }, { hora: '14:50', texto: 'Câmeras da área revisadas' }] },
   { id: 'OC-2026-127', tipo: 'Furto/roubo', local: 'Quadra A · Rua 06', camera: 'T03-1', dataHora: '07/12 10:02', situacao: 'Encerrada', responsavel: 'Operador 01', resumo: 'Furto de mercadoria em box. Suspeito identificado nas imagens e entregue à PM.',
     linha: [{ hora: '10:02', texto: 'Denúncia D-0405 recebida' }, { hora: '10:09', texto: 'Suspeito localizado na câmera T03-1' }, { hora: '10:21', texto: 'Encaminhada à Polícia Militar' }, { hora: '11:40', texto: 'Encerrada com BO registrado' }] },
@@ -331,8 +264,8 @@ export const OCORRENCIAS: {
     linha: [{ hora: '22:31', texto: 'Alerta de veículo após o fechamento' }, { hora: '22:40', texto: 'Portaria contatou o motorista' }, { hora: '23:05', texto: 'Veículo saiu; encerrada' }] },
   { id: 'OC-2026-121', tipo: 'Cerca digital', local: 'ADM · acesso restrito', camera: 'ESC-07', dataHora: '05/12 06:12', situacao: 'Encerrada', responsavel: 'Supervisor AIP', resumo: 'Entrada em área restrita da ADM. Era funcionário sem crachá; liberado.',
     linha: [{ hora: '06:12', texto: 'Alerta de cerca digital' }, { hora: '06:15', texto: 'Segurança da ADM verificou no local' }, { hora: '06:20', texto: 'Encerrada: funcionário identificado' }] },
-  { id: 'OC-2026-118', tipo: 'Lista negra Fundac', local: 'Portão 02', camera: 'P02-E', dataHora: '30/11 11:20', situacao: 'Encaminhada', responsavel: 'Supervisor AIP', resumo: 'Reconhecimento confirmado; caso encaminhado à Polícia Civil com as imagens.',
-    linha: [{ hora: '11:20', texto: 'Reconhecimento na câmera P02-E' }, { hora: '11:26', texto: 'Confirmado pelo supervisor' }, { hora: '12:05', texto: 'Relatório enviado à Polícia Civil' }] },
+  { id: 'OC-2026-118', tipo: 'Lista negra Fundac', local: 'Portão 02', camera: 'P02-E', dataHora: '30/11 11:20', situacao: 'Encaminhada', responsavel: 'Supervisor AIP', resumo: 'Correspondência confirmada; caso encaminhado à Polícia Civil com as imagens.',
+    linha: [{ hora: '11:20', texto: 'Correspondência na câmera P02-E' }, { hora: '11:26', texto: 'Confirmado pelo supervisor' }, { hora: '12:05', texto: 'Relatório enviado à Polícia Civil' }] },
 ];
 
 // ------------------------------------------------------------------ usuários
