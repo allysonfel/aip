@@ -76,6 +76,8 @@ class Entrada:
     alerta_id: int | None = None   # preenchido quando o banco grava
     ultima_atualizacao: float = 0.0
     fechada_em: float | None = None
+    tempo_dentro: float = 0.0      # tempo com os pés DE FATO dentro (a tolerância da borda não conta)
+    ultimo_passo: float | None = None
     extra: dict = field(default_factory=dict)
 
     @property
@@ -95,12 +97,14 @@ class CercaCamera:
         self.abertas: dict[int, list[Entrada]] = {}
         self.recentes: dict[int, list[Entrada]] = {}
         self.assinatura: dict[int, tuple] = {}
+        self.tids_vistos: set[int] = set()
 
     def zerar(self) -> list[Evento]:
         """Esquece todas as entradas (vídeo recomeçou, câmera reconectou, área mudou)."""
         eventos = [Evento("fim", e.extra["area"], e) for lst in self.abertas.values() for e in lst if e.alertada]
         self.abertas.clear()
         self.recentes.clear()
+        self.tids_vistos.clear()
         return eventos
 
     def _fechar(self, aid: int, e: Entrada, ts: float, eventos: list[Evento], area: dict) -> None:
@@ -116,6 +120,10 @@ class CercaCamera:
         estados: dict[int, str] = {}
         dentro_idx: set[int] = set()
         ids_atuais = {d[0] for d in dets}
+        novos = ids_atuais - self.tids_vistos   # números que a IA acabou de criar neste quadro
+        self.tids_vistos |= ids_atuais
+        if len(self.tids_vistos) > 20000:
+            self.tids_vistos = set(ids_atuais)
         vivas = set()
         for a in areas:
             aid = a["id"]
@@ -153,7 +161,7 @@ class CercaCamera:
                 if e is None:
                     if d < 0:
                         continue
-                    e = self._religar(abertas, recentes, tid, classe, ids_atuais, pe, alt, ts)
+                    e = self._religar(abertas, recentes, tid, classe, ids_atuais, pe, alt, ts) if tid in novos else None
                     if e is None:
                         e = Entrada(aid, tid, classe, ts, video_s, ts, ts, pe, alt, (x1, y1, x2, y2), conf)
                         e.extra["area"] = a
@@ -163,13 +171,18 @@ class CercaCamera:
                         e.fechada_em = None
                         e.tid = tid
                         if not e.alertada:  # ainda não tinha alerta: o tempo mínimo recomeça
-                            e.inicio, e.video_s = ts, video_s
+                            e.inicio, e.video_s, e.tempo_dentro, e.ultimo_passo = ts, video_s, 0.0, None
                         abertas.append(e)
                     else:
                         e.tid = tid
                     por_tid[tid] = e
+                passo = min(0.6, ts - e.ultimo_passo) if e.ultimo_passo is not None else 0.0
+                e.ultimo_passo = ts
                 e.ultimo_visto, e.pe, e.altura, e.caixa, e.confianca = ts, pe, alt, (x1, y1, x2, y2), conf
                 e.extra["area"] = a
+                e.extra["dentro_de_fato"] = d >= 0
+                if d >= 0:
+                    e.tempo_dentro += passo
                 if d >= -tol:
                     e.ultimo_dentro = ts
                     e.fora_desde = None
@@ -180,7 +193,7 @@ class CercaCamera:
                 if ts - e.ultimo_visto > PERDA_MAX_S or (e.fora_desde is not None and ts - e.fora_desde >= SAIDA_S):
                     abertas.remove(e)
                     self._fechar(aid, e, ts, eventos, a)
-                elif not e.alertada and e.ultimo_dentro == ts and ts - e.inicio >= minimo - 1e-3:
+                elif not e.alertada and e.ultimo_visto == ts and e.extra.get("dentro_de_fato") and e.tempo_dentro >= minimo - 1e-3:
                     e.alertada = True
                     e.ultima_atualizacao = ts
                     eventos.append(Evento("novo", a, e))
@@ -210,7 +223,8 @@ class CercaCamera:
             sumiu = ts - e.ultimo_visto
             if sumiu > (PERDA_MAX_S if e.fechada_em is None else REABRIR_S):
                 continue
-            limite = (0.5 + min(1.0, 0.35 * sumiu)) * max(alt, e.altura) if e.tid != tid else 1e9
+            # "mesmo lugar": até meia altura da pessoa (um pouco mais se ficou sumida mais tempo)
+            limite = (0.4 + min(0.3, 0.1 * sumiu)) * max(alt, e.altura) if e.tid != tid else 1e9
             d = math.dist(pe, e.pe)
             if d <= limite and d < melhor_d:
                 melhor, melhor_d = e, d
