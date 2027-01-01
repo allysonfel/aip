@@ -2,13 +2,14 @@
 // ou "buscar parecidas" a partir de uma pessoa que já apareceu. Só perfis autorizados; tudo vai para o histórico.
 // A semelhança é alta, média ou baixa: nunca diz que é a mesma pessoa com certeza.
 import { sql } from '@/lib/db';
-import { CORES, cosseno, media, mediaVetores, nivelParecida, nivelRoupa, notaParecida, notaRoupa, passagemPossivel, semCamera, type Pessoa } from '@/lib/fundac/busca';
+import { CORES, combinaCor, cosseno, media, mediaVetores, nivelParecida, nivelRoupa, notaParecida, notaRoupa, passagemPossivel, semCamera, type Pessoa } from '@/lib/fundac/busca';
 import { camerasDoModo, carregarPessoas, guardarBusca, mediasDasCameras, pessoaPorId } from '@/lib/fundac/buscaServidor';
 import { exigir, inteiro, registrar } from '@/lib/fundac/servidor';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_RESULTADOS = 60;
+const PESO_COR_ORDEM = 0.3;
 
 export async function GET() {
   const acesso = await exigir('buscar_pessoas');
@@ -64,11 +65,17 @@ export async function POST(req: Request) {
     const medias = await mediasDasCameras(teste, [...new Set([...todas, ...base].map((p) => p.camera_id))]);
     const vBase = base.filter((p) => p.vetor).map((p) => semCamera(p.vetor!, medias.get(p.camera_id)));
     const vAlvo = mediaVetores(vBase);
-    const nota = (p: Pessoa) => (vAlvo && p.vetor ? { n: cosseno(vAlvo, semCamera(p.vetor, medias.get(p.camera_id))), antiga: false } : { n: notaParecida(alvo, p), antiga: true });
+    // Ordem: vetor + concordância das cores (peso calibrado no desenvolvimento). O nível alta/média/baixa vem só do vetor.
+    const nota = (p: Pessoa) => {
+      if (!vAlvo || !p.vetor) { const n = notaParecida(alvo, p); return { n, ordem: n, antiga: true }; }
+      const n = cosseno(vAlvo, semCamera(p.vetor, medias.get(p.camera_id)));
+      const cores = combinaCor(ref.cor_cima, p.cor_cima, p.cor_cima_2) + 0.5 * combinaCor(ref.cor_baixo, p.cor_baixo, p.cor_baixo_2);
+      return { n, ordem: n + PESO_COR_ORDEM * cores, antiga: false };
+    };
     const lista = todas
       .filter((p) => !fora.has(p.id) && base.every((q) => passagemPossivel(q, p, cameras).ok))
       .map((p) => ({ p, ...nota(p) }))
-      .sort((x, y) => Number(x.antiga) - Number(y.antiga) || y.n - x.n)
+      .sort((x, y) => Number(x.antiga) - Number(y.antiga) || y.ordem - x.ordem)
       .slice(0, MAX_RESULTADOS)
       .map(({ p, n, antiga }) => ({ p, nota: n, nivel: nivelParecida(n, antiga) }));
     const filtros = { pessoaId: ref.id, trajetoId: tid ?? null, cameras: cams, de: b.de ?? null, ate: b.ate ?? null };

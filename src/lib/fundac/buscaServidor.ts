@@ -23,7 +23,7 @@ export function lerVetor(b: Buffer | Uint8Array | null | undefined): Float32Arra
 }
 
 type Linha = Omit<Pessoa, 'resumo' | 'vetor'> & { resumo: (number | string)[]; vetor: Buffer | null };
-const converter = (l: Linha): Pessoa => ({ ...l, entrou_em: new Date(l.entrou_em).toISOString(), saiu_em: new Date(l.saiu_em).toISOString(), resumo: l.resumo.map(Number), vetor: lerVetor(l.vetor) });
+const converter = (l: Linha): Pessoa => ({ ...l, id: Number(l.id), camera_id: Number(l.camera_id), entrou_em: new Date(l.entrou_em).toISOString(), saiu_em: new Date(l.saiu_em).toISOString(), resumo: l.resumo.map(Number), vetor: lerVetor(l.vetor) });
 
 /** Média dos vetores recentes de cada câmera (até 400 por câmera), para tirar o "jeito" da câmera na comparação. */
 export async function mediasDasCameras(teste: boolean, cameras: number[]): Promise<Map<number, Float32Array>> {
