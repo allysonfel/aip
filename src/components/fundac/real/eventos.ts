@@ -11,10 +11,11 @@ export type EventoFundac =
   | { tipo: 'camera'; id: number; status: string; motivo?: string }
   | { tipo: 'areas'; id: number; camera: number }
   | { tipo: 'ocorrencia'; id: number; teste: boolean; titulo: string }
+  | { tipo: 'veiculo'; id: number; teste: boolean; camera: number }
   | { tipo: 'conectado' };
 export type AlertaReal = {
   id: number; tipo: string; gravidade: 'critico' | 'alto' | 'atencao'; descricao: string; status: 'aberto' | 'confirmado' | 'descartado' | 'acionado';
-  camera_id: number | null; camera: string | null; area_id: number | null; area: string | null; criado_em: string; objeto: { classe?: string; numero?: number; video_s?: number | null } | null; teste: boolean;
+  camera_id: number | null; camera: string | null; area_id: number | null; area: string | null; criado_em: string; objeto: { classe?: string; numero?: number; video_s?: number | null; veiculo_id?: number; placa_lida?: string; placa_lista?: string; resultado?: 'confirmada' | 'possivel' } | null; teste: boolean;
   entrou_em: string | null; saiu_em: string | null; duracao_s: number | null; espera_s: number | null; ocorrencia_id: number | null;
   marcacao: { resultado: 'certo' | 'errado'; motivo: string | null; por: string | null; em: string } | null;
 };

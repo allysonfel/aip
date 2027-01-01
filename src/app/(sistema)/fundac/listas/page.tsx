@@ -1,7 +1,7 @@
 'use client';
 
 // Listas (acesso restrito): Radar AIP e Lista negra Fundac. Sem fotos reais: o quadro fica vazio.
-import { SemDadosReais } from '@/components/fundac/real/comum';
+import { ListaFundacReal } from '@/components/fundac/real/PlacasReal';
 import { useModo } from '@/components/fundac/Shell';
 import { useState } from 'react';
 import { IcCadeado, IcImagem } from '@/components/fundac/Icones';
@@ -95,5 +95,5 @@ function ListasDemo() {
 /** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
 export default function ListasPagina() {
   const modo = useModo();
-  return modo === 'demo' ? <ListasDemo /> : <SemDadosReais titulo="Listas" item="listas" texto="A lista de restrição ainda não está ligada às câmeras. O Radar fica só no modo Demonstração por enquanto." />;
+  return modo === 'demo' ? <ListasDemo /> : <ListaFundacReal />;
 }

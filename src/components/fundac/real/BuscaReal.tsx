@@ -83,7 +83,7 @@ function Cartao({ p, children }: { p: Resultado; children?: React.ReactNode }) {
 }
 
 /** Caminho no mapa: as câmeras com posição e as passagens confirmadas, em ordem. */
-function MapaTrajeto({ t }: { t: Trajeto }) {
+export function MapaTrajeto({ t }: { t: { cameras: Trajeto['cameras']; linha: { id: number; camera_id: number }[] } }) {
   const pontos = t.cameras;
   const usadas = new Set(t.linha.map((l) => l.camera_id));
   if (pontos.length < 1 || !t.linha.some((l) => pontos.some((c) => c.id === l.camera_id))) {
@@ -133,7 +133,7 @@ function MapaTrajeto({ t }: { t: Trajeto }) {
   );
 }
 
-export function BuscaReal() {
+export function BuscaReal({ topo }: { topo?: React.ReactNode } = {}) {
   const perfil = usePerfil();
   const podeOcorrencia = pode(perfil, 'ocorrencias');
   const [op, setOp] = useState<Opcoes | null>(null);
@@ -232,6 +232,7 @@ export function BuscaReal() {
 
   return (
     <Pagina titulo="Busca" sub="Pela aparência da roupa · sem rosto e sem nome" item="busca">
+      {topo}
       <p className="fx-busca-aviso">A busca compara só a aparência da roupa (cores, mochila/bolsa e chapéu/boné). Pessoas diferentes podem se vestir igual: a semelhança <b>nunca</b> confirma que é a mesma pessoa. Confirme olhando as fotos.</p>
       {erro && <div className="fx-erro-real" role="alert">{erro}</div>}
       {aviso && <div className="fx-ok-real" role="status">{aviso}</div>}

@@ -67,6 +67,7 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
     }
   };
   const cerca = a.tipo === 'Cerca digital';
+  const placa = a.tipo === 'Placa em atenção' && a.objeto?.veiculo_id ? a.objeto : null;
   const aindaDentro = cerca && !a.saiu_em;
   return (
     <div className={`fx-alerta-real${a.status !== 'aberto' ? ' feito' : ''}${compacto ? ' compacto' : ''}`} style={{ ['--g' as string]: `var(--${a.gravidade})` }}>
@@ -81,6 +82,14 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
         </div>
         <div className="l2">{a.descricao}</div>
         <div className="l2 cam">{a.camera ?? 'Câmera apagada'}{a.teste ? ' · Vídeo de teste' : ''}</div>
+        {placa && (
+          <div className="l2 fx-alerta-placa">
+            <span className={`fx-placa-estado ${placa.resultado === 'confirmada' ? 'alerta' : 'possivel'}`}>{placa.resultado === 'confirmada' ? 'Leitura confirmada' : 'Possível · não confirmada'}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- recorte da placa (só para quem está logado) */}
+            <img src={`/api/fundac/veiculos/${placa.veiculo_id}/foto?tipo=placa`} alt={`Recorte da placa lida como ${placa.placa_lida || 'não legível'}`} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+            <span className="num">Passou {a.entrou_em ? dataHora(a.entrou_em) : '—'}</span>
+          </div>
+        )}
         {cerca && (
           <div className="l2 cam num">
             Entrou {a.entrou_em ? dataHora(a.entrou_em) : '—'} · {aindaDentro ? 'ainda dentro, ' : 'ficou '}{tempoTexto(a.duracao_s)}
@@ -93,7 +102,9 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
           {podeMarcar && (
             <div className="fx-acoes-txt">
               <button type="button" className="forte" disabled={ocupado} onClick={() => agir(`/api/fundac/alertas/${a.id}/marcar`, { resultado: 'certo' })}>Certo</button>
-              <button type="button" disabled={ocupado} aria-expanded={motivos} onClick={() => setMotivos((m) => !m)}>Errado</button>
+              {placa
+                ? <button type="button" disabled={ocupado} title="A placa da foto não é a da lista" onClick={() => agir(`/api/fundac/alertas/${a.id}/marcar`, { resultado: 'errado', motivo: 'outro' })}>Errado</button>
+                : <button type="button" disabled={ocupado} aria-expanded={motivos} onClick={() => setMotivos((m) => !m)}>Errado</button>}
               {a.status !== 'acionado' && a.status !== 'descartado' && (
                 <button type="button" disabled={ocupado} title="Só registra que a equipe foi acionada. Não liga nem manda mensagem." onClick={() => agir(`/api/fundac/alertas/${a.id}/status`, { status: 'acionado' })}>Acionado</button>
               )}

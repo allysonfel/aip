@@ -9,7 +9,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const r = await sql<{ id: number; nome: string; teste: boolean; fonte: string }[]>`select id, nome, teste, fonte from fundac_cameras where id = ${id ?? 0}`;
   const cam = r[0];
   if (!id || !cam) return Response.json({ erro: 'Câmera não encontrada.' }, { status: 404 });
-  const b = (await req.json().catch(() => ({}))) as { nome?: string; area?: string; codigo_plano?: string | null; ligada?: boolean; endereco?: string; video_id?: number; lat?: number | null; lng?: number | null; mesma_area?: number[] };
+  const b = (await req.json().catch(() => ({}))) as { nome?: string; area?: string; codigo_plano?: string | null; ligada?: boolean; endereco?: string; video_id?: number; lat?: number | null; lng?: number | null; mesma_area?: number[]; leitura_placas?: boolean; sentido_placas?: string | null };
   const mudou: Record<string, unknown> = {};
   if (typeof b.nome === 'string' && b.nome.trim()) { await sql`update fundac_cameras set nome = ${b.nome.trim().slice(0, 80)} where id = ${id}`; mudou.nome = b.nome.trim(); }
   if (typeof b.area === 'string') { await sql`update fundac_cameras set area = ${b.area.trim().slice(0, 80)} where id = ${id}`; mudou.area = b.area.trim(); }
@@ -20,6 +20,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if ((la != null && (!Number.isFinite(la) || Math.abs(la) > 90)) || (ln != null && (!Number.isFinite(ln) || Math.abs(ln) > 180))) return Response.json({ erro: 'Posição inválida.' }, { status: 400 });
     await sql`update fundac_cameras set lat = ${la}, lng = ${ln} where id = ${id}`;
     mudou.posicao = la != null && ln != null ? 'definida' : 'apagada';
+  }
+  // leitura de placas (etapa 4): só nas câmeras marcadas; entrada/saída só quando a câmera for configurada para isso
+  if (typeof b.leitura_placas === 'boolean') { await sql`update fundac_cameras set leitura_placas = ${b.leitura_placas} where id = ${id}`; mudou.leitura_placas = b.leitura_placas; }
+  if (b.sentido_placas !== undefined) {
+    const s = b.sentido_placas === 'entrada' || b.sentido_placas === 'saida' ? b.sentido_placas : null;
+    await sql`update fundac_cameras set sentido_placas = ${s} where id = ${id}`;
+    mudou.sentido_placas = s ?? 'não configurado';
   }
   if (Array.isArray(b.mesma_area)) {
     const ids = [...new Set(b.mesma_area.map((x) => inteiro(x)).filter((x): x is number => x != null && x !== id))].slice(0, 20);

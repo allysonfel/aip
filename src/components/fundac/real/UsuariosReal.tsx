@@ -19,14 +19,16 @@ export function UsuariosReal() {
   const [hist, setHist] = useState<H[]>([]);
   const [dias, setDias] = useState<number | ''>('');
   const [diasBusca, setDiasBusca] = useState<number | ''>('');
+  const [diasPlacas, setDiasPlacas] = useState<number | ''>('');
   const [novo, setNovo] = useState({ nome: '', login: '', perfil: 'operador' });
   const [msg, setMsg] = useState('');
   const carregar = useCallback(async () => {
-    const [u, h, c] = await Promise.all([api<{ usuarios: U[] }>('/api/fundac/usuarios'), api<{ historico: H[] }>('/api/fundac/historico'), api<{ retencaoFotosDias: number; retencaoPessoasDias: number }>('/api/fundac/config')]);
+    const [u, h, c] = await Promise.all([api<{ usuarios: U[] }>('/api/fundac/usuarios'), api<{ historico: H[] }>('/api/fundac/historico'), api<{ retencaoFotosDias: number; retencaoPessoasDias: number; retencaoVeiculosDias: number }>('/api/fundac/config')]);
     if (u.usuarios) setUsuarios(u.usuarios);
     if (h.historico) setHist(h.historico);
     if (c.retencaoFotosDias) setDias(c.retencaoFotosDias);
     if (c.retencaoPessoasDias) setDiasBusca(c.retencaoPessoasDias);
+    if (c.retencaoVeiculosDias) setDiasPlacas(c.retencaoVeiculosDias);
   }, []);
   useEffect(() => { void carregar(); }, [carregar]);
   const criar = async () => {
@@ -43,6 +45,7 @@ export function UsuariosReal() {
     await carregar();
   };
   const salvarDiasBusca = async () => { const j = await api('/api/fundac/config', 'PATCH', { retencaoPessoasDias: Number(diasBusca) }); setMsg(j.erro ?? 'Prazo da busca salvo.'); await carregar(); };
+  const salvarDiasPlacas = async () => { const j = await api('/api/fundac/config', 'PATCH', { retencaoVeiculosDias: Number(diasPlacas) }); setMsg(j.erro ?? 'Prazo das placas salvo.'); await carregar(); };
   const salvarDias = async () => { const j = await api('/api/fundac/config', 'PATCH', { retencaoFotosDias: Number(dias) }); setMsg(j.erro ?? 'Prazo salvo.'); await carregar(); };
   return (
     <Pagina titulo="Usuários e permissões" sub="Modo Real · contas com senha protegida" item="usuarios">
@@ -96,6 +99,17 @@ export function UsuariosReal() {
             <button type="button" className="fx-btn" onClick={salvarDiasBusca}>Salvar</button>
           </div>
           <p className="det">O motor apaga sozinho. O que virou ocorrência fica guardado. Cada busca fica no histórico com quem buscou, o quê e quando.</p>
+        </div>
+      </Caixa>
+      <Caixa titulo="Leitura de placas">
+        <div className="fx-form-real">
+          <div className="linha">
+            <label htmlFor="fx-dias-placas">Apagar as passagens de veículos (placa e fotos) depois de</label>
+            <input id="fx-dias-placas" type="number" min={1} max={365} value={diasPlacas} onChange={(e) => setDiasPlacas(e.target.value ? Number(e.target.value) : '')} style={{ maxWidth: 90 }} />
+            <span>dias</span>
+            <button type="button" className="fx-btn" onClick={salvarDiasPlacas}>Salvar</button>
+          </div>
+          <p className="det">A placa serve só para a segurança da feira: o sistema não consulta dono, endereço nem nenhum serviço externo. O motor apaga sozinho; o que virou ocorrência fica guardado.</p>
         </div>
       </Caixa>
       <Caixa titulo="Histórico (quem fez o quê)">

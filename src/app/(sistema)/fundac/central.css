@@ -758,3 +758,28 @@
   .fx-busca-campos select, .fx-busca-campos input { min-width: 0; width: 100%; }
   .fx-busca-foto .pontos button { width: 22px; height: 22px; }
 }
+
+/* ---------- etapa 4: leitura de placas (modo Real/Teste) ---------- */
+.fx-placa-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 10px; }
+.fx-placa-cartao { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; padding: 8px; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 2px; }
+.fx-placa-cartao .fotos { display: grid; gap: 6px; align-content: start; }
+.fx-placa-cartao .fotos button { padding: 0; border: 0; background: var(--video); border-radius: 2px; overflow: hidden; cursor: zoom-in; display: block; }
+.fx-placa-cartao .fotos img { width: 100%; display: block; object-fit: contain; max-height: 110px; }
+.fx-placa-cartao .fotos .recorte img { max-height: 48px; background: #fff; }
+.fx-placa-cartao .info { display: grid; gap: 4px; align-content: start; min-width: 0; font-size: 12.5px; }
+.fx-placa-cartao .l1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fx-placa-cartao .ordem { font-size: 12px; color: var(--ciano-texto); }
+.fx-placa-cartao .l2 { color: var(--texto-2); overflow-wrap: anywhere; }
+.fx-placa { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 15px; font-weight: 700; letter-spacing: .08em; padding: 1px 6px; border: 1.5px solid var(--texto); border-radius: 3px; background: var(--painel); color: var(--texto); }
+.fx-placa.vazia { font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0; border-style: dashed; color: var(--texto-3); }
+.fx-placa .duvida { color: var(--critico); text-decoration: underline dotted; }
+.fx-placa .parecido { color: var(--atencao); text-decoration: underline dotted; }
+.fx-placa-estado { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 6px; border: 1px solid currentColor; border-radius: 2px; }
+.fx-placa-estado.lida, .fx-placa-estado.corrigida { color: var(--ok); }
+.fx-placa-estado.possivel, .fx-placa-estado.parcial { color: var(--atencao); }
+.fx-placa-estado.nao_legivel { color: var(--texto-3); }
+.fx-placa-estado.alerta { color: var(--critico); }
+.fx-placas-cam { align-items: center; }
+.fx-placas-cam label { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; }
+.fx-alerta-placa { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fx-alerta-placa img { height: 34px; background: #fff; border-radius: 2px; }

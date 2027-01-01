@@ -84,7 +84,7 @@ export async function camerasDoModo(teste: boolean): Promise<Camera[]> {
   });
 }
 
-export async function guardarBusca(usuarioId: number, teste: boolean, tipo: 'roupa' | 'parecidas', filtros: Record<string, unknown>, resultados: number) {
+export async function guardarBusca(usuarioId: number, teste: boolean, tipo: 'roupa' | 'parecidas' | 'placa', filtros: Record<string, unknown>, resultados: number) {
   const h = await headers();
   const ip = (h.get('x-forwarded-for') ?? '').split(',')[0].trim() || h.get('x-real-ip') || null;
   await sql`insert into fundac_buscas (usuario_id, teste, tipo, filtros, resultados, ip) values (${usuarioId}, ${teste}, ${tipo}, ${sql.json(filtros as never)}, ${resultados}, ${ip})`;

@@ -13,6 +13,7 @@ import { useEvento } from './eventos';
 export type CameraReal = {
   id: number; nome: string; area: string; codigo_plano: string | null; fonte: 'rtsp' | 'video'; tem_endereco: boolean; video_id: number | null; video_nome: string | null;
   teste: boolean; ligada: boolean; status: 'online' | 'offline' | 'conectando' | 'desligada'; status_em: string | null; fps: number | null; largura: number | null; altura: number | null;
+  leitura_placas?: boolean; sentido_placas?: 'entrada' | 'saida' | null;
 };
 type Video = { id: number; nome: string; duracao_s: number | null; largura: number | null; altura: number | null; origem: string | null; licenca: string | null; autor: string | null; observacao: string | null; cameras: number };
 
@@ -243,6 +244,11 @@ export function CamerasReal() {
     else if (j.desligadas?.length) setAviso('Só um vídeo de teste fica ligado por vez: o que estava ligado foi desligado.');
     await carregar();
   };
+  const placas = async (c: CameraReal, corpo: { leitura_placas?: boolean; sentido_placas?: string | null }) => {
+    const j = await api(`/api/fundac/cameras/${c.id}`, 'PATCH', corpo);
+    if (j.erro) setAviso(j.erro);
+    await carregar();
+  };
   const apagar = async (c: CameraReal) => {
     if (!confirm(`Apagar a câmera "${c.nome}"? Os alertas dela continuam no histórico.`)) return;
     await api(`/api/fundac/cameras/${c.id}`, 'DELETE');
@@ -277,6 +283,19 @@ export function CamerasReal() {
                 <button type="button" onClick={() => setCerca(c.id)}>Cerca digital</button>
                 {admin && <button type="button" onClick={() => apagar(c)}>Apagar</button>}
               </div>
+              {admin && (
+                <div className="fx-acoes-txt fx-placas-cam">
+                  <label><input type="checkbox" checked={!!c.leitura_placas} onChange={(e) => placas(c, { leitura_placas: e.target.checked })} /> Ler placas</label>
+                  {c.leitura_placas && (
+                    <select aria-label="Sentido das passagens" value={c.sentido_placas ?? ''} onChange={(e) => placas(c, { sentido_placas: e.target.value || null })}>
+                      <option value="">Sem entrada/saída</option>
+                      <option value="entrada">Câmera de entrada</option>
+                      <option value="saida">Câmera de saída</option>
+                    </select>
+                  )}
+                </div>
+              )}
+              {!admin && c.leitura_placas && <div className="det">Lê placas{c.sentido_placas ? ` · ${c.sentido_placas === 'entrada' ? 'entrada' : 'saída'}` : ''}</div>}
             </div>
           ))}
         </div>

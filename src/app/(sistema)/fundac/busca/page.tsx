@@ -2,6 +2,7 @@
 
 // Busca: barra única com abas Pessoa (parte de cima, parte de baixo, acessórios), Veículo e Rastreio ao vivo (só Admin).
 import { BuscaReal } from '@/components/fundac/real/BuscaReal';
+import { BuscaPlacas } from '@/components/fundac/real/PlacasReal';
 import { useModo } from '@/components/fundac/Shell';
 import { useState } from 'react';
 import { usePerfil } from '@/components/fundac/Shell';
@@ -148,8 +149,26 @@ function BuscaDemo() {
   );
 }
 
+/** Real/Teste: busca pela roupa ou pela placa (etapa 4). */
+function BuscaRealComPlaca() {
+  const [aba, setAba] = useState<'roupa' | 'placa'>('roupa');
+  const topo = (
+    <div className="fx-filtros-real" role="group" aria-label="Tipo de busca" style={{ marginBottom: 12 }}>
+      <button type="button" className={aba === 'roupa' ? 'ativo' : ''} aria-pressed={aba === 'roupa'} onClick={() => setAba('roupa')}>Pela roupa</button>
+      <button type="button" className={aba === 'placa' ? 'ativo' : ''} aria-pressed={aba === 'placa'} onClick={() => setAba('placa')}>Pela placa</button>
+    </div>
+  );
+  if (aba === 'roupa') return <BuscaReal topo={topo} />;
+  return (
+    <Pagina titulo="Busca" sub="Pela placa · só para a segurança da feira" item="busca">
+      {topo}
+      <BuscaPlacas inicial="nada" />
+    </Pagina>
+  );
+}
+
 /** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
 export default function BuscaPagina() {
   const modo = useModo();
-  return modo === 'demo' ? <BuscaDemo /> : <BuscaReal />;
+  return modo === 'demo' ? <BuscaDemo /> : <BuscaRealComPlaca />;
 }

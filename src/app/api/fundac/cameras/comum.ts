@@ -5,7 +5,8 @@ import { sql } from '@/lib/db';
 export async function listarCameras(teste: boolean, id?: number) {
   return sql`
     select c.id, c.nome, c.area, c.codigo_plano, c.fonte, (c.endereco_cifrado is not null) as tem_endereco,
-      c.video_id, v.nome as video_nome, c.teste, c.ligada, c.status, c.status_em, c.fps, c.largura, c.altura, c.criado_em
+      c.video_id, v.nome as video_nome, c.teste, c.ligada, c.status, c.status_em, c.fps, c.largura, c.altura, c.criado_em,
+      c.leitura_placas, c.sentido_placas
     from fundac_cameras c left join fundac_videos v on v.id = c.video_id
     where c.teste = ${teste} and (${id ?? null}::int is null or c.id = ${id ?? null})
     order by c.nome`;
