@@ -135,14 +135,31 @@ export function mediaVetores(vs: Float32Array[]): Float32Array | null {
 
 export const cosseno = (a: Float32Array, b: Float32Array) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
-// Faixas calibradas nos trechos de desenvolvimento do MEVA (não nos da prova final).
-// "Alta" não é certeza: pessoas diferentes podem se vestir igual.
-export const LIMIAR_ALTA = 0.65;            // vetor do SigLIP, sem o jeito da câmera
-export const LIMIAR_MEDIA = 0.45;
+// Faixas calibradas só nos trechos de desenvolvimento do MEVA (09/03), nunca nos da prova final.
+// "Alta" não é certeza: pessoas diferentes podem se vestir igual. No desenvolvimento, cerca de 2 em 3 resultados "alta" eram a pessoa certa.
+// Na MESMA câmera a nota (vetor + cores) já separa bem. Entre câmeras diferentes a nota de quem é a mesma pessoa fica baixa
+// (outro ângulo e outra luz), então vale o quanto o resultado se destaca dos outros 10 primeiros da lista.
+export const ORDEM_ALTA_MESMA = 1.0;        // nota + 0,3 x cores, mesma câmera de uma passagem de base
+export const ORDEM_MEDIA_MESMA = 0.8;
+export const DESTAQUE_ALTA = 2.0;           // desvios acima da média dos 10 primeiros (outra câmera)
+export const DESTAQUE_MEDIA = 1.0;
 export const LIMIAR_ALTA_ANTIGA = 0.85;     // passagens antigas, sem vetor (só cores por faixa)
 export const LIMIAR_MEDIA_ANTIGA = 0.72;
-export const nivelParecida = (nota: number, antiga = false): Nivel =>
-  nota >= (antiga ? LIMIAR_ALTA_ANTIGA : LIMIAR_ALTA) ? 'alta' : nota >= (antiga ? LIMIAR_MEDIA_ANTIGA : LIMIAR_MEDIA) ? 'media' : 'baixa';
+export const nivelAntiga = (nota: number): Nivel => (nota >= LIMIAR_ALTA_ANTIGA ? 'alta' : nota >= LIMIAR_MEDIA_ANTIGA ? 'media' : 'baixa');
+
+/** Nível de cada resultado de "buscar parecidas" (já em ordem). camerasBase: câmeras da partida e das confirmadas. */
+export function niveisParecidas<T extends { camera_id: number; ordem: number; antiga: boolean }>(lista: T[], camerasBase: Set<number>): Nivel[] {
+  const topo = lista.filter((x) => !x.antiga).slice(0, 10).map((x) => x.ordem);
+  const m = topo.reduce((a, x) => a + x, 0) / Math.max(1, topo.length);
+  const dp = Math.sqrt(topo.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, topo.length)) || 1e-6;
+  return lista.map((x) => {
+    if (x.antiga) return nivelAntiga(x.ordem);
+    if (camerasBase.has(x.camera_id)) return x.ordem >= ORDEM_ALTA_MESMA ? 'alta' : x.ordem >= ORDEM_MEDIA_MESMA ? 'media' : 'baixa';
+    if (topo.length < 3) return 'baixa';
+    const z = (x.ordem - m) / dp;
+    return z >= DESTAQUE_ALTA ? 'alta' : z >= DESTAQUE_MEDIA ? 'media' : 'baixa';
+  });
+}
 
 // ------------------------------------------------------------------ trajeto
 export type Camera = { id: number; nome: string; lat: number | null; lng: number | null; mesma_area: number[] };

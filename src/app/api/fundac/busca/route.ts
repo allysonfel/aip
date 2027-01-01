@@ -2,7 +2,7 @@
 // ou "buscar parecidas" a partir de uma pessoa que já apareceu. Só perfis autorizados; tudo vai para o histórico.
 // A semelhança é alta, média ou baixa: nunca diz que é a mesma pessoa com certeza.
 import { sql } from '@/lib/db';
-import { CORES, CORES_CALCA, combinaCalca, combinaCor, cosseno, media, mediaVetores, nivelParecida, nivelRoupa, notaParecida, notaRoupa, passagemPossivel, semCamera, type Pessoa } from '@/lib/fundac/busca';
+import { CORES, CORES_CALCA, combinaCalca, combinaCor, cosseno, media, niveisParecidas, nivelRoupa, notaParecida, notaRoupa, passagemPossivel, semCamera, type Pessoa } from '@/lib/fundac/busca';
 import { camerasDoModo, carregarPessoas, guardarBusca, mediasDasCameras, pessoaPorId } from '@/lib/fundac/buscaServidor';
 import { exigir, inteiro, registrar } from '@/lib/fundac/servidor';
 
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 const MAX_RESULTADOS = 60;
 const PESO_COR_ORDEM = 0.3;
-const PESO_CALCA_PAREC = 0.5;
+const PESO_CALCA_PAREC = 0.25;
 
 export async function GET() {
   const acesso = await exigir('buscar_pessoas');
@@ -66,21 +66,23 @@ export async function POST(req: Request) {
     // Com vetor do SigLIP (passagens novas): compara sem o "jeito" de cada câmera. Sem vetor: cores por faixa (antigo).
     const medias = await mediasDasCameras(teste, [...new Set([...todas, ...base].map((p) => p.camera_id))]);
     const vBase = base.filter((p) => p.vetor).map((p) => semCamera(p.vetor!, medias.get(p.camera_id)));
-    const vAlvo = mediaVetores(vBase);
-    // Ordem: vetor + concordância das cores (peso calibrado no desenvolvimento). O nível alta/média/baixa vem só do vetor.
+    // Nota: a foto de base (partida ou confirmada) mais parecida com a passagem. Assim cada foto confirmada de outro ângulo
+    // ajuda a achar a pessoa naquele ângulo (a média das fotos apagava essa vantagem). Ordem: nota + concordância das cores.
     const nota = (p: Pessoa) => {
-      if (!vAlvo || !p.vetor) { const n = notaParecida(alvo, p); return { n, ordem: n, antiga: true }; }
-      const n = cosseno(vAlvo, semCamera(p.vetor, medias.get(p.camera_id)));
-      // cores de todas as passagens de base (partida + confirmadas); a calça pesa menos que a parte de cima
+      if (!vBase.length || !p.vetor) { const n = notaParecida(alvo, p); return { n, ordem: n, antiga: true }; }
+      const vp = semCamera(p.vetor, medias.get(p.camera_id));
+      const n = Math.max(...vBase.map((v) => cosseno(v, vp)));
+      // cores de todas as passagens de base; a calça pesa menos que a parte de cima
       const cores = base.reduce((a, q) => a + combinaCor(q.cor_cima, p.cor_cima, p.cor_cima_2) + PESO_CALCA_PAREC * combinaCalca(q.cor_baixo, p.cor_baixo, p.cor_baixo_2), 0) / base.length;
       return { n, ordem: n + PESO_COR_ORDEM * cores, antiga: false };
     };
-    const lista = todas
+    const ordenada = todas
       .filter((p) => !fora.has(p.id) && base.every((q) => passagemPossivel(q, p, cameras).ok))
-      .map((p) => ({ p, ...nota(p) }))
+      .map((p) => ({ p, camera_id: p.camera_id, ...nota(p) }))
       .sort((x, y) => Number(x.antiga) - Number(y.antiga) || y.ordem - x.ordem)
-      .slice(0, MAX_RESULTADOS)
-      .map(({ p, n, antiga }) => ({ p, nota: n, nivel: nivelParecida(n, antiga) }));
+      .slice(0, MAX_RESULTADOS);
+    const niveis = niveisParecidas(ordenada, new Set(base.map((q) => q.camera_id)));
+    const lista = ordenada.map(({ p, n }, k) => ({ p, nota: n, nivel: niveis[k] }));
     const filtros = { pessoaId: ref.id, trajetoId: tid ?? null, cameras: cams, de: b.de ?? null, ate: b.ate ?? null };
     await guardarBusca(acesso.usuario.id, teste, 'parecidas', filtros, lista.length);
     await registrar(acesso.usuario.id, 'buscou pessoas parecidas', `passagem ${ref.id} · ${ref.camera_nome ?? ''}`, filtros);
