@@ -62,6 +62,10 @@ class Banco:
             (status, fps, largura, altura, cam_id),
         )
 
+    def desligar(self, cam_id: int, motivo: str) -> None:
+        self._exec("update fundac_cameras set ligada = false where id = %s", (cam_id,))
+        self.avisar({"tipo": "camera", "id": cam_id, "status": "desligada", "motivo": motivo})
+
     def avisar(self, evento: dict) -> None:
         self._exec("select pg_notify('fundac_eventos', %s)", (json.dumps(evento),))
 

@@ -56,6 +56,42 @@ class EstadoCamera:
         self.criado = time.time()
 
 
+class MedidaVPS:
+    """Processador e memória da VPS inteira (o /proc do contêiner mostra a máquina toda)."""
+
+    def __init__(self) -> None:
+        self.ant = self._ler_cpu()
+        self.cpu_pct = 0.0
+        self.historico: list[tuple[float, float, float]] = []  # (ts, cpu %, memória %)
+
+    @staticmethod
+    def _ler_cpu() -> tuple[int, int]:
+        v = [int(x) for x in open("/proc/stat").readline().split()[1:]]
+        ocioso = v[3] + (v[4] if len(v) > 4 else 0)
+        return sum(v), ocioso
+
+    def medir(self) -> dict:
+        tot, oc = self._ler_cpu()
+        dt_, doc = tot - self.ant[0], oc - self.ant[1]
+        self.ant = (tot, oc)
+        if dt_ > 0:
+            self.cpu_pct = round(100.0 * (1 - doc / dt_), 1)
+        mem = {}
+        for linha in open("/proc/meminfo"):
+            k, v = linha.split(":")
+            mem[k] = int(v.split()[0])
+        total, livre = mem["MemTotal"], mem.get("MemAvailable", mem["MemFree"])
+        mem_pct = round(100.0 * (1 - livre / total), 1)
+        agora = time.time()
+        self.historico.append((agora, self.cpu_pct, mem_pct))
+        self.historico = [h for h in self.historico if agora - h[0] < 3600]
+        return {"cpu_pct": self.cpu_pct, "mem_pct": mem_pct, "mem_total_gb": round(total / 1048576, 1), "mem_usada_gb": round((total - livre) / 1048576, 1),
+                "nucleos": os.cpu_count()}
+
+
+LIMITE_VPS = float(os.environ.get("MOTOR_LIMITE_VPS_PCT", "70"))
+
+
 class Motor:
     def __init__(self) -> None:
         self.banco = Banco()
@@ -68,6 +104,10 @@ class Motor:
         self.proc.cpu_percent(None)
         self.inicio = time.time()
         self.limite_cpu = self._limite_cpu()
+        self.vps = MedidaVPS()
+        self.vps_atual: dict = {}
+        self.acima_desde: float | None = None
+        self.ligada_em: dict[int, float] = {}
 
     @staticmethod
     def _limite_cpu() -> float | None:
@@ -105,6 +145,7 @@ class Motor:
             for cid, c in validas.items():
                 if cid not in self.cams:
                     self.cams[cid] = EstadoCamera(c, Captura(cid, FPS))
+                    self.ligada_em[cid] = time.time()
                 else:
                     self.cams[cid].cam = c
         # câmeras desligadas no painel
@@ -277,7 +318,10 @@ class Motor:
                 cpu += f.cpu_percent(None)
             except psutil.Error:
                 pass
-        return {"cpu_pct": round(cpu, 1), "mem_mb": round(mem / 1e6), "limite_cpu": self.limite_cpu, "threads_ia": int(os.environ.get("MOTOR_THREADS", "2")),
+        hist = self.vps.historico
+        return {"vps": self.vps_atual, "vps_limite_pct": LIMITE_VPS,
+                "vps_historico": [[int(t), c, m] for t, c, m in hist[-360:]],
+                "cpu_pct": round(cpu, 1), "mem_mb": round(mem / 1e6), "limite_cpu": self.limite_cpu, "threads_ia": int(os.environ.get("MOTOR_THREADS", "2")),
                 "cameras": cams, "ligado_ha_s": int(time.time() - self.inicio)}
 
     # ------------------------------------------------------------ laços
@@ -298,13 +342,29 @@ class Motor:
             if not fez:
                 time.sleep(0.02)
 
+    def proteger(self) -> None:
+        """Se a VPS passar de 70% (processador ou memória) por 20 s, desliga a câmera ligada por último."""
+        m = self.vps_atual = self.vps.medir()
+        acima = m["cpu_pct"] > LIMITE_VPS or m["mem_pct"] > LIMITE_VPS
+        if not acima:
+            self.acima_desde = None
+            return
+        self.acima_desde = self.acima_desde or time.time()
+        if time.time() - self.acima_desde < 20 or not self.cams:
+            return
+        cid = max(self.cams, key=lambda c: self.ligada_em.get(c, 0))
+        log(f"proteção: VPS acima de {LIMITE_VPS:.0f}% (CPU {m['cpu_pct']}%, memória {m['mem_pct']}%); desligando a câmera {cid}")
+        self.banco.desligar(cid, f"Desligada pelo motor: a VPS passou de {LIMITE_VPS:.0f}%")
+        self.acima_desde = None
+
     def laco_sincronia(self) -> None:
         ultimo_estado = ultima_limpeza = 0.0
         while True:
             try:
+                self.proteger()
                 self.sincronizar()
                 agora = time.time()
-                if agora - ultimo_estado > 10:
+                if agora - ultimo_estado > 9:
                     ultimo_estado = agora
                     self.banco.estado_motor(self.estado())
                 if agora - ultima_limpeza > 3600:
