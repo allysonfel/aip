@@ -36,6 +36,9 @@ CAIXA_INTEIRA = 2.2    # pessoa de corpo inteiro: altura >= 2,2x a largura da ca
 COR_DIFERENTE = 0.55   # distância de cor (0 = igual, 1 = nada a ver) acima disto = outra pessoa
 ATUALIZAR_S = 5.0      # atualiza o alerta aberto a cada 5 s
 TOLERANCIA = 0.10      # tolerância da borda: 10% da altura da caixa (mínimo 3 px)
+REABRIR_PARADO_S = 30.0  # estava parada e some atrás de alguém: volta no mesmo lugar em até 30 s = mesma entrada
+PARADO_JANELA_S = 5.0  # parada = quase não se mexeu por 5 s...
+PARADO_RAIO = 0.3      # ...menos de 30% da própria altura
 VERMELHO_S = 0.6       # a área fica vermelha até 0,6 s depois do último pé dentro
 VEICULOS = {2, 3, 4, 6, 8}
 BORDA_BAIXO = 0.985    # caixa encostada na borda de baixo = pés fora da imagem (não conta)
@@ -109,6 +112,29 @@ def outra_pessoa(e: "Entrada", cor: np.ndarray | None) -> bool:
     dist = cv2.compareHist(antiga, cor, cv2.HISTCMP_BHATTACHARYYA)
     e.extra.setdefault("dist_cor", []).append(round(float(dist), 3))
     return dist > COR_DIFERENTE
+
+
+def _marcar_parada(e: "Entrada", ts: float, pe, alt: float) -> None:
+    """Guarda onde a pessoa ficou parada (quase sem se mexer por 3 s) e a cor da roupa nessa hora."""
+    h = e.extra.setdefault("hist", [])
+    h.append((ts, pe))
+    while h and ts - h[0][0] > PARADO_JANELA_S + 1.0:
+        h.pop(0)
+    if ts - h[0][0] >= PARADO_JANELA_S:
+        mx = sum(p[0] for _, p in h) / len(h)
+        my = sum(p[1] for _, p in h) / len(h)
+        if max(math.dist(p, (mx, my)) for _, p in h) < PARADO_RAIO * alt:
+            e.extra["parado_em"], e.extra["parado_ts"] = (mx, my), ts
+            if e.extra.get("cor") is not None:
+                e.extra["cor_parada"] = e.extra["cor"]
+        elif e.extra.get("parado_ts") is not None and ts - e.extra["parado_ts"] > 2.0 and math.dist(pe, e.extra["parado_em"]) > alt:
+            e.extra.pop("parado_em", None)  # saiu andando de verdade
+            e.extra.pop("parado_ts", None)
+
+
+def _parada(e: "Entrada") -> bool:
+    """A entrada terminou com a pessoa parada (o número sumiu, ela provavelmente não saiu)."""
+    return e.extra.get("parado_ts") is not None and e.ultimo_visto - e.extra["parado_ts"] <= 2.0
 
 
 @dataclass
@@ -210,7 +236,7 @@ class CercaCamera:
             pts = np.array(a["poligono"], np.float32) * np.array([w, h], np.float32)
             minimo = float(a.get("tempo_min") or 2.0)
             por_tid = {e.tid: e for e in abertas}
-            recentes = [e for e in self.recentes.get(aid, []) if ts - e.fechada_em <= REABRIR_S]  # type: ignore[operator]
+            recentes = [e for e in self.recentes.get(aid, []) if ts - e.fechada_em <= (REABRIR_PARADO_S if _parada(e) else REABRIR_S)]  # type: ignore[operator]
             self.recentes[aid] = recentes
             for i, (tid, classe, x1, y1, x2, y2, conf) in enumerate(dets):
                 if not alvo_ok(a["alvo"], classe):
@@ -234,7 +260,12 @@ class CercaCamera:
                     if d < 0:
                         continue
                     volta = tid in novos or any(r.tid == tid for r in recentes)
-                    e = self._religar(abertas, recentes, tid, classe, ids_atuais, pe, alt, ts, cor_de(i)) if volta else None
+                    so_paradas = not volta and any(_parada(r) for r in recentes)  # número antigo: só junta com quem estava parado ali
+                    e = self._religar(abertas, recentes, tid, classe, ids_atuais, pe, alt, ts, cor_de(i), so_paradas) if volta or so_paradas else None
+                    if e is None:
+                        e = self._tomar_lugar(abertas, tid, classe, pe, alt, cor_de(i))
+                        if e is not None:
+                            por_tid.pop(e.extra.pop("tid_antigo"), None)
                     if e is None:
                         e = Entrada(aid, tid, classe, ts, video_s, ts, ts, pe, alt, (x1, y1, x2, y2), conf)
                         e.extra["area"] = a
@@ -252,6 +283,7 @@ class CercaCamera:
                 passo = min(0.6, ts - e.ultimo_passo) if e.ultimo_passo is not None else 0.0
                 e.ultimo_passo = ts
                 e.ultimo_visto, e.pe, e.altura, e.caixa, e.confianca = ts, pe, alt, (x1, y1, x2, y2), conf
+                _marcar_parada(e, ts, pe, alt)
                 c = cor_de(i)
                 if c is not None:  # guarda a cor da roupa (média que vai se ajustando)
                     antiga = e.extra.get("cor")
@@ -289,7 +321,7 @@ class CercaCamera:
 
     @staticmethod
     def _religar(abertas: list[Entrada], recentes: list[Entrada], tid: int, classe: int, ids_atuais: set[int], pe, alt: float, ts: float,
-                 cor: np.ndarray | None = None) -> Entrada | None:
+                 cor: np.ndarray | None = None, so_paradas: bool = False) -> Entrada | None:
         """A IA trocou o número da pessoa (perdeu e achou de novo): procura uma entrada desta área
         cujo número sumiu há até 3 s, perto do mesmo lugar."""
         melhor, melhor_d = None, math.inf
@@ -299,6 +331,19 @@ class CercaCamera:
             if (e.classe == 1) != (classe == 1) or not (0.7 <= alt / max(1.0, e.altura) <= 1.45):
                 continue  # pessoa x veículo, ou tamanho muito diferente
             sumiu = ts - e.ultimo_visto
+            parada = e.fechada_em is not None and _parada(e) and (sumiu > REABRIR_S or so_paradas)
+            if so_paradas and not parada:
+                continue
+            if parada:  # estava parada e sumiu atrás de alguém: só junta no mesmo lugar e com a mesma roupa
+                d = math.dist(pe, e.extra["parado_em"])
+                if cor is None or e.extra.get("cor") is None:  # roupa encoberta: só no mesmo ponto
+                    if d > 0.25 * max(alt, e.altura):
+                        continue
+                elif d > 0.6 * max(alt, e.altura) or outra_pessoa(e, cor):
+                    continue
+                if d < melhor_d:
+                    melhor, melhor_d = e, d
+                continue
             if sumiu > (PERDA_MAX_S if e.fechada_em is None else REABRIR_S):
                 continue
             # "mesmo lugar": até meia altura da pessoa (um pouco mais se ficou sumida mais tempo)
@@ -307,3 +352,22 @@ class CercaCamera:
             if d <= limite and d < melhor_d and not outra_pessoa(e, cor):
                 melhor, melhor_d = e, d
         return melhor
+
+    @staticmethod
+    def _tomar_lugar(abertas: list[Entrada], tid: int, classe: int, pe, alt: float, cor: np.ndarray | None) -> Entrada | None:
+        """A IA deu o número de quem estava parado para alguém que passou na frente (o número foi embora)
+        e a pessoa parada ganhou número novo no mesmo lugar: continua a mesma entrada, sem alerta novo."""
+        if cor is None:
+            return None
+        for e in abertas:
+            p = e.extra.get("parado_em")
+            if p is None or (e.classe == 1) != (classe == 1) or not (0.7 <= alt / max(1.0, e.altura) <= 1.45):
+                continue
+            if math.dist(pe, p) <= 0.5 * max(alt, e.altura) and math.dist(e.pe, p) > 0.8 * e.altura and e.extra.get("cor_parada") is not None:
+                antiga = e.extra["cor"]
+                e.extra["cor"] = e.extra["cor_parada"]
+                if not outra_pessoa(e, cor):
+                    e.extra["tid_antigo"], e.tid = e.tid, tid
+                    return e
+                e.extra["cor"] = antiga
+        return None

@@ -15,7 +15,7 @@ PASTA = os.environ.get("MOTOR_MODELOS", "/app/modelo")
 THREADS = int(os.environ.get("MOTOR_THREADS", "2"))
 CONF_PESSOA = float(os.environ.get("MOTOR_CONF_PESSOA", "0.35"))
 CONF_VEICULO = float(os.environ.get("MOTOR_CONF_VEICULO", "0.4"))
-RESOLUCAO = 384  # entrada nativa do RF-DETR Nano
+RESOLUCAO = 384  # entrada nativa do RF-DETR Nano (os modelos maiores dizem a sua no próprio arquivo)
 MEDIA = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 DESVIO = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
@@ -35,13 +35,17 @@ class Detector:
             onnx, "CPU", {"INFERENCE_NUM_THREADS": THREADS, "PERFORMANCE_HINT": "LATENCY", "INFERENCE_PRECISION_HINT": "f32"}
         )
         self.req = modelo.create_infer_request()
+        try:
+            self.res = int(modelo.input(0).get_shape()[-1])
+        except Exception:
+            self.res = RESOLUCAO
         self.trava = threading.Lock()
         self.ids = list(CLASSES)
 
     def detectar(self, bgr: np.ndarray):
         """Devolve (xyxy em pixels float32, confiança, classe COCO int)."""
         h, w = bgr.shape[:2]
-        rgb = cv2.cvtColor(cv2.resize(bgr, (RESOLUCAO, RESOLUCAO), interpolation=cv2.INTER_LINEAR), cv2.COLOR_BGR2RGB)
+        rgb = cv2.cvtColor(cv2.resize(bgr, (self.res, self.res), interpolation=cv2.INTER_LINEAR), cv2.COLOR_BGR2RGB)
         x = np.ascontiguousarray(((rgb.astype(np.float32) / 255.0 - MEDIA) / DESVIO).transpose(2, 0, 1)[None])
         with self.trava:
             r = self.req.infer({0: x})
