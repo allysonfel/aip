@@ -361,6 +361,7 @@ class Motor:
                 except queue.Full:
                     log("aparência: fila do SigLIP cheia; pessoa gravada só com as cores por regra")
             a.pop("_crops", None)
+            a.pop("_info", None)
             self._enfileirar(item)
 
     def _laco_ia(self) -> None:
@@ -370,10 +371,11 @@ class Motor:
             a = item[-1]
             try:
                 if a.get("_crops"):
-                    self.ia.analisar(a["_crops"], bool(a.get("_baixo")), a)
+                    self.ia.analisar(a["_crops"], a.get("_info") or [(bool(a.get("_baixo")), 999)] * len(a["_crops"]), a)
             except Exception as ex:
                 log("aparência: SigLIP falhou nesta pessoa:", type(ex).__name__, str(ex)[:120])
             a.pop("_crops", None)
+            a.pop("_info", None)
             self._enfileirar(item)
 
     def _enfileirar(self, item) -> None:

@@ -257,4 +257,5 @@ def analisar(p: Passagem) -> dict:
         "fotos": fotos,
         "_crops": [im.crop for im in imgs],            # só para o SigLIP; não vai para o banco
         "_baixo": any(im.baixo_visivel for im in imgs),
+        "_info": [(bool(im.baixo_visivel), int(im.caixa[3] - im.caixa[1])) for im in imgs],  # pernas à vista e altura (px) de cada foto
     }
