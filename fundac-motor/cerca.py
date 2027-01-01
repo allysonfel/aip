@@ -12,6 +12,9 @@ Regras (etapa 2):
     dentro quando o horário começa passa a contar nesse momento e também gera alerta.
   - Tempo mínimo dentro (padrão 2 s) antes do alerta.
   - zerar(): quando o vídeo de teste recomeça, tudo é esquecido (o corte não vira alerta).
+  - Pés escondidos atrás de alguém que está na frente: a pessoa conta como não vista naquele quadro.
+  - Quando a IA junta alguém depois de um sumiço (mesmo número ou número novo no mesmo lugar),
+    confere a cor da roupa: se for claramente outra pessoa, é outra entrada (outro alerta).
 """
 
 from __future__ import annotations
@@ -28,6 +31,9 @@ FUSO = ZoneInfo("America/Recife")
 PERDA_MAX_S = 3.0      # sumiu da IA por até 3 s: ainda é a mesma entrada
 SAIDA_S = 1.0          # fora (além da tolerância) por 1 s = saiu
 REABRIR_S = 8.0        # voltou para a área em até 8 s: mesma entrada
+SUMICO_COR_S = 0.75    # ficou sumida pelo menos isso: confere a cor da roupa antes de juntar
+CAIXA_INTEIRA = 2.2    # pessoa de corpo inteiro: altura >= 2,2x a largura da caixa
+COR_DIFERENTE = 0.55   # distância de cor (0 = igual, 1 = nada a ver) acima disto = outra pessoa
 ATUALIZAR_S = 5.0      # atualiza o alerta aberto a cada 5 s
 TOLERANCIA = 0.10      # tolerância da borda: 10% da altura da caixa (mínimo 3 px)
 VERMELHO_S = 0.6       # a área fica vermelha até 0,6 s depois do último pé dentro
@@ -56,6 +62,53 @@ def no_horario(a: dict, ts: float) -> bool:
     if t < fim:
         return ((dia - 1) % 7) in dias  # madrugada: pertence à noite anterior
     return False
+
+
+def cor_caixa(img: np.ndarray, caixa, outras) -> np.ndarray | None:
+    """Cor da roupa: histograma de cor (matiz x saturação x brilho) do miolo da caixa (tronco e coxas).
+    Se outra caixa cobre boa parte desta, não mede (a cor sairia misturada)."""
+    x1, y1, x2, y2 = caixa
+    bw, bh = x2 - x1, y2 - y1
+    cx1, cx2 = int(x1 + 0.25 * bw), int(x2 - 0.25 * bw)
+    cy1, cy2 = int(y1 + 0.18 * bh), int(y1 + 0.70 * bh)
+    if cx2 - cx1 < 4 or cy2 - cy1 < 8:
+        return None
+    area = max(1.0, bw * bh)
+    for ox1, oy1, ox2, oy2 in outras:
+        iw, ih = min(x2, ox2) - max(x1, ox1), min(y2, oy2) - max(y1, oy1)
+        if iw > 0 and ih > 0 and iw * ih / area > 0.35:
+            return None
+    h, w = img.shape[:2]
+    recorte = img[max(0, cy1):min(h, cy2), max(0, cx1):min(w, cx2)]
+    if recorte.size == 0:
+        return None
+    hsv = cv2.cvtColor(recorte, cv2.COLOR_BGR2HSV)
+    hist = cv2.calcHist([hsv], [0, 1, 2], None, [8, 4, 4], [0, 180, 0, 256, 0, 256]).astype(np.float32)
+    s = float(hist.sum())
+    return hist / s if s > 0 else None
+
+
+def pe_escondido(i: int, dets: list[tuple], alt: float) -> bool:
+    """A caixa está curta demais para um corpo inteiro E o ponto dos pés cai dentro da caixa de outra
+    detecção que está NA FRENTE (desce mais na imagem): a caixa termina na cintura, atrás de alguém. Conta como não vista neste quadro."""
+    _, classe, x1, y1, x2, y2, _ = dets[i]
+    if classe != 1 or (y2 - y1) / max(1.0, x2 - x1) >= CAIXA_INTEIRA:
+        return False  # veículo, ou caixa com proporção de corpo inteiro: os pés aparecem
+    px, py = (x1 + x2) / 2.0, y2
+    for k, (_, _, ox1, oy1, ox2, oy2, _) in enumerate(dets):
+        if k != i and ox1 < px < ox2 and oy1 < py < oy2 and oy2 > y2 + 0.08 * alt:
+            return True
+    return False
+
+
+def outra_pessoa(e: "Entrada", cor: np.ndarray | None) -> bool:
+    """True quando dá para ver que é outra pessoa pela cor da roupa. Sem cor de um dos lados: não decide."""
+    antiga = e.extra.get("cor")
+    if antiga is None or cor is None:
+        return False
+    dist = cv2.compareHist(antiga, cor, cv2.HISTCMP_BHATTACHARYYA)
+    e.extra.setdefault("dist_cor", []).append(round(float(dist), 3))
+    return dist > COR_DIFERENTE
 
 
 @dataclass
@@ -113,9 +166,20 @@ class CercaCamera:
             eventos.append(Evento("fim", area, e))
         self.recentes.setdefault(aid, []).append(e)
 
-    def passo(self, areas: list[dict], dets: list[tuple], w: int, h: int, ts: float, video_s: float | None) -> tuple[list[Evento], dict[int, str], set[int]]:
+    def passo(self, areas: list[dict], dets: list[tuple], w: int, h: int, ts: float, video_s: float | None,
+              img: np.ndarray | None = None) -> tuple[list[Evento], dict[int, str], set[int]]:
         """dets: (tid, classe, x1, y1, x2, y2, confiança). Devolve eventos, estado de cada área
-        ('normal' | 'dentro' | 'inativa') e os índices das detecções com os pés dentro de área ativa."""
+        ('normal' | 'dentro' | 'inativa') e os índices das detecções com os pés dentro de área ativa.
+        img (opcional): o quadro, só para comparar a cor da roupa quando a IA junta alguém depois de um sumiço."""
+        cores: dict[int, np.ndarray | None] = {}
+
+        def cor_de(i: int) -> np.ndarray | None:
+            if img is None:
+                return None
+            if i not in cores:
+                cores[i] = cor_caixa(img, dets[i][2:6], [d[2:6] for k, d in enumerate(dets) if k != i])
+            return cores[i]
+
         eventos: list[Evento] = []
         estados: dict[int, str] = {}
         dentro_idx: set[int] = set()
@@ -155,13 +219,22 @@ class CercaCamera:
                     continue
                 pe = ((x1 + x2) / 2.0, float(y2))
                 alt = max(1.0, float(y2 - y1))
+                if pe_escondido(i, dets, alt):  # tem alguém na frente cobrindo os pés: não dá para saber onde pisa
+                    continue
                 tol = max(3.0, TOLERANCIA * alt)
                 d = cv2.pointPolygonTest(pts, pe, True)
                 e = por_tid.get(tid)
+                if e is not None and ts - e.ultimo_visto >= SUMICO_COR_S and outra_pessoa(e, cor_de(i)):
+                    # a IA devolveu o número antigo a outra pessoa (ex.: alguém passou no lugar de quem saiu)
+                    abertas.remove(e)
+                    self._fechar(aid, e, ts, eventos, a)
+                    del por_tid[tid]
+                    e = None
                 if e is None:
                     if d < 0:
                         continue
-                    e = self._religar(abertas, recentes, tid, classe, ids_atuais, pe, alt, ts) if tid in novos else None
+                    volta = tid in novos or any(r.tid == tid for r in recentes)
+                    e = self._religar(abertas, recentes, tid, classe, ids_atuais, pe, alt, ts, cor_de(i)) if volta else None
                     if e is None:
                         e = Entrada(aid, tid, classe, ts, video_s, ts, ts, pe, alt, (x1, y1, x2, y2), conf)
                         e.extra["area"] = a
@@ -179,6 +252,10 @@ class CercaCamera:
                 passo = min(0.6, ts - e.ultimo_passo) if e.ultimo_passo is not None else 0.0
                 e.ultimo_passo = ts
                 e.ultimo_visto, e.pe, e.altura, e.caixa, e.confianca = ts, pe, alt, (x1, y1, x2, y2), conf
+                c = cor_de(i)
+                if c is not None:  # guarda a cor da roupa (média que vai se ajustando)
+                    antiga = e.extra.get("cor")
+                    e.extra["cor"] = c if antiga is None else (0.7 * antiga + 0.3 * c).astype(np.float32)
                 e.extra["area"] = a
                 e.extra["dentro_de_fato"] = d >= 0
                 if d >= 0:
@@ -211,7 +288,8 @@ class CercaCamera:
         return eventos, estados, dentro_idx
 
     @staticmethod
-    def _religar(abertas: list[Entrada], recentes: list[Entrada], tid: int, classe: int, ids_atuais: set[int], pe, alt: float, ts: float) -> Entrada | None:
+    def _religar(abertas: list[Entrada], recentes: list[Entrada], tid: int, classe: int, ids_atuais: set[int], pe, alt: float, ts: float,
+                 cor: np.ndarray | None = None) -> Entrada | None:
         """A IA trocou o número da pessoa (perdeu e achou de novo): procura uma entrada desta área
         cujo número sumiu há até 3 s, perto do mesmo lugar."""
         melhor, melhor_d = None, math.inf
@@ -226,6 +304,6 @@ class CercaCamera:
             # "mesmo lugar": até meia altura da pessoa (um pouco mais se ficou sumida mais tempo)
             limite = (0.4 + min(0.3, 0.1 * sumiu)) * max(alt, e.altura) if e.tid != tid else 1e9
             d = math.dist(pe, e.pe)
-            if d <= limite and d < melhor_d:
+            if d <= limite and d < melhor_d and not outra_pessoa(e, cor):
                 melhor, melhor_d = e, d
         return melhor

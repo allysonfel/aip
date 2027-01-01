@@ -219,7 +219,7 @@ class Motor:
                  for i in range(len(dets))]
         t1 = time.perf_counter()
         areas = self.areas.get(e.cam["id"], [])
-        eventos, estados, dentro = e.cerca.passo(areas, lista, w, h, ts, pos)
+        eventos, estados, dentro = e.cerca.passo(areas, lista, w, h, ts, pos, img)
         e.tempos_cerca = (getattr(e, "tempos_cerca", []) + [(time.perf_counter() - t1) * 1000])[-50:]
         self._escala(e, lista, w, h)
         marcado = img.copy()
