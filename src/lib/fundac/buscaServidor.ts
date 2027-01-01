@@ -1,7 +1,7 @@
 // Consultas da busca pela aparência (servidor). Só perfis com 'buscar_pessoas'; tudo fica no histórico.
 import { headers } from 'next/headers';
 import { sql } from '@/lib/db';
-import type { Camera, Pessoa } from './busca';
+import { grupoCalca, type Camera, type Pessoa } from './busca';
 import PLANO from './cameras-plano.json';
 
 const POS_PLANO = new Map((PLANO as { codigo: string; lat: number; lng: number }[]).map((c) => [c.codigo, c]));
@@ -23,7 +23,9 @@ export function lerVetor(b: Buffer | Uint8Array | null | undefined): Float32Arra
 }
 
 type Linha = Omit<Pessoa, 'resumo' | 'vetor'> & { resumo: (number | string)[]; vetor: Buffer | null };
-const converter = (l: Linha): Pessoa => ({ ...l, id: Number(l.id), camera_id: Number(l.camera_id), entrou_em: new Date(l.entrou_em).toISOString(), saiu_em: new Date(l.saiu_em).toISOString(), resumo: l.resumo.map(Number), vetor: lerVetor(l.vetor) });
+const converter = (l: Linha): Pessoa => ({ ...l, id: Number(l.id), camera_id: Number(l.camera_id), entrou_em: new Date(l.entrou_em).toISOString(), saiu_em: new Date(l.saiu_em).toISOString(), resumo: l.resumo.map(Number), vetor: lerVetor(l.vetor),
+  // calça em grupos (passagens antigas com preto/cinza/branco viram escura/clara)
+  cor_baixo: grupoCalca(l.cor_baixo), cor_baixo_2: l.cor_baixo_2 ? grupoCalca(l.cor_baixo_2) : null });
 
 /** Média dos vetores recentes de cada câmera (até 400 por câmera), para tirar o "jeito" da câmera na comparação. */
 export async function mediasDasCameras(teste: boolean, cameras: number[]): Promise<Map<number, Float32Array>> {

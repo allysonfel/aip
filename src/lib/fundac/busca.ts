@@ -47,17 +47,41 @@ export function combinaCor(pedida: string, principal: string, segunda: string | 
   return VIZINHAS[principal]?.[pedida as Cor] ?? 0;
 }
 
+// ------------------------------------------------------------------ calça
+// A câmera confunde preto, cinza-escuro e jeans escuro: viram "escura". As outras ficam como "clara" ou pela cor,
+// quando dá para ver bem. Quando não dá (casaco cobrindo, pernas fora da imagem, pessoa pequena ou pouca luz): "não visível".
+export const CORES_CALCA = ['escura', 'clara', 'azul', 'marrom/bege', 'vermelho', 'verde', 'amarelo', 'rosa', 'roxo', 'laranja'] as const;
+const ANTIGA_CALCA: Record<string, string> = { preto: 'escura', cinza: 'escura', branco: 'clara' };
+/** Passagens gravadas antes do ajuste tinham 11 cores; converte para os grupos da calça. */
+export const grupoCalca = (c: string): string => ANTIGA_CALCA[c] ?? c;
+const VIZINHAS_CALCA: Record<string, Record<string, number>> = {
+  escura: { azul: 0.4 }, azul: { escura: 0.4, roxo: 0.2 }, clara: { 'marrom/bege': 0.4 }, 'marrom/bege': { clara: 0.4, laranja: 0.3, amarelo: 0.2 },
+  vermelho: { rosa: 0.4, laranja: 0.3 }, rosa: { vermelho: 0.4, roxo: 0.3 }, roxo: { azul: 0.2, rosa: 0.3 }, laranja: { vermelho: 0.3, 'marrom/bege': 0.3 }, amarelo: { 'marrom/bege': 0.2 },
+};
+/** Quanto a calça de uma passagem combina com a pedida (0 a 1). "Não visível" fica no meio (0,5): não ajuda nem atrapalha. */
+export function combinaCalca(pedida: string, principal: string, segunda: string | null): number {
+  if (pedida === NAO_VISIVEL || principal === NAO_VISIVEL) return 0.5;
+  if (principal === pedida) return 1;
+  if (segunda === pedida) return 0.6;
+  return VIZINHAS_CALCA[principal]?.[pedida] ?? 0;
+}
+/** Peso da calça na ORDEM dos resultados (menor que o da parte de cima). A calça nunca tira ninguém da lista. */
+export const PESO_CALCA = 0.5;
+
 export type FiltroRoupa = { cima?: string; baixo?: string; mochila?: boolean; chapeu?: boolean };
 
-/** Busca pela roupa: nota de 0 a 1 (média dos itens pedidos). */
-export function notaRoupa(p: Pessoa, f: FiltroRoupa): number {
+/** Busca pela roupa. filtro: média da parte de cima, mochila/bolsa e chapéu/boné (decide quem aparece).
+ *  A calça não entra no filtro: só ajuda na ordem e no nível, com peso menor. Quem tem calça "não visível" continua aparecendo. */
+export function notaRoupa(p: Pessoa, f: FiltroRoupa): { filtro: number; nota: number; ordem: number } {
   const partes: number[] = [];
   if (f.cima) partes.push(combinaCor(f.cima, p.cor_cima, p.cor_cima_2));
-  if (f.baixo) partes.push(combinaCor(f.baixo, p.cor_baixo, p.cor_baixo_2));
   if (f.mochila) partes.push(p.mochila_bolsa === 'sim' ? 1 : p.mochila_bolsa === NAO_VISIVEL ? 0.25 : 0);
   if (f.chapeu) partes.push(p.chapeu_bone === 'sim' ? 1 : p.chapeu_bone === NAO_VISIVEL ? 0.25 : 0);
-  if (!partes.length) return 1;
-  return partes.reduce((a, b) => a + b, 0) / partes.length;
+  const soma = partes.reduce((a, b) => a + b, 0);
+  const filtro = partes.length ? soma / partes.length : 1;
+  if (!f.baixo) return { filtro, nota: filtro, ordem: filtro };
+  const c = combinaCalca(f.baixo, p.cor_baixo, p.cor_baixo_2);
+  return { filtro, nota: (soma + PESO_CALCA * c) / (partes.length + PESO_CALCA), ordem: filtro + 0.25 * c };
 }
 
 export const nivelRoupa = (nota: number): Nivel => (nota >= 0.95 ? 'alta' : nota >= 0.6 ? 'media' : 'baixa');

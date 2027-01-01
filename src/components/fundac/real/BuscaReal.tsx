@@ -15,7 +15,7 @@ type Resultado = {
   cor_cima: string; cor_baixo: string; mochila_bolsa: string; chapeu_bone?: string; fotos: number;
   nota?: number; semelhanca?: 'alta' | 'media' | 'baixa';
 };
-type Opcoes = { cameras: { id: number; nome: string }[]; cores: string[]; total: number; de: string | null; ate: string | null };
+type Opcoes = { cameras: { id: number; nome: string }[]; cores: string[]; cores_calca?: string[]; total: number; de: string | null; ate: string | null };
 type Trajeto = {
   trajeto: { id: number; titulo: string; ocorrencia_id: number | null };
   referencia: Resultado | null;
@@ -28,6 +28,7 @@ type Trajeto = {
 const AMOSTRA: Record<string, string> = {
   preto: '#111', branco: '#f4f4f4', cinza: '#8a8f94', vermelho: '#c62828', laranja: '#ef6c00', amarelo: '#f9d71c',
   verde: '#2e7d32', azul: '#1e5bd8', roxo: '#6a1b9a', rosa: '#ec6fa6', 'marrom/bege': '#a47148',
+  escura: '#24272b', clara: '#e6e3da', // grupos da calça
 };
 const NIVEL = { alta: 'Semelhança alta', media: 'Semelhança média', baixa: 'Semelhança baixa' } as const;
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -59,7 +60,7 @@ function Cores({ p }: { p: Resultado }) {
   return (
     <div className="fx-busca-cores">
       {item('Cima', p.cor_cima)}
-      {item('Baixo', p.cor_baixo)}
+      {item('Calça', p.cor_baixo)}
       <span className="cor">Mochila/bolsa: {p.mochila_bolsa}</span>
       {p.chapeu_bone && <span className="cor">Chapéu/boné: {p.chapeu_bone}</span>}
     </div>
@@ -200,7 +201,13 @@ export function BuscaReal() {
     if (!traj) return;
     const j = await api(`/api/fundac/trajetos/${traj.trajeto.id}`, 'POST', { pessoaId: p.id, decisao, semelhanca: p.nota });
     if (j.erro) { setErro(j.erro); return; }
-    await abrirTrajeto(traj.trajeto.id);
+    const t = await abrirTrajeto(traj.trajeto.id);
+    // confirmou "É a mesma": busca de novo sozinho, com todas as fotos confirmadas
+    if (decisao === 'mesma' && t?.referencia) {
+      setAviso('Buscando de novo com todas as confirmadas…');
+      await buscarParecidas(traj.trajeto.id, t.referencia.id);
+      setAviso('');
+    }
   };
   const virarOcorrencia = async () => {
     if (!traj) return;
@@ -210,11 +217,11 @@ export function BuscaReal() {
   };
   const decisao = (id: number) => traj?.decisoes.find((d) => Number(d.pessoa_id) === id)?.decisao;
 
-  const escolha = (valor: string, setValor: (v: string) => void, rotulo: string) => (
+  const escolha = (valor: string, setValor: (v: string) => void, rotulo: string, cores: string[] = op?.cores ?? []) => (
     <div className="fx-busca-grupo">
       <span className="fx-rotulo">{rotulo}</span>
       <div className="fx-filtros" role="group" aria-label={rotulo}>
-        {(op?.cores ?? []).map((c) => (
+        {cores.map((c) => (
           <button key={c} type="button" className={valor === c ? 'ativo' : ''} aria-pressed={valor === c} onClick={() => setValor(valor === c ? '' : c)}>
             <i className="fx-busca-amostra" style={{ background: AMOSTRA[c] }} aria-hidden="true" />{maiuscula(c)}
           </button>
@@ -252,7 +259,7 @@ export function BuscaReal() {
                 </div>
               )}
               <div className="fx-linha" style={{ marginTop: 12, gap: 8, flexWrap: 'wrap' }}>
-                {traj.referencia && <button type="button" className="fx-btn" disabled={ocupado} onClick={() => buscarParecidas(traj.trajeto.id, traj.referencia!.id)}>Buscar de novo com as confirmadas</button>}
+                {traj.referencia && <button type="button" className="fx-btn" disabled={ocupado} onClick={() => buscarParecidas(traj.trajeto.id, traj.referencia!.id)}>Buscar de novo agora</button>}
                 {podeOcorrencia && !traj.trajeto.ocorrencia_id && traj.linha.length >= 1 && <button type="button" className="fx-btn" onClick={virarOcorrencia}>Virar ocorrência</button>}
                 {traj.trajeto.ocorrencia_id && <span className="fx-busca-nota">Ocorrência aberta (as passagens ficam guardadas).</span>}
               </div>
@@ -289,7 +296,7 @@ export function BuscaReal() {
 
       <Caixa titulo="Buscar pela roupa">
         {escolha(cima, setCima, 'Cor da parte de cima')}
-        {escolha(baixo, setBaixo, 'Cor da parte de baixo')}
+        {escolha(baixo, setBaixo, 'Cor da calça (só ajuda na ordem)', op?.cores_calca ?? [])}
         <div className="fx-busca-grupo">
           <span className="fx-rotulo">Acessório</span>
           <div className="fx-filtros"><button type="button" className={mochila ? 'ativo' : ''} aria-pressed={mochila} onClick={() => setMochila(!mochila)}>Mochila ou bolsa</button><button type="button" className={chapeu ? 'ativo' : ''} aria-pressed={chapeu} onClick={() => setChapeu(!chapeu)}>Chapéu ou boné</button></div>
@@ -308,7 +315,7 @@ export function BuscaReal() {
         <div className="fx-linha" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
           <button type="button" className="fx-btn primario" disabled={ocupado} onClick={buscar}>{ocupado ? 'Buscando…' : 'Buscar'}</button>
           <button type="button" className="fx-btn" onClick={limpar}>Limpar</button>
-          {op && <span className="fx-busca-nota">{op.total} passagens guardadas{op.de && op.ate ? ` · de ${quando(op.de)} a ${quando(op.ate)}` : ''}. Quando não dá para ver, fica “não visível”.</span>}
+          {op && <span className="fx-busca-nota">{op.total} passagens guardadas{op.de && op.ate ? ` · de ${quando(op.de)} a ${quando(op.ate)}` : ''}. Quando não dá para ver, fica “não visível”. A cor da calça não tira ninguém da lista: só põe primeiro quem combina.</span>}
         </div>
       </Caixa>
 
