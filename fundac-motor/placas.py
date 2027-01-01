@@ -121,6 +121,7 @@ class Rastro:
     maior: float = 0.0
     foto: bytes | None = None
     placa_img: np.ndarray | None = None
+    veic_img: np.ndarray | None = None  # o veículo no mesmo quadro da melhor leitura da placa
     placa_nota: float = -1.0
     larg_placa: float = 0.0
     fim_visto: float = 0.0
@@ -171,7 +172,7 @@ class Leitor:
                             r.votacao.somar(op)
                             nota = float(np.mean(op["confs"]))
                             if nota > r.placa_nota and placa is not None and placa.size:
-                                r.placa_nota, r.placa_img = nota, placa
+                                r.placa_nota, r.placa_img, r.veic_img = nota, placa, rec
                             r.larg_placa = max(r.larg_placa, larg)
             except Exception:
                 pass
@@ -245,5 +246,5 @@ def resumo(r: Rastro) -> dict:
     return {
         "tipo": r.tipo(), "placa_lida": res["placa"], "estado": res["estado"], "padrao": padrao(res["placa"]) if res["placa"] else None,
         "conf": res["conf"], "leituras": r.tentativas, "trocas": res["trocas"], "largura_placa_px": round(r.larg_placa, 1) if r.larg_placa else None,
-        "foto": r.foto, "placa_jpeg": _jpeg(r.placa_img, 400, minimo=240) if r.placa_img is not None else None,
+        "foto": _jpeg(r.veic_img) if r.veic_img is not None else r.foto, "placa_jpeg": _jpeg(r.placa_img, 400, minimo=240) if r.placa_img is not None else None,
     }
