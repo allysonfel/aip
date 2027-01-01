@@ -36,6 +36,72 @@ def caminho(cam_id: int) -> str:
     return f"cam{cam_id}"
 
 
+# ---------------------------------------------------------------- marca de posição (vídeos de teste)
+# Cada quadro do vídeo de teste leva, no canto de baixo à esquerda, uma faixa de 8 px com o número
+# do quadro em binário (14 bits) + 2 células de conferência (branca, preta). Assim o motor sabe a
+# posição exata no vídeo: quando o número volta para trás, o vídeo recomeçou e o acompanhamento é
+# zerado. A faixa é apagada antes da IA e do painel (ninguém vê). Câmera real não tem faixa.
+MARCA_BITS = 14
+MARCA_CEL = 16
+MARCA_ALT = 8
+MARCA_FPS = 15
+
+
+def filtro_marca() -> str:
+    partes = [f"drawbox=x=0:y=ih-{MARCA_ALT}:w={MARCA_CEL * (MARCA_BITS + 2)}:h={MARCA_ALT}:color=black:t=fill",
+              f"drawbox=x={MARCA_CEL * MARCA_BITS}:y=ih-{MARCA_ALT}:w={MARCA_CEL}:h={MARCA_ALT}:color=white:t=fill"]
+    for k in range(MARCA_BITS):
+        partes.append(f"drawbox=x={MARCA_CEL * k}:y=ih-{MARCA_ALT}:w={MARCA_CEL}:h={MARCA_ALT}:color=white:t=fill:enable='mod(floor(n/{2 ** k}),2)'")
+    return ",".join(partes)
+
+
+def ler_marca(img: np.ndarray, escala: float) -> int | None:
+    """Lê o número do quadro e apaga a faixa (copia a linha de cima). None = sem faixa."""
+    h = img.shape[0]
+    cy = int(h - MARCA_ALT * escala / 2)
+    def cel(k: int) -> float:
+        cx = int((k + 0.5) * MARCA_CEL * escala)
+        return float(img[cy - 1:cy + 2, cx - 2:cx + 3].mean())
+    if not (cel(MARCA_BITS) > 170 and cel(MARCA_BITS + 1) < 85):
+        return None
+    n = 0
+    for k in range(MARCA_BITS):
+        if cel(k) > 128:
+            n |= 1 << k
+    y0 = max(1, int(h - MARCA_ALT * escala) - 2)
+    x1 = int(MARCA_CEL * (MARCA_BITS + 2) * escala) + 3
+    img[y0:, :x1] = img[y0 - 1:y0, :x1]
+    return n
+
+
+def marcar_arquivo(caminho_mp4: str) -> bool:
+    """Põe a faixa de posição num vídeo já convertido (15 q/s). Usado nos vídeos antigos."""
+    tmp = caminho_mp4 + ".tmp.mp4"
+    r = subprocess.run(
+        ["nice", "-n", "15", "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", caminho_mp4, "-map", "0:v:0", "-vf", f"fps={MARCA_FPS}," + filtro_marca(),
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-profile:v", "main", "-pix_fmt", "yuv420p", "-bf", "0", "-g", "30", "-an", "-movflags", "+faststart", tmp],
+        capture_output=True, text=True, timeout=1800,
+    )
+    if r.returncode != 0:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return False
+    os.replace(tmp, caminho_mp4)
+    open(caminho_mp4 + ".marca", "w").close()
+    return True
+
+
+def marcar_existentes() -> None:
+    if not os.path.isdir(PASTA_VIDEOS):
+        return
+    for nome in sorted(os.listdir(PASTA_VIDEOS)):
+        p = os.path.join(PASTA_VIDEOS, nome)
+        if nome.endswith(".mp4") and not nome.startswith(".") and not nome.endswith(".tmp.mp4") and not os.path.exists(p + ".marca"):
+            t0 = time.time()
+            ok = marcar_arquivo(p)
+            log(f"vídeo: faixa de posição {'adicionada' if ok else 'FALHOU'} em {nome} ({time.time() - t0:.0f} s)")
+
+
 class Mediamtx:
     def __init__(self) -> None:
         os.makedirs(PASTA_MTX, mode=0o700, exist_ok=True)
@@ -122,6 +188,8 @@ class Captura:
         self.rodando = True
         self.proc: subprocess.Popen | None = None
         self.recebidos: list[float] = []
+        self.sessao = 0            # muda a cada reconexão (o acompanhamento recomeça)
+        self.pos: float | None = None  # posição no vídeo de teste (s), pela faixa
         threading.Thread(target=self._laco, daemon=True, name=f"captura-{cam_id}").start()
 
     def parar(self) -> None:
@@ -160,6 +228,8 @@ class Captura:
             w = min(LARGURA_ANALISE, w0) // 2 * 2
             h = int(round(h0 * w / w0 / 2)) * 2
             self.largura, self.altura = w, h
+            escala = w / w0
+            self.sessao += 1
             cmd = [
                 "ffmpeg", "-nostdin", "-loglevel", "error", "-threads", "1", "-rtsp_transport", "tcp", "-timeout", "5000000",
                 "-i", self.url, "-an", "-vf", f"fps={self.fps},scale={w}:{h}", "-pix_fmt", "bgr24", "-f", "rawvideo", "-",
@@ -171,9 +241,11 @@ class Captura:
                     buf = self.proc.stdout.read(tam)  # type: ignore[union-attr]
                     if not buf or len(buf) < tam:
                         break
-                    img = np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+                    img = np.frombuffer(buf, np.uint8).reshape(h, w, 3).copy()
+                    n = ler_marca(img, escala)
                     with self.trava:
                         self.quadro, self.ts = img, time.time()
+                        self.pos = n / MARCA_FPS if n is not None else None
                         self.seq += 1
                         self.recebidos.append(self.ts)
                     if not self.online:
@@ -195,4 +267,4 @@ class Captura:
         with self.trava:
             if self.quadro is None or self.seq <= depois_de:
                 return None
-            return self.quadro, self.seq, self.ts
+            return self.quadro, self.seq, self.ts, self.pos, self.sessao

@@ -26,7 +26,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import cv2
 
 from util import log
-from video import PASTA_VIDEOS
+from video import PASTA_VIDEOS, filtro_marca
 
 if TYPE_CHECKING:
     from motor import Motor
@@ -89,6 +89,9 @@ def criar(motor: "Motor", porta: int = 8000) -> ThreadingHTTPServer:
             m = re.fullmatch(r"/ao-vivo/(\d+)\.mjpg", u.path)
             if m:
                 return self._mjpeg(int(m.group(1)), int((q.get("w") or ["0"])[0] or 0), int((q.get("q") or ["70"])[0] or 70))
+            m = re.fullmatch(r"/escala/(\d+)", u.path)
+            if m:
+                return self._json(200, motor.escala(int(m.group(1))) or {"altura": None})
             m = re.fullmatch(r"/quadro/(\d+)\.jpg", u.path)
             if m:
                 img = motor.quadro(int(m.group(1)), cru=(q.get("cru") or ["0"])[0] == "1")
@@ -158,7 +161,7 @@ def criar(motor: "Motor", porta: int = 8000) -> ThreadingHTTPServer:
                     return self._json(415, {"erro": "não parece um vídeo"})
                 # Vídeo em pé (celular): recorta o centro em 16:9, como o enquadramento de uma câmera.
                 filtro = "crop=iw:iw*9/16," if info["altura"] > info["largura"] else ""
-                filtro += "scale='min(1280,iw)':-2,fps=15"
+                filtro += "scale='min(1280,iw)':-2,fps=15," + filtro_marca()
                 t0 = time.time()
                 r = subprocess.run(
                     ["nice", "-n", "15", "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", bruto, "-map", "0:v:0", "-vf", filtro,
@@ -169,6 +172,7 @@ def criar(motor: "Motor", porta: int = 8000) -> ThreadingHTTPServer:
                 if r.returncode != 0:
                     log("vídeo: conversão falhou")
                     return self._json(500, {"erro": "não foi possível converter o vídeo"})
+                open(destino + ".marca", "w").close()
                 info = _sondar(destino)
                 log(f"vídeo: recebido e convertido em {time.time() - t0:.0f} s ({info['largura']}x{info['altura']}, {info['duracao']:.0f} s)")
                 return self._json(200, {"arquivo": final, "recortado": bool(filtro.startswith("crop")), **info})
@@ -184,8 +188,9 @@ def criar(motor: "Motor", porta: int = 8000) -> ThreadingHTTPServer:
             if not self._autorizado():
                 return
             p = os.path.join(PASTA_VIDEOS, m.group(1))
-            if os.path.exists(p):
-                os.remove(p)
+            for f in (p, p + ".marca"):
+                if os.path.exists(f):
+                    os.remove(f)
             self._json(200, {"ok": True})
 
     srv = ThreadingHTTPServer(("0.0.0.0", porta), H)

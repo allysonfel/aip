@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import queue
 import signal
 import threading
 import time
@@ -25,10 +26,11 @@ import psutil
 import supervision as sv
 
 from banco import Banco
-from detector import CLASSES, VEICULOS, Detector
+from cerca import CercaCamera, Evento
+from detector import CLASSES, Detector
 from servidor import criar
 from util import decifrar, log
-from video import Captura, Mediamtx, caminho
+from video import Captura, Mediamtx, caminho, marcar_existentes
 
 FPS = float(os.environ.get("MOTOR_FPS", "4"))
 FUSO = ZoneInfo("America/Recife")
@@ -36,24 +38,36 @@ SINCRONIZAR_S = 5
 COR_PESSOA = (255, 211, 95)   # ciano (BGR)
 COR_VEICULO = (40, 180, 255)  # âmbar (BGR)
 COR_ALERTA = (60, 60, 235)    # vermelho (BGR)
+COR_AREA = {"normal": (255, 150, 40), "dentro": (60, 60, 235), "inativa": (150, 150, 150)}  # azul, vermelho, cinza
+PASTA_QUADROS = "/dados/quadros"
+GRADE_C, GRADE_L = 16, 9       # grade da escala (altura típica das pessoas em cada parte da imagem)
 
 
 class EstadoCamera:
     def __init__(self, cam: dict, captura: Captura) -> None:
         self.cam = cam
         self.captura = captura
-        self.rastreador = sv.ByteTrack(track_activation_threshold=0.4, lost_track_buffer=max(4, int(FPS * 2)), minimum_matching_threshold=0.8, frame_rate=30)
+        self.rastreador = self.novo_rastreador()
+        self.cerca = CercaCamera()
+        self.sessao = 0
+        self.ult_pos: float | None = None
+        self.voltas = 0
+        self.escala_soma = np.zeros((GRADE_L, GRADE_C), np.float32)
+        self.escala_n = np.zeros((GRADE_L, GRADE_C), np.float32)
+        self.quadro_salvo = 0.0
         self.ultimo_seq = 0
         self.marcado: np.ndarray | None = None
         self.cru: np.ndarray | None = None
         self.marcado_seq = 0
         self.cond = threading.Condition()
-        self.dentro: dict[tuple[int, int], int] = {}   # (área, número) -> quadros seguidos dentro
-        self.alertados: set[tuple[int, int]] = set()
-        self.ultimo_alerta_area: dict[int, float] = {}
         self.tempos: list[float] = []
         self.analisados: list[float] = []
         self.criado = time.time()
+
+    @staticmethod
+    def novo_rastreador():
+        # perde a pessoa por até 3 s e ainda reconhece como a mesma (mesmo número)
+        return sv.ByteTrack(track_activation_threshold=0.4, lost_track_buffer=int(FPS * 3), minimum_matching_threshold=0.8, frame_rate=30)
 
 
 class MedidaVPS:
@@ -108,6 +122,8 @@ class Motor:
         self.vps_atual: dict = {}
         self.acima_desde: float | None = None
         self.ligada_em: dict[int, float] = {}
+        self.fila: queue.Queue = queue.Queue(maxsize=2000)   # gravações no banco, em ordem
+        threading.Thread(target=self._gravador, daemon=True).start()
 
     @staticmethod
     def _limite_cpu() -> float | None:
@@ -156,7 +172,7 @@ class Motor:
         for a in self.banco.areas():
             a["pts"] = np.array(a["poligono"], np.float32)
             areas.setdefault(a["camera_id"], []).append(a)
-        self.areas = areas
+        self.areas = areas  # inclui as pausadas (aparecem em cinza)
         for cid, e in list(self.cams.items()):
             cap = e.captura
             status = "online" if cap.online else ("conectando" if time.time() - e.criado < 20 else "offline")
@@ -176,7 +192,16 @@ class Motor:
         self._status_cache[cid] = chave
 
     # ------------------------------------------------------------ análise
-    def analisar(self, e: EstadoCamera, img: np.ndarray, ts: float) -> None:
+    def analisar(self, e: EstadoCamera, img: np.ndarray, ts: float, pos: float | None = None, sessao: int = 0) -> None:
+        # Vídeo recomeçou (a posição voltou) ou a câmera reconectou: zera o acompanhamento,
+        # para o corte não virar entrada falsa.
+        if sessao != e.sessao or (pos is not None and e.ult_pos is not None and pos < e.ult_pos - 0.5):
+            if e.sessao and sessao == e.sessao:
+                e.voltas += 1
+            e.sessao = sessao
+            e.rastreador = e.novo_rastreador()
+            self._eventos(e, e.cerca.zerar(), img, [], set(), {}, ts)
+        e.ult_pos = pos
         t0 = time.perf_counter()
         xyxy, conf, cls = self.detector.detectar(img)
         e.tempos.append((time.perf_counter() - t0) * 1000)
@@ -184,62 +209,71 @@ class Motor:
         dets = sv.Detections(xyxy=xyxy, confidence=conf, class_id=cls) if len(xyxy) else sv.Detections.empty()
         dets = e.rastreador.update_with_detections(dets)
         h, w = img.shape[:2]
+        lista = [(int(dets.tracker_id[i]) if dets.tracker_id is not None else -1, int(dets.class_id[i]), *(float(v) for v in dets.xyxy[i]), float(dets.confidence[i]))
+                 for i in range(len(dets))]
+        t1 = time.perf_counter()
+        areas = self.areas.get(e.cam["id"], [])
+        eventos, estados, dentro = e.cerca.passo(areas, lista, w, h, ts, pos)
+        e.tempos_cerca = (getattr(e, "tempos_cerca", []) + [(time.perf_counter() - t1) * 1000])[-50:]
+        self._escala(e, lista, w, h)
         marcado = img.copy()
-        areas = [a for a in self.areas.get(e.cam["id"], []) if self._no_horario(a, ts)]
-        for a in areas:
-            pts = (a["pts"] * [w, h]).astype(np.int32)
-            cv2.polylines(marcado, [pts], True, COR_ALERTA, 2, cv2.LINE_AA)
-            cv2.putText(marcado, a["nome"], tuple(pts[0] + [4, 16]), cv2.FONT_HERSHEY_SIMPLEX, 0.5, COR_ALERTA, 1, cv2.LINE_AA)
-        em_alerta: set[int] = set()
-        vistos: set[tuple[int, int]] = set()
-        for i in range(len(dets)):
-            tid = int(dets.tracker_id[i]) if dets.tracker_id is not None else -1
-            c = int(dets.class_id[i])
-            x1, y1, x2, y2 = dets.xyxy[i]
-            pe = (float((x1 + x2) / 2 / w), float(y2 / h))
-            for a in areas:
-                if not self._alvo_ok(a["alvo"], c):
-                    continue
-                if cv2.pointPolygonTest(a["pts"], pe, False) >= 0:
-                    k = (a["id"], tid)
-                    vistos.add(k)
-                    e.dentro[k] = e.dentro.get(k, 0) + 1
-                    em_alerta.add(i)
-                    if e.dentro[k] >= 2 and k not in e.alertados and ts - e.ultimo_alerta_area.get(a["id"], 0) > 20:
-                        e.alertados.add(k)
-                        e.ultimo_alerta_area[a["id"]] = ts
-                        self._alerta(e, a, dets, i, tid, c, img, areas)
-        for k in list(e.dentro):
-            if k not in vistos:
-                e.dentro.pop(k)
-        if len(e.alertados) > 5000:
-            e.alertados.clear()
-        self._desenhar(marcado, dets, em_alerta)
+        self._desenhar_areas(marcado, areas, estados)
+        self._desenhar(marcado, dets, dentro)
         texto = f"IA {len(dets)} na cena"
         cv2.putText(marcado, texto, (10, h - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
         cv2.putText(marcado, texto, (10, h - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
+        if eventos:
+            self._eventos(e, eventos, img, lista, dentro, estados, ts)
         with e.cond:
             e.marcado, e.cru = marcado, img
             e.marcado_seq += 1
             e.analisados.append(ts)
             e.analisados = [t for t in e.analisados if ts - t < 10]
             e.cond.notify_all()
+        if ts - e.quadro_salvo > 60:  # imagem atual guardada para desenhar a cerca com a câmera desligada
+            e.quadro_salvo = ts
+            try:
+                os.makedirs(PASTA_QUADROS, exist_ok=True)
+                cv2.imwrite(f"{PASTA_QUADROS}/{e.cam['id']}.jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            except Exception:
+                pass
 
-    @staticmethod
-    def _alvo_ok(alvo: str, classe: int) -> bool:
-        return alvo == "ambos" or (alvo == "pessoa" and classe == 1) or (alvo == "veiculo" and classe in VEICULOS)
+    def _escala(self, e: EstadoCamera, lista: list[tuple], w: int, h: int) -> None:
+        """Altura típica das pessoas em cada parte da imagem (para avisar 'área distante')."""
+        for tid, c, x1, y1, x2, y2, cf in lista:
+            if c != 1 or cf < 0.5 or y2 >= h * 0.985:
+                continue
+            gx = min(GRADE_C - 1, int((x1 + x2) / 2 / w * GRADE_C))
+            gy = min(GRADE_L - 1, int(y2 / h * GRADE_L))
+            e.escala_soma[gy, gx] += (y2 - y1) / h
+            e.escala_n[gy, gx] += 1
+        if e.escala_n.sum() > 20000:
+            e.escala_soma *= 0.5
+            e.escala_n *= 0.5
 
-    @staticmethod
-    def _no_horario(a: dict, ts: float) -> bool:
-        agora = dt.datetime.fromtimestamp(ts, FUSO)
-        dia = (agora.weekday() + 1) % 7  # 0 = domingo
-        if a["dias"] and dia not in a["dias"]:
-            return False
-        ini, fim = a["inicio"], a["fim"]
-        if ini is None or fim is None:
-            return True
-        t = agora.time()
-        return ini <= t <= fim if ini <= fim else (t >= ini or t <= fim)  # atravessa a meia-noite
+    def escala(self, cid: int) -> dict | None:
+        e = self.cams.get(cid)
+        if not e:
+            return None
+        med = np.where(e.escala_n > 0, e.escala_soma / np.maximum(e.escala_n, 1), 0)
+        return {"colunas": GRADE_C, "linhas": GRADE_L, "altura": [[round(float(v), 4) if n >= 3 else None for v, n in zip(lm, ln)] for lm, ln in zip(med, e.escala_n)]}
+
+    def _desenhar_areas(self, img: np.ndarray, areas: list[dict], estados: dict[int, str]) -> None:
+        h, w = img.shape[:2]
+        sobre = img.copy()
+        for a in areas:
+            est = estados.get(a["id"], "inativa")
+            pts = (a["pts"] * [w, h]).astype(np.int32)
+            cv2.fillPoly(sobre, [pts], COR_AREA[est])
+        cv2.addWeighted(sobre, 0.14, img, 0.86, 0, img)
+        for a in areas:
+            est = estados.get(a["id"], "inativa")
+            pts = (a["pts"] * [w, h]).astype(np.int32)
+            cv2.polylines(img, [pts], True, COR_AREA[est], 2, cv2.LINE_AA)
+            rot = _ascii(a["nome"]) + ("" if est != "inativa" else (" (pausada)" if not a.get("ativa", True) else " (fora do horario)"))
+            x, y = int(pts[:, 0].min()) + 4, int(pts[:, 1].min()) + 16
+            cv2.putText(img, rot, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
+            cv2.putText(img, rot, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.5, COR_AREA[est], 1, cv2.LINE_AA)
 
     @staticmethod
     def _rotulo(classe: int) -> str:
@@ -258,25 +292,66 @@ class Motor:
             cv2.rectangle(img, (x1, y - th - 4), (x1 + tw + 6, y), cor, -1)
             cv2.putText(img, rot, (x1 + 3, y - 3), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
 
-    def _alerta(self, e: EstadoCamera, a: dict, dets, i: int, tid: int, classe: int, img: np.ndarray, areas: list[dict]) -> None:
+    def _eventos(self, e: EstadoCamera, eventos: list[Evento], img: np.ndarray, lista: list[tuple], dentro: set[int], estados: dict[int, str], ts: float) -> None:
+        for ev in eventos:
+            en, a = ev.entrada, ev.area
+            if ev.tipo == "novo":
+                foto = self._foto(e, a, en, img, lista, estados)
+                quem = "Pessoa" if en.classe == 1 else "Veículo"
+                h, w = img.shape[:2]
+                x1, y1, x2, y2 = en.caixa
+                objeto = {"classe": self._rotulo(en.classe), "numero": en.tid, "caixa": [round(x1 / w, 4), round(y1 / h, 4), round(x2 / w, 4), round(y2 / h, 4)],
+                          "pe": [round(en.pe[0] / w, 4), round(en.pe[1] / h, 4)], "confianca": round(en.confianca, 3),
+                          "video_s": round(en.video_s, 2) if en.video_s is not None else None, "volta": e.voltas}
+                self._enfileirar(("novo", en, e.cam["id"], a["id"], bool(e.cam["teste"]), f"{quem} na área \"{a['nome']}\"", objeto, foto, en.inicio, en.duracao, a["nome"], e.cam["nome"]))
+            elif ev.tipo == "atualizar":
+                self._enfileirar(("atualizar", en, en.duracao, None))
+            else:
+                self._enfileirar(("atualizar", en, en.duracao, en.ultimo_dentro))
+
+    def _enfileirar(self, item) -> None:
+        try:
+            self.fila.put_nowait(item)
+        except queue.Full:
+            log("fila do banco cheia; gravação descartada")
+
+    def _gravador(self) -> None:
+        while True:
+            item = self.fila.get()
+            try:
+                if item[0] == "novo":
+                    _, en, cam_id, area_id, teste, descricao, objeto, foto, inicio, duracao, area_nome, cam_nome = item
+                    en.alerta_id = self.banco.alerta(cam_id, area_id, "Cerca digital", "alto", teste, descricao, objeto, foto,
+                                                     entrou_em=inicio, duracao=duracao, area_nome=area_nome, camera_nome=cam_nome)
+                    log(f"alerta {en.alerta_id}: cerca digital na câmera {cam_id}, área {area_id}")
+                else:
+                    _, en, duracao, saiu = item
+                    if en.alerta_id:
+                        self.banco.atualizar_alerta(en.alerta_id, duracao, saiu)
+            except Exception as ex:
+                log("banco: gravação falhou:", type(ex).__name__, str(ex)[:120])
+
+    def _foto(self, e: EstadoCamera, a: dict, en, img: np.ndarray, lista: list[tuple], estados: dict[int, str]) -> bytes:
+        """Foto do alerta: a área desenhada, a pessoa marcada e uma faixa com câmera, área, data e hora."""
         foto = img.copy()
         h, w = foto.shape[:2]
-        for ar in areas:
-            cv2.polylines(foto, [(ar["pts"] * [w, h]).astype(np.int32)], True, COR_ALERTA, 2, cv2.LINE_AA)
-        self._desenhar(foto, dets, {i})
+        pts = (a["pts"] * [w, h]).astype(np.int32)
+        sobre = foto.copy()
+        cv2.fillPoly(sobre, [pts], COR_ALERTA)
+        cv2.addWeighted(sobre, 0.18, foto, 0.82, 0, foto)
+        cv2.polylines(foto, [pts], True, COR_ALERTA, 2, cv2.LINE_AA)
+        for tid, c, x1, y1, x2, y2, cf in lista:
+            alvo = tid == en.tid
+            cor = COR_ALERTA if alvo else ((200, 200, 200) if c == 1 else (120, 160, 200))
+            cv2.rectangle(foto, (int(x1), int(y1)), (int(x2), int(y2)), cor, 3 if alvo else 1, cv2.LINE_AA)
+            if alvo:
+                cv2.circle(foto, (int((x1 + x2) / 2), int(y2)), 5, cor, -1, cv2.LINE_AA)
+        quando = dt.datetime.fromtimestamp(en.inicio, FUSO).strftime("%d/%m/%Y %H:%M:%S")
+        faixa = f"{_ascii(e.cam['nome'])}  |  {_ascii(a['nome'])}  |  {quando}"
+        cv2.rectangle(foto, (0, 0), (w, 26), (0, 0, 0), -1)
+        cv2.putText(foto, faixa, (8, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
         ok, buf = cv2.imencode(".jpg", foto, [cv2.IMWRITE_JPEG_QUALITY, 80])
-        x1, y1, x2, y2 = (float(v) for v in dets.xyxy[i])
-        quem = "Pessoa" if classe == 1 else "Veículo"
-        objeto = {"classe": self._rotulo(classe), "numero": tid, "caixa": [round(x1 / w, 4), round(y1 / h, 4), round(x2 / w, 4), round(y2 / h, 4)], "confianca": round(float(dets.confidence[i]), 3)}
-
-        def gravar():
-            try:
-                aid = self.banco.alerta(e.cam["id"], a["id"], "Cerca digital", "alto", bool(e.cam["teste"]), f"{quem} #{tid} na área \"{a['nome']}\"", objeto, buf.tobytes())
-                log(f"alerta {aid}: cerca digital na câmera {e.cam['id']}")
-            except Exception as ex:
-                log("alerta não gravado:", type(ex).__name__)
-
-        threading.Thread(target=gravar, daemon=True).start()
+        return buf.tobytes()
 
     # ------------------------------------------------------------ para o servidor HTTP
     def esperar_marcado(self, cid: int, depois: int, timeout: float):
@@ -293,8 +368,9 @@ class Motor:
 
     def quadro(self, cid: int, cru: bool = False):
         e = self.cams.get(cid)
-        if not e:
-            return None
+        if not e or e.cru is None:
+            p = f"{PASTA_QUADROS}/{cid}.jpg"  # câmera desligada: a última imagem guardada
+            return cv2.imread(p) if cru and os.path.exists(p) else None
         with e.cond:
             return e.cru if cru else e.marcado
 
@@ -305,6 +381,8 @@ class Motor:
                 "id": cid, "nome": e.cam["nome"], "teste": bool(e.cam["teste"]), "online": e.captura.online,
                 "fps_alvo": FPS, "fps_analisado": round(len(e.analisados) / 10.0, 2),
                 "inferencia_ms": round(float(np.median(e.tempos)), 1) if e.tempos else None,
+                "cerca_ms": round(float(np.median(e.tempos_cerca)), 3) if getattr(e, "tempos_cerca", None) else None,
+                "areas": len(self.areas.get(cid, [])), "voltas_video": e.voltas,
             })
         mem = self.proc.memory_info().rss
         for f in self.proc.children(recursive=True):
@@ -332,10 +410,10 @@ class Motor:
                 r = e.captura.pegar(e.ultimo_seq)
                 if r is None:
                     continue
-                img, seq, ts = r
+                img, seq, ts, pos, sessao = r
                 e.ultimo_seq = seq
                 try:
-                    self.analisar(e, img, ts)
+                    self.analisar(e, img, ts, pos, sessao)
                 except Exception as ex:
                     log(f"câmera {e.cam['id']}: erro na análise ({type(ex).__name__}: {str(ex)[:120]})")
                 fez = True
@@ -380,6 +458,7 @@ class Motor:
 
 def main() -> None:
     log(f"motor FUNDAC iniciando (IA a {FPS} q/s por câmera)")
+    marcar_existentes()  # vídeos antigos ganham a faixa de posição (uma vez só)
     motor = Motor()
     srv = criar(motor)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -387,6 +466,11 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
     log(f"motor pronto (limite de CPU do contêiner: {motor.limite_cpu or 'sem limite'})")
     motor.laco_analise()
+
+
+def _ascii(t: str) -> str:
+    import unicodedata
+    return unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
 
 
 if __name__ == "__main__":

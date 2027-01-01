@@ -47,10 +47,11 @@ class Banco:
 
     def areas(self) -> list[dict]:
         linhas = self._exec(
-            "select id, camera_id, nome, poligono, alvo, hora_inicio, hora_fim, dias from fundac_areas where ativa",
+            "select id, camera_id, nome, poligono, alvo, hora_inicio, hora_fim, dias, ativa, tempo_min_s from fundac_areas order by id",
             buscar=True,
         )
-        return [dict(id=r[0], camera_id=r[1], nome=r[2], poligono=r[3], alvo=r[4], inicio=r[5], fim=r[6], dias=r[7]) for r in linhas or []]
+        return [dict(id=r[0], camera_id=r[1], nome=r[2], poligono=r[3], alvo=r[4], inicio=r[5], fim=r[6], dias=r[7], ativa=r[8],
+                     tempo_min=float(r[9] if r[9] is not None else 2)) for r in linhas or []]
 
     def config(self, chave: str, padrao):
         r = self._exec("select valor from fundac_config where chave = %s", (chave,), buscar=True)
@@ -69,17 +70,29 @@ class Banco:
     def avisar(self, evento: dict) -> None:
         self._exec("select pg_notify('fundac_eventos', %s)", (json.dumps(evento),))
 
-    def alerta(self, cam_id: int, area_id: int | None, tipo: str, gravidade: str, teste: bool, descricao: str, objeto: dict, jpeg: bytes) -> int:
+    def alerta(self, cam_id: int, area_id: int | None, tipo: str, gravidade: str, teste: bool, descricao: str, objeto: dict, jpeg: bytes,
+               entrou_em: float | None = None, duracao: float | None = None, area_nome: str | None = None, camera_nome: str | None = None) -> int:
         r = self._exec(
-            """insert into fundac_alertas (camera_id, area_id, tipo, gravidade, teste, descricao, objeto)
-               values (%s, %s, %s, %s, %s, %s, %s) returning id""",
-            (cam_id, area_id, tipo, gravidade, teste, descricao, json.dumps(objeto)),
+            """insert into fundac_alertas (camera_id, area_id, tipo, gravidade, teste, descricao, objeto, entrou_em, duracao_s, atualizado_em, area_nome, camera_nome)
+               values (%s, %s, %s, %s, %s, %s, %s, to_timestamp(%s), %s, now(), %s, %s) returning id""",
+            (cam_id, area_id, tipo, gravidade, teste, descricao, json.dumps(objeto), entrou_em, round(duracao, 1) if duracao is not None else None, area_nome, camera_nome),
             buscar=True,
         )
         aid = int(r[0][0])
         self._exec("insert into fundac_fotos (alerta_id, jpeg) values (%s, %s)", (aid, jpeg))
         self.avisar({"tipo": "alerta", "id": aid, "teste": teste, "camera": cam_id})
         return aid
+
+    def atualizar_alerta(self, alerta_id: int, duracao: float, saiu_em: float | None) -> None:
+        """A pessoa continua dentro (duração) ou saiu (saiu_em). Sempre o MESMO alerta."""
+        r = self._exec(
+            """update fundac_alertas set duracao_s = %s, saiu_em = to_timestamp(%s), atualizado_em = now()
+               where id = %s returning teste""",
+            (round(duracao, 1), saiu_em, alerta_id),
+            buscar=True,
+        )
+        if r:
+            self.avisar({"tipo": "alerta_atualizado", "id": alerta_id, "teste": bool(r[0][0]), "duracao_s": round(duracao, 1), "saiu": saiu_em is not None})
 
     def estado_motor(self, dados: dict) -> None:
         self._exec(
