@@ -9,6 +9,15 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 RUN python -c "from rfdetr import RFDETRNano; RFDETRNano(device='cpu').export(output_dir='/modelo')" > /tmp/export.log 2>&1 \
     && ls -la /modelo/*.onnx && pip show rfdetr | grep -iE '^(version|license)' > /modelo/LICENCAS.txt
 
+# Etapa 1b: parte de imagem do SigLIP 2 base/16 (Google; código Apache 2.0, pesos CC BY 4.0), baixada do arquivo oficial
+# (versão fixa) e montada no OpenVINO. Usada só para a aparência da roupa (busca pela roupa); sem rosto, sem identificar ninguém.
+FROM python:3.11-slim AS siglip
+WORKDIR /b
+RUN pip install --no-cache-dir "openvino>=2025.0" numpy
+COPY fundac-motor/siglip_ov.py fundac-motor/siglip_pesos.py ./
+RUN mkdir -p /siglip && python siglip_pesos.py /siglip/siglip_visao.xml \
+    && printf "SigLIP 2 base/16 (google/siglip2-base-patch16-224): codigo Apache 2.0, pesos CC BY 4.0 (Google)\n" > /siglip/LICENCA-SIGLIP.txt
+
 # Servidor de vídeo (MIT), a mesma versão do mediamtx que já roda na VPS.
 FROM bluenviron/mediamtx:1.15.3 AS mediamtx
 
@@ -20,7 +29,8 @@ COPY fundac-motor/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=mediamtx /mediamtx /usr/local/bin/mediamtx
 COPY --from=exportar /modelo /app/modelo
-COPY fundac-motor/*.py ./
+COPY --from=siglip /siglip /app/modelo
+COPY fundac-motor/*.py fundac-motor/textos_siglip.npz ./
 ENV TZ=UTC PYTHONUNBUFFERED=1 MOTOR_THREADS=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 EXPOSE 8000
 CMD ["python", "motor.py"]

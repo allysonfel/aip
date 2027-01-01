@@ -118,13 +118,23 @@ class Banco:
         return int(r[0][0]) if r else 0
 
     # ------------------------------------------------------------ etapa 3: aparência das pessoas
+    @staticmethod
+    def _vetor(v) -> bytes | None:
+        """Vetor de aparência compacto: escala (float32) + 768 valores int8."""
+        if v is None:
+            return None
+        import numpy as np
+        v = np.asarray(v, np.float32)
+        esc = 127.0 / max(1e-6, float(np.abs(v).max()))
+        return np.float32(esc).tobytes() + np.clip(np.round(v * esc), -127, 127).astype(np.int8).tobytes()
+
     def pessoa(self, cam_id: int, cam_nome: str, teste: bool, numero: int, entrou_em: float, saiu_em: float, video_s: float | None, a: dict) -> int:
         r = self._exec(
             """insert into fundac_pessoas (camera_id, camera_nome, teste, numero, entrou_em, saiu_em, video_s, cor_cima, cor_cima_2, cor_cima_conf,
-                 cor_baixo, cor_baixo_2, cor_baixo_conf, mochila_bolsa, chapeu_bone, resumo, altura_px)
-               values (%s, %s, %s, %s, to_timestamp(%s), to_timestamp(%s), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+                 cor_baixo, cor_baixo_2, cor_baixo_conf, mochila_bolsa, chapeu_bone, resumo, altura_px, vetor)
+               values (%s, %s, %s, %s, to_timestamp(%s), to_timestamp(%s), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
             (cam_id, cam_nome, teste, numero, entrou_em, saiu_em, round(video_s, 2) if video_s is not None else None, a["cor_cima"], a["cor_cima_2"], a["cor_cima_conf"],
-             a["cor_baixo"], a["cor_baixo_2"], a["cor_baixo_conf"], a["mochila_bolsa"], a["chapeu_bone"], a["resumo"], a["altura_px"]),
+             a["cor_baixo"], a["cor_baixo_2"], a["cor_baixo_conf"], a["mochila_bolsa"], a["chapeu_bone"], a["resumo"], a["altura_px"], self._vetor(a.get("vetor"))),
             buscar=True,
         )
         pid = int(r[0][0])

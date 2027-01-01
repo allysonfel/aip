@@ -255,4 +255,6 @@ def analisar(p: Passagem) -> dict:
         "resumo": [round(float(x), 4) for x in vet],
         "altura_px": round(p.maior_altura, 1),
         "fotos": fotos,
+        "_crops": [im.crop for im in imgs],            # só para o SigLIP; não vai para o banco
+        "_baixo": any(im.baixo_visivel for im in imgs),
     }

@@ -26,6 +26,7 @@ import psutil
 import supervision as sv
 
 from aparencia import AparenciaCamera, Passagem, analisar as analisar_aparencia
+from aparencia_ia import AparenciaIA
 from banco import Banco
 from cerca import CercaCamera, Evento
 from detector import CLASSES, Detector
@@ -126,6 +127,19 @@ class Motor:
         self.ligada_em: dict[int, float] = {}
         self.fila: queue.Queue = queue.Queue(maxsize=2000)   # gravações no banco, em ordem
         threading.Thread(target=self._gravador, daemon=True).start()
+        # aparência pelo SigLIP: linha própria, fora do laço de vídeo e da fila da cerca
+        self.ia: AparenciaIA | None = None
+        self.fila_ia: queue.Queue = queue.Queue(maxsize=400)
+        xml, txt = os.environ.get("MOTOR_SIGLIP", "/app/modelo/siglip_visao.xml"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "textos_siglip.npz")
+        if os.path.exists(xml) and os.path.exists(txt):
+            try:
+                self.ia = AparenciaIA(xml, txt, int(os.environ.get("MOTOR_SIGLIP_THREADS", "1")))
+                threading.Thread(target=self._laco_ia, daemon=True).start()
+                log("aparência: SigLIP carregado")
+            except Exception as ex:
+                log("aparência: SigLIP não carregou; segue só com as cores por regra:", type(ex).__name__, str(ex)[:120])
+        else:
+            log("aparência: SigLIP ausente; segue só com as cores por regra")
 
     @staticmethod
     def _limite_cpu() -> float | None:
@@ -339,7 +353,28 @@ class Motor:
                 entrou, saiu = base + p.pos_inicio, base + (p.pos_fim if p.pos_fim is not None else p.pos_inicio)
             else:
                 entrou, saiu = p.inicio, p.fim
-            self._enfileirar(("pessoa", cam["id"], cam["nome"], bool(cam["teste"]), p.tid, entrou, saiu, p.pos_inicio, a))
+            item = ("pessoa", cam["id"], cam["nome"], bool(cam["teste"]), p.tid, entrou, saiu, p.pos_inicio, a)
+            if self.ia is not None:
+                try:
+                    self.fila_ia.put_nowait(item)
+                    continue
+                except queue.Full:
+                    log("aparência: fila do SigLIP cheia; pessoa gravada só com as cores por regra")
+            a.pop("_crops", None)
+            self._enfileirar(item)
+
+    def _laco_ia(self) -> None:
+        """Análise única por pessoa com o SigLIP (vetor para buscar parecidas, cores e chapéu/boné)."""
+        while True:
+            item = self.fila_ia.get()
+            a = item[-1]
+            try:
+                if a.get("_crops"):
+                    self.ia.analisar(a["_crops"], bool(a.get("_baixo")), a)
+            except Exception as ex:
+                log("aparência: SigLIP falhou nesta pessoa:", type(ex).__name__, str(ex)[:120])
+            a.pop("_crops", None)
+            self._enfileirar(item)
 
     def _enfileirar(self, item) -> None:
         try:
