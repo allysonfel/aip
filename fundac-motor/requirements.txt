@@ -1,0 +1,10 @@
+# Licenças: openvino Apache 2.0; opencv Apache 2.0; numpy BSD; supervision MIT; psycopg LGPL (uso como biblioteca);
+# psutil BSD; cryptography Apache 2.0/BSD; tzdata Apache 2.0. Nada de Ultralytics.
+openvino>=2025.0
+opencv-python-headless>=4.10
+numpy
+supervision==0.30.5
+psycopg[binary]>=3.2
+psutil>=6.0
+cryptography>=43
+tzdata

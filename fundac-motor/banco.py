@@ -1,0 +1,100 @@
+"""Acesso ao banco (papel fundac_motor: só as tabelas fundac_*). Reconecta sozinho."""
+
+from __future__ import annotations
+
+import json
+import os
+import threading
+import time
+
+import psycopg
+
+from util import log
+
+
+class Banco:
+    def __init__(self) -> None:
+        self.url = os.environ["DATABASE_URL"]
+        self.trava = threading.Lock()
+        self.con: psycopg.Connection | None = None
+
+    def _conectar(self) -> psycopg.Connection:
+        if self.con is None or self.con.closed:
+            self.con = psycopg.connect(self.url, autocommit=True, connect_timeout=10, application_name="fundac-motor")
+        return self.con
+
+    def _exec(self, sql: str, args=(), buscar: bool = False):
+        for tentativa in range(3):
+            try:
+                with self.trava:
+                    con = self._conectar()
+                    with con.cursor() as cur:
+                        cur.execute(sql, args)
+                        return cur.fetchall() if buscar else None
+            except psycopg.OperationalError as e:
+                log("banco: conexão caiu, tentando de novo:", type(e).__name__)
+                self.con = None
+                time.sleep(1 + tentativa * 2)
+        raise RuntimeError("banco indisponível")
+
+    def cameras(self) -> list[dict]:
+        linhas = self._exec(
+            """select c.id, c.nome, c.fonte, c.endereco_cifrado, v.arquivo, c.teste, c.ligada
+               from fundac_cameras c left join fundac_videos v on v.id = c.video_id order by c.id""",
+            buscar=True,
+        )
+        return [dict(id=r[0], nome=r[1], fonte=r[2], cifrado=r[3], arquivo=r[4], teste=r[5], ligada=r[6]) for r in linhas or []]
+
+    def areas(self) -> list[dict]:
+        linhas = self._exec(
+            "select id, camera_id, nome, poligono, alvo, hora_inicio, hora_fim, dias from fundac_areas where ativa",
+            buscar=True,
+        )
+        return [dict(id=r[0], camera_id=r[1], nome=r[2], poligono=r[3], alvo=r[4], inicio=r[5], fim=r[6], dias=r[7]) for r in linhas or []]
+
+    def config(self, chave: str, padrao):
+        r = self._exec("select valor from fundac_config where chave = %s", (chave,), buscar=True)
+        return r[0][0] if r else padrao
+
+    def status(self, cam_id: int, status: str, fps: float | None, largura: int | None, altura: int | None) -> None:
+        self._exec(
+            "update fundac_cameras set status = %s, status_em = now(), fps = %s, largura = %s, altura = %s where id = %s",
+            (status, fps, largura, altura, cam_id),
+        )
+
+    def avisar(self, evento: dict) -> None:
+        self._exec("select pg_notify('fundac_eventos', %s)", (json.dumps(evento),))
+
+    def alerta(self, cam_id: int, area_id: int | None, tipo: str, gravidade: str, teste: bool, descricao: str, objeto: dict, jpeg: bytes) -> int:
+        r = self._exec(
+            """insert into fundac_alertas (camera_id, area_id, tipo, gravidade, teste, descricao, objeto)
+               values (%s, %s, %s, %s, %s, %s, %s) returning id""",
+            (cam_id, area_id, tipo, gravidade, teste, descricao, json.dumps(objeto)),
+            buscar=True,
+        )
+        aid = int(r[0][0])
+        self._exec("insert into fundac_fotos (alerta_id, jpeg) values (%s, %s)", (aid, jpeg))
+        self.avisar({"tipo": "alerta", "id": aid, "teste": teste, "camera": cam_id})
+        return aid
+
+    def estado_motor(self, dados: dict) -> None:
+        self._exec(
+            """insert into fundac_motor (id, dados, atualizado_em) values (1, %s, now())
+               on conflict (id) do update set dados = excluded.dados, atualizado_em = now()""",
+            (json.dumps(dados),),
+        )
+
+    def limpar_fotos(self, dias: int) -> int:
+        """Apaga fotos de alertas com mais de N dias. Fotos de alertas ligados a ocorrência
+        que não está encerrada ficam."""
+        r = self._exec(
+            """with apagadas as (
+                 delete from fundac_fotos f using fundac_alertas a
+                 where f.alerta_id = a.id and a.criado_em < now() - make_interval(days => %s)
+                   and not exists (select 1 from fundac_ocorrencias o where o.id = a.ocorrencia_id and o.situacao <> 'encerrada')
+                 returning 1)
+               select count(*) from apagadas""",
+            (dias,),
+            buscar=True,
+        )
+        return int(r[0][0]) if r else 0
