@@ -117,8 +117,8 @@ function MapaTrajeto({ t }: { t: Trajeto }) {
           const usada = usadas.has(c.id);
           return (
             <g key={c.id}>
-              <circle cx={p.x} cy={p.y} r={usada ? 7 : 4} fill={usada ? 'var(--ciano)' : 'var(--texto-3)'} />
-              <text x={p.x + 10} y={p.y + 4} fontSize="11" fill={usada ? 'var(--texto)' : 'var(--texto-3)'}>{c.nome.replace(/^Teste · /, '')}</text>
+              <circle cx={p.x} cy={p.y} r={usada ? 7 : 4} fill={usada ? 'var(--ciano)' : 'var(--texto-3)'}><title>{c.nome.replace(/^Teste · /, '')}</title></circle>
+              {usada && <text x={p.x + 10} y={p.y + 4} fontSize="11" fill="var(--texto)">{c.nome.replace(/^Teste · /, '')}</text>}
             </g>
           );
         })}
@@ -127,7 +127,7 @@ function MapaTrajeto({ t }: { t: Trajeto }) {
           return p ? <text key={l.id} x={p.x - 4} y={p.y - 11 - (t.linha.slice(0, i).filter((x) => x.camera_id === l.camera_id).length * 12)} fontSize="11" fontWeight="700" fill="var(--ciano-texto)">{i + 1}</text> : null;
         })}
       </svg>
-      <figcaption>Posição das câmeras no mapa · área de cerca de {metros} m. Os números seguem a ordem no tempo.</figcaption>
+      <figcaption>Posição das câmeras no mapa · área de cerca de {metros} m. Os números seguem a ordem no tempo; os pontos cinza são as outras câmeras (nome ao passar o dedo ou o mouse).</figcaption>
     </figure>
   );
 }

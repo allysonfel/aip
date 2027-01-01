@@ -38,7 +38,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     else validas.push(p);
   }
   validas.sort((a, b) => Date.parse(a.entrou_em) - Date.parse(b.entrou_em));
-  const resumir = (p: Pessoa) => ({ id: p.id, camera_id: p.camera_id, camera: p.camera_nome, entrou_em: p.entrou_em, saiu_em: p.saiu_em, cor_cima: p.cor_cima, cor_baixo: p.cor_baixo, mochila_bolsa: p.mochila_bolsa, fotos: p.fotos });
+  const resumir = (p: Pessoa) => ({ id: p.id, camera_id: p.camera_id, camera: p.camera_nome, entrou_em: p.entrou_em, saiu_em: p.saiu_em, cor_cima: p.cor_cima, cor_baixo: p.cor_baixo, mochila_bolsa: p.mochila_bolsa, chapeu_bone: p.chapeu_bone, fotos: p.fotos });
   return Response.json({
     trajeto: t,
     referencia: ref ? resumir(ref) : null,
