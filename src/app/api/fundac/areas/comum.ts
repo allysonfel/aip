@@ -3,11 +3,13 @@ import { areaDistante, type Escala, type Ponto } from '@/lib/fundac/cerca';
 import { motor } from '@/lib/fundac/servidor';
 
 export async function listarAreas(cameraId: number) {
-  return sql`
+  const linhas = await sql`
     select a.id, a.camera_id, a.nome, a.poligono, a.alvo, a.dias, to_char(a.hora_inicio, 'HH24:MI') as hora_inicio, to_char(a.hora_fim, 'HH24:MI') as hora_fim,
       a.tempo_min_s::float as tempo_min_s, a.ativa, a.distante, a.atualizado_em, u.nome as atualizado_por
     from fundac_areas a left join fundac_usuarios u on u.id = a.atualizado_por
     where a.camera_id = ${cameraId} order by a.id`;
+  // garante a lista de pontos mesmo se o banco devolver texto
+  return linhas.map((l) => ({ ...l, poligono: typeof l.poligono === 'string' ? JSON.parse(l.poligono) : l.poligono }));
 }
 
 export async function cameraDoModo(id: number, teste: boolean) {

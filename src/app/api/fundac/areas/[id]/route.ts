@@ -29,7 +29,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   await sql`
     update fundac_areas set
       nome = coalesce(${(c.nome as string) ?? null}, nome),
-      poligono = coalesce(${c.poligono ? JSON.stringify(c.poligono) : null}::jsonb, poligono),
+      poligono = coalesce(${c.poligono ? JSON.stringify(c.poligono) : null}::text::jsonb, poligono),
       alvo = coalesce(${(c.alvo as string) ?? null}, alvo),
       dias = coalesce(${(c.dias as number[]) ?? null}::int[], dias),
       hora_inicio = case when ${horario} then ${(c.hora_inicio as string) ?? null}::time else hora_inicio end,

@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const distante = await calcularDistante(cam, c.poligono as Ponto[]);
   const r = await sql<{ id: number }[]>`
     insert into fundac_areas (camera_id, nome, poligono, alvo, dias, hora_inicio, hora_fim, tempo_min_s, ativa, distante, criado_por, atualizado_por, atualizado_em)
-    values (${cam}, ${c.nome!}, ${JSON.stringify(c.poligono)}::jsonb, ${c.alvo!}, ${c.dias!}::int[], ${c.hora_inicio ?? null}::time, ${c.hora_fim ?? null}::time, ${c.tempo_min_s ?? 2}::numeric,
+    values (${cam}, ${c.nome!}, ${JSON.stringify(c.poligono)}::text::jsonb, ${c.alvo!}, ${c.dias!}::int[], ${c.hora_inicio ?? null}::time, ${c.hora_fim ?? null}::time, ${c.tempo_min_s ?? 2}::numeric,
             ${c.ativa ?? true}, ${distante}, ${acesso.usuario.id}, ${acesso.usuario.id}, now())
     returning id`;
   await registrar(acesso.usuario.id, 'criou área da cerca digital', `${camera.nome} · ${c.nome}`, { area: r[0].id, ...c });
