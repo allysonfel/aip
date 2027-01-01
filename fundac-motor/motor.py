@@ -170,7 +170,13 @@ class Motor:
                 self._gravar_status(c["id"], "desligada", None, None, None)
         areas: dict[int, list[dict]] = {}
         for a in self.banco.areas():
-            a["pts"] = np.array(a["poligono"], np.float32)
+            try:  # uma área com defeito não pode parar as outras
+                a["pts"] = np.array(a["poligono"], np.float32).reshape(-1, 2)
+                if len(a["pts"]) < 3:
+                    raise ValueError("menos de 3 pontos")
+            except Exception as ex:
+                log(f"área {a['id']}: ignorada ({type(ex).__name__})")
+                continue
             areas.setdefault(a["camera_id"], []).append(a)
         self.areas = areas  # inclui as pausadas (aparecem em cinza)
         for cid, e in list(self.cams.items()):

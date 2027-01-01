@@ -50,7 +50,7 @@ class Banco:
             "select id, camera_id, nome, poligono, alvo, hora_inicio, hora_fim, dias, ativa, tempo_min_s from fundac_areas order by id",
             buscar=True,
         )
-        return [dict(id=r[0], camera_id=r[1], nome=r[2], poligono=r[3], alvo=r[4], inicio=r[5], fim=r[6], dias=r[7], ativa=r[8],
+        return [dict(id=r[0], camera_id=r[1], nome=r[2], poligono=json.loads(r[3]) if isinstance(r[3], str) else r[3], alvo=r[4], inicio=r[5], fim=r[6], dias=r[7], ativa=r[8],
                      tempo_min=float(r[9] if r[9] is not None else 2)) for r in linhas or []]
 
     def config(self, chave: str, padrao):
