@@ -34,11 +34,14 @@ export async function POST(req: Request) {
   const j = (await r.json().catch(() => ({}))) as { arquivo?: string; largura?: number; altura?: number; duracao?: number; recortado?: boolean; erro?: string };
   if (!r.ok || !j.arquivo) return Response.json({ erro: j.erro || 'O motor não aceitou o vídeo.' }, { status: r.status >= 400 ? r.status : 500 });
   const meta = (k: string) => (req.headers.get(k) ? decodeURIComponent(req.headers.get(k)!).slice(0, 300) : null);
+  // horário em que o trecho foi gravado (opcional): as pessoas do vídeo ficam com esse horário na busca
+  const io = Date.parse(meta('x-inicio-original') ?? '');
+  const inicioOriginal = Number.isFinite(io) ? new Date(io).toISOString() : null;
   const nome = meta('x-titulo') || nomeArquivo.replace(/\.[a-z0-9]+$/i, '');
   const obs = [meta('x-observacao'), j.recortado ? 'Vídeo em pé: o centro foi recortado em 16:9 na importação.' : null].filter(Boolean).join(' ') || null;
   const ins = await sql<{ id: number }[]>`
-    insert into fundac_videos (nome, arquivo, duracao_s, largura, altura, origem, licenca, autor, observacao, enviado_por)
-    values (${nome}, ${j.arquivo}, ${j.duracao ?? null}, ${j.largura ?? null}, ${j.altura ?? null}, ${meta('x-origem')}, ${meta('x-licenca')}, ${meta('x-autor')}, ${obs}, ${acesso.usuario.id})
+    insert into fundac_videos (nome, arquivo, duracao_s, largura, altura, origem, licenca, autor, observacao, enviado_por, inicio_original)
+    values (${nome}, ${j.arquivo}, ${j.duracao ?? null}, ${j.largura ?? null}, ${j.altura ?? null}, ${meta('x-origem')}, ${meta('x-licenca')}, ${meta('x-autor')}, ${obs}, ${acesso.usuario.id}, ${inicioOriginal})
     returning id`;
   await registrar(acesso.usuario.id, 'enviou vídeo de teste', nome, { id: ins[0].id });
   return Response.json({ id: ins[0].id, ...j });

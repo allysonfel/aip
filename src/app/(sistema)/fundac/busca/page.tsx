@@ -1,7 +1,7 @@
 'use client';
 
 // Busca: barra única com abas Pessoa (parte de cima, parte de baixo, acessórios), Veículo e Rastreio ao vivo (só Admin).
-import { SemDadosReais } from '@/components/fundac/real/comum';
+import { BuscaReal } from '@/components/fundac/real/BuscaReal';
 import { useModo } from '@/components/fundac/Shell';
 import { useState } from 'react';
 import { usePerfil } from '@/components/fundac/Shell';
@@ -151,5 +151,5 @@ function BuscaDemo() {
 /** Demonstração: dados de exemplo. Real/Teste: só dados verdadeiros (nunca se misturam). */
 export default function BuscaPagina() {
   const modo = useModo();
-  return modo === 'demo' ? <BuscaDemo /> : <SemDadosReais titulo="Busca" item="busca" texto="A busca por roupa e características ainda não está ligada às câmeras. Nesta etapa a IA só encontra e acompanha pessoas e veículos, com um número, na tela Câmeras." />;
+  return modo === 'demo' ? <BuscaDemo /> : <BuscaReal />;
 }

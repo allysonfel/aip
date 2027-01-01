@@ -709,3 +709,52 @@
   .fx-tabela { display: block; overflow-x: auto; }
   .fx-filtros-real { flex-wrap: wrap; max-width: 100%; }
 }
+
+/* ---------------------------------------------------------------- busca pela aparência (modo Real/Teste) */
+.fx-busca-aviso { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--linha-forte); border-left: 3px solid var(--ciano); background: var(--painel); font-size: 12.5px; color: var(--texto-2); max-width: 980px; }
+.fx-busca-grupo { margin-bottom: 12px; }
+.fx-busca-grupo .fx-rotulo { display: block; margin-bottom: 6px; }
+.fx-busca-amostra { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--linha-forte); vertical-align: -1px; }
+.fx-busca-campos { display: flex; flex-wrap: wrap; gap: 10px 14px; }
+.fx-busca-campos .fx-campo { display: grid; gap: 4px; }
+.fx-busca-campos select, .fx-busca-campos input { height: 32px; min-width: 150px; }
+.fx-busca-nota { font-size: 12px; color: var(--texto-3); }
+.fx-busca-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.fx-busca-cartao { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; padding: 8px; background: var(--painel-2); border: 1px solid var(--linha); border-radius: 2px; }
+.fx-busca-cartao .info { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.fx-busca-cartao .cam { font-size: 12.5px; font-weight: 600; color: var(--texto); overflow-wrap: anywhere; }
+.fx-busca-cartao .hora { font-size: 11.5px; color: var(--texto-2); }
+.fx-busca-cartao .hora span { color: var(--texto-3); }
+.fx-busca-foto { position: relative; background: var(--video); border-radius: 2px; overflow: hidden; aspect-ratio: 1 / 2; }
+.fx-busca-foto img { width: 100%; height: 100%; object-fit: contain; display: block; image-rendering: auto; }
+.fx-busca-foto .pontos { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 4px; }
+.fx-busca-foto .pontos button { width: 14px; height: 14px; padding: 0; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; background: rgba(0,0,0,.35); cursor: pointer; }
+.fx-busca-foto .pontos button.ativo { background: var(--ciano); }
+.fx-busca-nivel { justify-self: start; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 6px; border: 1px solid currentColor; border-radius: 2px; }
+.fx-busca-nivel.alta { color: var(--ok); }
+.fx-busca-nivel.media { color: var(--atencao); }
+.fx-busca-nivel.baixa { color: var(--texto-3); }
+.fx-busca-cores { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--texto-2); }
+.fx-busca-cores .cor { display: inline-flex; align-items: center; gap: 4px; }
+.fx-busca-cores i { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--linha-forte); }
+.fx-busca-trajeto { display: grid; grid-template-columns: minmax(260px, 380px) minmax(0, 1fr); gap: 16px; margin-bottom: 14px; }
+.fx-busca-sub { margin: 12px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-2); }
+.fx-busca-trajeto .fx-busca-sub:first-child { margin-top: 0; }
+.fx-busca-linha li { grid-template-columns: 74px 1fr; }
+.fx-busca-descartes { margin-top: 10px; font-size: 12px; color: var(--atencao); }
+.fx-busca-descartes ul { margin: 4px 0 0; padding-left: 18px; }
+.fx-busca-decidido { font-size: 11px; font-weight: 600; }
+.fx-busca-decidido.mesma { color: var(--ok); }
+.fx-busca-decidido.outra { color: var(--texto-3); }
+.fx-busca-mapa { margin: 0; border: 1px solid var(--linha); background: var(--painel-2); }
+.fx-busca-mapa svg { display: block; width: 100%; height: auto; }
+.fx-busca-mapa figcaption { padding: 6px 10px; font-size: 11px; color: var(--texto-3); border-top: 1px solid var(--linha); }
+.fx-busca-recentes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+@media (max-width: 900px) {
+  .fx-busca-trajeto { grid-template-columns: 1fr; }
+  .fx-busca-grade { grid-template-columns: 1fr; }
+  .fx-busca-cartao { grid-template-columns: 96px minmax(0, 1fr); }
+  .fx-busca-campos .fx-campo { flex: 1 1 140px; }
+  .fx-busca-campos select, .fx-busca-campos input { min-width: 0; width: 100%; }
+  .fx-busca-foto .pontos button { width: 22px; height: 22px; }
+}

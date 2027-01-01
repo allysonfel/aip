@@ -1,0 +1,124 @@
+// Busca pela aparência (etapa 3): só cor da roupa, mochila/bolsa e um resumo das cores por faixa do corpo.
+// Sem rosto, sem nome, sem identificar ninguém. A semelhança NUNCA diz que é a mesma pessoa com certeza.
+
+export const CORES = ['preto', 'branco', 'cinza', 'vermelho', 'laranja', 'amarelo', 'verde', 'azul', 'roxo', 'rosa', 'marrom/bege'] as const;
+export type Cor = (typeof CORES)[number];
+export const NAO_VISIVEL = 'não visível';
+
+export type Pessoa = {
+  id: number;
+  camera_id: number;
+  camera_nome: string | null;
+  entrou_em: string;
+  saiu_em: string;
+  cor_cima: string;
+  cor_cima_2: string | null;
+  cor_baixo: string;
+  cor_baixo_2: string | null;
+  mochila_bolsa: string;
+  chapeu_bone: string;
+  resumo: number[];
+  fotos: number;
+};
+
+export type Nivel = 'alta' | 'media' | 'baixa';
+
+// cores que a câmera costuma confundir (luz, sombra, tecido escuro): contam um pouco
+const VIZINHAS: Record<string, Partial<Record<Cor, number>>> = {
+  preto: { cinza: 0.45, azul: 0.35, 'marrom/bege': 0.2 },
+  cinza: { preto: 0.45, branco: 0.4, azul: 0.2 },
+  branco: { cinza: 0.4 },
+  vermelho: { rosa: 0.4, laranja: 0.3, 'marrom/bege': 0.2, roxo: 0.2 },
+  rosa: { vermelho: 0.4, roxo: 0.3 },
+  laranja: { vermelho: 0.3, 'marrom/bege': 0.35, amarelo: 0.3 },
+  amarelo: { laranja: 0.3, 'marrom/bege': 0.35 },
+  'marrom/bege': { laranja: 0.35, amarelo: 0.3, cinza: 0.2, preto: 0.2 },
+  verde: { azul: 0.2, cinza: 0.15 },
+  azul: { preto: 0.35, roxo: 0.3, cinza: 0.2 },
+  roxo: { azul: 0.3, rosa: 0.3, vermelho: 0.2 },
+};
+
+/** Quanto a cor detectada (principal e segunda) combina com a cor pedida, de 0 a 1. */
+export function combinaCor(pedida: string, principal: string, segunda: string | null): number {
+  if (principal === NAO_VISIVEL) return 0.25; // não deu para ver: não descarta, mas fica atrás
+  if (principal === pedida) return 1;
+  if (segunda === pedida) return 0.6;
+  return VIZINHAS[principal]?.[pedida as Cor] ?? 0;
+}
+
+export type FiltroRoupa = { cima?: string; baixo?: string; mochila?: boolean };
+
+/** Busca pela roupa: nota de 0 a 1 (média dos itens pedidos). */
+export function notaRoupa(p: Pessoa, f: FiltroRoupa): number {
+  const partes: number[] = [];
+  if (f.cima) partes.push(combinaCor(f.cima, p.cor_cima, p.cor_cima_2));
+  if (f.baixo) partes.push(combinaCor(f.baixo, p.cor_baixo, p.cor_baixo_2));
+  if (f.mochila) partes.push(p.mochila_bolsa === 'sim' ? 1 : p.mochila_bolsa === NAO_VISIVEL ? 0.25 : 0);
+  if (!partes.length) return 1;
+  return partes.reduce((a, b) => a + b, 0) / partes.length;
+}
+
+export const nivelRoupa = (nota: number): Nivel => (nota >= 0.95 ? 'alta' : nota >= 0.6 ? 'media' : 'baixa');
+
+const produto = (a: number[], b: number[]) => {
+  let s = 0;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) s += a[i] * b[i];
+  return s;
+};
+
+export function media(vetores: number[][]): number[] {
+  if (!vetores.length) return [];
+  const m = new Array(vetores[0].length).fill(0);
+  for (const v of vetores) for (let i = 0; i < m.length; i++) m[i] += v[i] ?? 0;
+  const norma = Math.sqrt(m.reduce((a, x) => a + x * x, 0)) || 1;
+  return m.map((x) => x / norma);
+}
+
+/** "Buscar parecidas": resumo das cores por faixa do corpo (produto escalar) e as cores de cima e de baixo. */
+export function notaParecida(ref: { resumo: number[]; cor_cima: string; cor_cima_2: string | null; cor_baixo: string; cor_baixo_2: string | null }, p: Pessoa): number {
+  const r = produto(ref.resumo, p.resumo); // 0..1
+  const c = ref.cor_cima === NAO_VISIVEL ? 0.5 : Math.max(combinaCor(ref.cor_cima, p.cor_cima, p.cor_cima_2), ref.cor_cima_2 ? 0.6 * combinaCor(ref.cor_cima_2, p.cor_cima, p.cor_cima_2) : 0);
+  const b = ref.cor_baixo === NAO_VISIVEL ? 0.5 : Math.max(combinaCor(ref.cor_baixo, p.cor_baixo, p.cor_baixo_2), ref.cor_baixo_2 ? 0.6 * combinaCor(ref.cor_baixo_2, p.cor_baixo, p.cor_baixo_2) : 0);
+  return PESO_RESUMO * r + PESO_CORES * (c + b) / 2;
+}
+export const PESO_RESUMO = 0.7;
+export const PESO_CORES = 0.3;
+// faixas calibradas nos trechos de desenvolvimento do MEVA (não nos da prova final)
+export const LIMIAR_ALTA = 0.85;
+export const LIMIAR_MEDIA = 0.72;
+export const nivelParecida = (nota: number): Nivel => (nota >= LIMIAR_ALTA ? 'alta' : nota >= LIMIAR_MEDIA ? 'media' : 'baixa');
+
+// ------------------------------------------------------------------ trajeto
+export type Camera = { id: number; nome: string; lat: number | null; lng: number | null; mesma_area: number[] };
+export const VELOCIDADE_MAX = 6; // m/s: mais que isso entre duas câmeras é impossível a pé (correndo ~6 m/s)
+
+export function distanciaM(a: Camera, b: Camera): number | null {
+  if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return null;
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export const mesmaArea = (a: Camera, b: Camera) => a.id === b.id || a.mesma_area.includes(b.id) || b.mesma_area.includes(a.id);
+
+/** Duas passagens podem ser da mesma pessoa? Não, se: na mesma câmera ao mesmo tempo (são duas pessoas);
+ *  em câmeras diferentes que não veem a mesma área, ao mesmo tempo ou longe demais para o tempo entre elas. */
+export function passagemPossivel(a: { camera_id: number; entrou_em: string; saiu_em: string }, b: { camera_id: number; entrou_em: string; saiu_em: string }, cams: Map<number, Camera>): { ok: boolean; motivo?: string } {
+  const a1 = Date.parse(a.entrou_em), a2 = Date.parse(a.saiu_em), b1 = Date.parse(b.entrou_em), b2 = Date.parse(b.saiu_em);
+  const sobrepoe = Math.min(a2, b2) - Math.max(a1, b1); // ms em que as duas passagens acontecem juntas
+  const ca = cams.get(a.camera_id), cb = cams.get(b.camera_id);
+  if (a.camera_id === b.camera_id) {
+    if (sobrepoe > 1000) return { ok: false, motivo: 'na mesma câmera ao mesmo tempo (são duas pessoas)' };
+    return { ok: true };
+  }
+  if (ca && cb && mesmaArea(ca, cb)) return { ok: true };
+  if (sobrepoe > 1000) return { ok: false, motivo: 'em duas câmeras distantes no mesmo instante' };
+  if (ca && cb) {
+    const d = distanciaM(ca, cb);
+    const intervalo = Math.max(0, (a1 < b1 ? b1 - a2 : a1 - b2) / 1000);
+    if (d != null && d > 15 && d / Math.max(0.5, intervalo) > VELOCIDADE_MAX) return { ok: false, motivo: `${Math.round(d)} m em ${Math.round(intervalo)} s (rápido demais a pé)` };
+  }
+  return { ok: true };
+}

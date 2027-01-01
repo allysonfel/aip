@@ -61,10 +61,10 @@ export async function ambienteAtual(): Promise<Ambiente> {
 }
 
 // ---------------------------------------------------------------- permissões (o servidor também bloqueia)
-export type Acao = 'ver_alertas' | 'marcar_alertas' | 'ver_cameras' | 'gerenciar_cameras' | 'editar_areas' | 'gerenciar_usuarios' | 'ver_ocorrencias' | 'editar_ocorrencias' | 'ver_historico' | 'configurar';
+export type Acao = 'ver_alertas' | 'marcar_alertas' | 'ver_cameras' | 'gerenciar_cameras' | 'editar_areas' | 'gerenciar_usuarios' | 'ver_ocorrencias' | 'editar_ocorrencias' | 'ver_historico' | 'configurar' | 'buscar_pessoas';
 const PERMISSOES: Record<Perfil, Acao[]> = {
-  admin: ['ver_alertas', 'marcar_alertas', 'ver_cameras', 'gerenciar_cameras', 'editar_areas', 'gerenciar_usuarios', 'ver_ocorrencias', 'editar_ocorrencias', 'ver_historico', 'configurar'],
-  operador: ['ver_alertas', 'marcar_alertas', 'ver_cameras', 'ver_ocorrencias', 'editar_ocorrencias'],
+  admin: ['ver_alertas', 'marcar_alertas', 'ver_cameras', 'gerenciar_cameras', 'editar_areas', 'gerenciar_usuarios', 'ver_ocorrencias', 'editar_ocorrencias', 'ver_historico', 'configurar', 'buscar_pessoas'],
+  operador: ['ver_alertas', 'marcar_alertas', 'ver_cameras', 'ver_ocorrencias', 'editar_ocorrencias', 'buscar_pessoas'],
   gestor: ['ver_ocorrencias'],
 };
 export const podeFazer = (perfil: Perfil, acao: Acao) => PERMISSOES[perfil].includes(acao);
