@@ -39,11 +39,13 @@ class Banco:
 
     def cameras(self) -> list[dict]:
         linhas = self._exec(
-            """select c.id, c.nome, c.fonte, c.endereco_cifrado, v.arquivo, c.teste, c.ligada, extract(epoch from v.inicio_original)
+            """select c.id, c.nome, c.fonte, c.endereco_cifrado, v.arquivo, c.teste, c.ligada, extract(epoch from v.inicio_original),
+                      coalesce(c.leitura_placas, false), c.sentido_placas
                from fundac_cameras c left join fundac_videos v on v.id = c.video_id order by c.id""",
             buscar=True,
         )
-        return [dict(id=r[0], nome=r[1], fonte=r[2], cifrado=r[3], arquivo=r[4], teste=r[5], ligada=r[6], inicio_original=float(r[7]) if r[7] is not None else None)
+        return [dict(id=r[0], nome=r[1], fonte=r[2], cifrado=r[3], arquivo=r[4], teste=r[5], ligada=r[6], inicio_original=float(r[7]) if r[7] is not None else None,
+                     placas=bool(r[8]), sentido=r[9])
                 for r in linhas or []]
 
     def areas(self) -> list[dict]:
@@ -150,6 +152,63 @@ class Banco:
                    and not exists (select 1 from fundac_trajeto_itens i join fundac_trajetos t on t.id = i.trajeto_id
                                    where i.pessoa_id = p.id and t.ocorrencia_id is not null)
                    and not exists (select 1 from fundac_trajetos t where t.referencia_id = p.id and t.ocorrencia_id is not null)
+                 returning 1)
+               select count(*) from apagadas""",
+            (dias,),
+            buscar=True,
+        )
+        return int(r[0][0]) if r else 0
+
+    # ------------------------------------------------------------ etapa 4: placas
+    def veiculo(self, cam_id: int, cam_nome: str, teste: bool, numero: int, passou_em: float, video_s: float | None, sentido: str | None, v: dict) -> int:
+        r = self._exec(
+            """insert into fundac_veiculos (camera_id, camera_nome, teste, numero, tipo, passou_em, video_s, placa_lida, estado, padrao, conf, leituras, trocas,
+                 largura_placa_px, sentido)
+               values (%s, %s, %s, %s, %s, to_timestamp(%s), %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+            (cam_id, cam_nome, teste, numero, v["tipo"], passou_em, round(video_s, 2) if video_s is not None else None, v["placa_lida"], v["estado"],
+             v["padrao"] if v["padrao"] in ("antiga", "mercosul") else None, v["conf"], v["leituras"], v["trocas"], v["largura_placa_px"], sentido),
+            buscar=True,
+        )
+        vid = int(r[0][0])
+        if v.get("foto"):
+            self._exec("insert into fundac_veiculo_fotos (veiculo_id, tipo, jpeg) values (%s, 'veiculo', %s)", (vid, v["foto"]))
+        if v.get("placa_jpeg"):
+            self._exec("insert into fundac_veiculo_fotos (veiculo_id, tipo, jpeg) values (%s, 'placa', %s)", (vid, v["placa_jpeg"]))
+        self.avisar({"tipo": "veiculo", "id": vid, "teste": teste, "camera": cam_id})
+        return vid
+
+    def placas_atencao(self, teste: bool) -> list[dict]:
+        linhas = self._exec(
+            """select id, placa, motivo from fundac_placas_atencao
+               where teste = %s and ativa and (valida_ate is null or valida_ate > now())""",
+            (teste,), buscar=True,
+        )
+        return [dict(id=r[0], placa=r[1], motivo=r[2]) for r in linhas or []]
+
+    def alerta_placa(self, cam_id: int, cam_nome: str, teste: bool, veiculo_id: int, gravidade: str, descricao: str, objeto: dict, jpeg: bytes, passou_em: float) -> int | None:
+        r = self._exec(
+            """insert into fundac_alertas (camera_id, tipo, gravidade, teste, descricao, objeto, entrou_em, atualizado_em, camera_nome, veiculo_id)
+               values (%s, 'Placa em atenção', %s, %s, %s, %s, to_timestamp(%s), now(), %s, %s)
+               on conflict (veiculo_id) where veiculo_id is not null do nothing returning id""",
+            (cam_id, gravidade, teste, descricao, json.dumps(objeto), passou_em, cam_nome, veiculo_id),
+            buscar=True,
+        )
+        if not r:
+            return None
+        aid = int(r[0][0])
+        if jpeg:
+            self._exec("insert into fundac_fotos (alerta_id, jpeg) values (%s, %s)", (aid, jpeg))
+        self.avisar({"tipo": "alerta", "id": aid, "teste": teste, "camera": cam_id})
+        return aid
+
+    def limpar_veiculos(self, dias: int) -> int:
+        """Apaga passagens de veículos com mais de N dias. As que viraram ocorrência ficam
+        (a própria passagem ou o alerta dela ligado a uma ocorrência)."""
+        r = self._exec(
+            """with apagadas as (
+                 delete from fundac_veiculos v where v.criado_em < now() - make_interval(days => %s)
+                   and v.ocorrencia_id is null
+                   and not exists (select 1 from fundac_alertas a where a.veiculo_id = v.id and a.ocorrencia_id is not null)
                  returning 1)
                select count(*) from apagadas""",
             (dias,),

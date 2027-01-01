@@ -22,6 +22,7 @@ import subprocess
 import threading
 import time
 
+import cv2
 import numpy as np
 
 from util import log, mascarar
@@ -30,6 +31,7 @@ PASTA_MTX = "/tmp/mtx"
 PASTA_VIDEOS = os.environ.get("MOTOR_VIDEOS", "/dados/videos")
 RTSP_LOCAL = "rtsp://127.0.0.1:8554"
 LARGURA_ANALISE = int(os.environ.get("MOTOR_LARGURA", "960"))
+LARGURA_PLACAS = int(os.environ.get("MOTOR_LARGURA_PLACAS", "1920"))
 
 
 def caminho(cam_id: int) -> str:
@@ -174,9 +176,11 @@ class Captura:
     """Lê uma câmera do mediamtx interno com ffmpeg, no ritmo de análise (fps), e guarda só o
     quadro mais recente. Se a câmera cair, tenta de novo sozinha (2 s, 4 s ... até 30 s)."""
 
-    def __init__(self, cam_id: int, fps: float) -> None:
+    def __init__(self, cam_id: int, fps: float, placas: bool = False) -> None:
         self.cam_id = cam_id
         self.fps = fps
+        self.placas = placas           # câmera que lê placas: guarda também o quadro na resolução original
+        self.alta: np.ndarray | None = None
         self.url = f"{RTSP_LOCAL}/{caminho(cam_id)}"
         self.trava = threading.Lock()
         self.quadro: np.ndarray | None = None
@@ -230,21 +234,28 @@ class Captura:
             self.largura, self.altura = w, h
             escala = w / w0
             self.sessao += 1
+            # câmera de placas: o ffmpeg entrega a resolução original (até 1920) e a redução para a IA é feita aqui
+            wa, ha = (min(w0, LARGURA_PLACAS) // 2 * 2, int(round(h0 * min(w0, LARGURA_PLACAS) / w0 / 2)) * 2) if self.placas else (w, h)
             cmd = [
                 "ffmpeg", "-nostdin", "-loglevel", "error", "-threads", "1", "-rtsp_transport", "tcp", "-timeout", "5000000",
-                "-i", self.url, "-an", "-vf", f"fps={self.fps},scale={w}:{h}", "-pix_fmt", "bgr24", "-f", "rawvideo", "-",
+                "-i", self.url, "-an", "-vf", f"fps={self.fps},scale={wa}:{ha}", "-pix_fmt", "bgr24", "-f", "rawvideo", "-",
             ]
-            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=w * h * 3)
-            tam = w * h * 3
+            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=wa * ha * 3)
+            tam = wa * ha * 3
             try:
                 while self.rodando:
                     buf = self.proc.stdout.read(tam)  # type: ignore[union-attr]
                     if not buf or len(buf) < tam:
                         break
-                    img = np.frombuffer(buf, np.uint8).reshape(h, w, 3).copy()
+                    alta = None
+                    if self.placas:
+                        alta = np.frombuffer(buf, np.uint8).reshape(ha, wa, 3).copy()
+                        img = cv2.resize(alta, (w, h), interpolation=cv2.INTER_AREA) if (wa, ha) != (w, h) else alta
+                    else:
+                        img = np.frombuffer(buf, np.uint8).reshape(h, w, 3).copy()
                     n = ler_marca(img, escala)
                     with self.trava:
-                        self.quadro, self.ts = img, time.time()
+                        self.quadro, self.alta, self.ts = img, alta, time.time()
                         self.pos = n / MARCA_FPS if n is not None else None
                         self.seq += 1
                         self.recebidos.append(self.ts)
@@ -267,4 +278,4 @@ class Captura:
         with self.trava:
             if self.quadro is None or self.seq <= depois_de:
                 return None
-            return self.quadro, self.seq, self.ts, self.pos, self.sessao
+            return self.quadro, self.seq, self.ts, self.pos, self.sessao, self.alta

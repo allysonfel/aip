@@ -28,6 +28,7 @@ import supervision as sv
 from aparencia import AparenciaCamera, Passagem, analisar as analisar_aparencia
 from aparencia_ia import AparenciaIA
 from banco import Banco
+from placas import Leitor as LeitorPlacas, PlacasCamera, comparar as comparar_placa, resumo as resumo_placa
 from cerca import CercaCamera, Evento
 from detector import CLASSES, Detector
 from servidor import criar
@@ -52,6 +53,7 @@ class EstadoCamera:
         self.rastreador = self.novo_rastreador()
         self.cerca = CercaCamera()
         self.aparencia = AparenciaCamera()
+        self.placas: PlacasCamera | None = None   # etapa 4: só em câmera marcada para ler placas
         self.sessao = 0
         self.ult_pos: float | None = None
         self.voltas = 0
@@ -140,6 +142,17 @@ class Motor:
                 log("aparência: SigLIP não carregou; segue só com as cores por regra:", type(ex).__name__, str(ex)[:120])
         else:
             log("aparência: SigLIP ausente; segue só com as cores por regra")
+        # leitura de placas (etapa 4): PaddleOCR oficial (Apache 2.0) no OpenVINO, linha própria
+        self.leitor_placas: LeitorPlacas | None = None
+        pasta = os.environ.get("PLACA_MODELOS", "/app/placa")
+        if os.path.exists(f"{pasta}/det/inference.onnx") and os.path.exists(f"{pasta}/rec/inference.onnx"):
+            try:
+                from placa_ocr import LeitorPlaca
+                self.leitor_placas = LeitorPlacas(LeitorPlaca(pasta, int(os.environ.get("PLACA_THREADS", "1"))))
+                log("placas: leitor carregado")
+            except Exception as ex:
+                log("placas: leitor não carregou:", type(ex).__name__, str(ex)[:120])
+        self.atencao: dict[bool, tuple[float, list]] = {}
 
     @staticmethod
     def _limite_cpu() -> float | None:
@@ -170,15 +183,20 @@ class Motor:
             for cid in list(self.cams):
                 antigo = self.cams[cid].cam
                 novo = validas.get(cid)
-                if not novo or (novo["fonte"], novo["cifrado"], novo["arquivo"]) != (antigo["fonte"], antigo["cifrado"], antigo["arquivo"]):
+                if not novo or (novo["fonte"], novo["cifrado"], novo["arquivo"], novo["placas"]) != (antigo["fonte"], antigo["cifrado"], antigo["arquivo"], antigo["placas"]):
                     saiu = self.cams.pop(cid)
                     saiu.captura.parar()
                     self._pessoas(saiu, saiu.aparencia.encerrar())
+                    if saiu.placas is not None:
+                        self._veiculos(saiu, saiu.placas.encerrar(time.time()))
                     if not novo:
                         self._gravar_status(cid, "desligada", None, None, None, forcar=True)
             for cid, c in validas.items():
                 if cid not in self.cams:
-                    self.cams[cid] = EstadoCamera(c, Captura(cid, FPS))
+                    placas = bool(c["placas"]) and self.leitor_placas is not None
+                    self.cams[cid] = EstadoCamera(c, Captura(cid, FPS, placas=placas))
+                    if placas:
+                        self.cams[cid].placas = PlacasCamera(self.leitor_placas)
                     self.ligada_em[cid] = time.time()
                 else:
                     self.cams[cid].cam = c
@@ -216,11 +234,13 @@ class Motor:
         self._status_cache[cid] = chave
 
     # ------------------------------------------------------------ análise
-    def analisar(self, e: EstadoCamera, img: np.ndarray, ts: float, pos: float | None = None, sessao: int = 0) -> None:
+    def analisar(self, e: EstadoCamera, img: np.ndarray, ts: float, pos: float | None = None, sessao: int = 0, alta: np.ndarray | None = None) -> None:
         # Vídeo recomeçou (a posição voltou) ou a câmera reconectou: zera o acompanhamento,
         # para o corte não virar entrada falsa.
         if sessao != e.sessao or (pos is not None and e.ult_pos is not None and pos < e.ult_pos - 0.5):
             self._pessoas(e, e.aparencia.encerrar())  # fecha as passagens antes de contar a volta nova
+            if e.placas is not None:
+                self._veiculos(e, e.placas.encerrar(ts))
             if e.sessao and sessao == e.sessao:
                 e.voltas += 1
             e.sessao = sessao
@@ -245,6 +265,11 @@ class Motor:
             self._pessoas(e, e.aparencia.passo(lista, img, ts, pos, self.detector.acessorios()))
         except Exception as ex:
             log(f"câmera {e.cam['id']}: erro na aparência ({type(ex).__name__}: {str(ex)[:120]})")
+        if e.placas is not None and alta is not None:
+            try:  # placas (etapa 4): separada da cerca e da aparência; a leitura roda em outra linha
+                self._veiculos(e, e.placas.passo(lista, alta, w / alta.shape[1], ts, pos))
+            except Exception as ex:
+                log(f"câmera {e.cam['id']}: erro nas placas ({type(ex).__name__}: {str(ex)[:120]})")
         marcado = img.copy()
         self._desenhar_areas(marcado, areas, estados)
         self._desenhar(marcado, dets, dentro)
@@ -364,6 +389,47 @@ class Motor:
             a.pop("_info", None)
             self._enfileirar(item)
 
+    def _veiculos(self, e: EstadoCamera, rastros: list) -> None:
+        """Passagens de veículo que terminaram (câmera de placas): resultado único e gravação (fila do banco).
+        Vídeo de teste: só a 1ª volta, com o horário original do trecho quando ele existe."""
+        if not rastros:
+            return
+        cam = e.cam
+        if cam["teste"] and e.voltas > 0:
+            return
+        base = cam.get("inicio_original") if cam["teste"] else None
+        for r in rastros:
+            passou = base + r.pos_inicio if base is not None and r.pos_inicio is not None else r.inicio
+            self._enfileirar(("veiculo", cam["id"], cam["nome"], bool(cam["teste"]), r.tid, passou, r.pos_inicio, cam.get("sentido"), resumo_placa(r)))
+
+    def _lista_atencao(self, teste: bool) -> list:
+        ts, lista = self.atencao.get(teste, (0.0, []))
+        if time.time() - ts > 30:
+            lista = self.banco.placas_atencao(teste)
+            self.atencao[teste] = (time.time(), lista)
+        return lista
+
+    def _alerta_placa(self, vid: int, cid: int, cnome: str, teste: bool, passou: float, v: dict) -> None:
+        """Placa em atenção: um alerta por passagem, só aviso no painel. Parcial ou parecida = "possível"."""
+        achou = None
+        for a in self._lista_atencao(teste):
+            tipo = comparar_placa(v["placa_lida"], v["estado"], a["placa"])
+            if tipo and (achou is None or (tipo == "confirmada" and achou[0] != "confirmada")):
+                achou = (tipo, a)
+        if not achou:
+            return
+        tipo, a = achou
+        lida = v["placa_lida"] or "não legível"
+        if tipo == "confirmada":
+            desc = f"Placa em atenção {a['placa']} ({a['motivo']}). Leitura {lida}. Confira a foto antes de qualquer ação."
+        else:
+            desc = f"Possível placa em atenção {a['placa']} ({a['motivo']}). Leitura {lida} (não confirmada). Confira a foto antes de qualquer ação."
+        objeto = {"veiculo_id": vid, "placa_lida": v["placa_lida"], "estado": v["estado"], "placa_lista": a["placa"], "lista_id": a["id"],
+                  "resultado": tipo, "tipo_veiculo": v["tipo"], "conf": v["conf"]}
+        aid = self.banco.alerta_placa(cid, cnome, teste, vid, "alto" if tipo == "confirmada" else "atencao", desc, objeto, v.get("foto") or b"", passou)
+        if aid:
+            log(f"alerta {aid}: placa em atenção ({tipo}) na câmera {cid}")
+
     def _laco_ia(self) -> None:
         """Análise única por pessoa com o SigLIP (vetor para buscar parecidas, cores e chapéu/boné)."""
         while True:
@@ -392,6 +458,15 @@ class Motor:
                     _, cid, cnome, teste, numero, entrou, saiu, video_s, a = item
                     self.banco.pessoa(cid, cnome, teste, numero, entrou, saiu, video_s, a)
                     self.pessoas_gravadas = getattr(self, "pessoas_gravadas", 0) + 1
+                    continue
+                if item[0] == "veiculo":
+                    _, cid, cnome, teste, numero, passou, video_s, sentido, v = item
+                    vid = self.banco.veiculo(cid, cnome, teste, numero, passou, video_s, sentido, v)
+                    self.veiculos_gravados = getattr(self, "veiculos_gravados", 0) + 1
+                    try:
+                        self._alerta_placa(vid, cid, cnome, teste, passou, v)
+                    except Exception as ex:
+                        log("placas: alerta falhou:", type(ex).__name__, str(ex)[:120])
                     continue
                 if item[0] == "novo":
                     _, en, cam_id, area_id, teste, descricao, objeto, foto, inicio, duracao, area_nome, cam_nome = item
@@ -457,6 +532,7 @@ class Motor:
                 "inferencia_ms": round(float(np.median(e.tempos)), 1) if e.tempos else None,
                 "cerca_ms": round(float(np.median(e.tempos_cerca)), 3) if getattr(e, "tempos_cerca", None) else None,
                 "areas": len(self.areas.get(cid, [])), "voltas_video": e.voltas,
+                "placas": e.placas is not None,
             })
         mem = self.proc.memory_info().rss
         for f in self.proc.children(recursive=True):
@@ -474,7 +550,9 @@ class Motor:
         return {"vps": self.vps_atual, "vps_limite_pct": LIMITE_VPS,
                 "vps_historico": [[int(t), c, m] for t, c, m in hist[-360:]],
                 "cpu_pct": round(cpu, 1), "mem_mb": round(mem / 1e6), "limite_cpu": self.limite_cpu, "threads_ia": int(os.environ.get("MOTOR_THREADS", "2")),
-                "cameras": cams, "ligado_ha_s": int(time.time() - self.inicio)}
+                "cameras": cams, "ligado_ha_s": int(time.time() - self.inicio),
+                "placas": {"carregado": self.leitor_placas is not None, "veiculos_gravados": getattr(self, "veiculos_gravados", 0),
+                           "leitura_ms": round(float(np.median(self.leitor_placas.tempos)), 1) if self.leitor_placas and self.leitor_placas.tempos else None}}
 
     # ------------------------------------------------------------ laços
     def laco_analise(self) -> None:
@@ -484,10 +562,10 @@ class Motor:
                 r = e.captura.pegar(e.ultimo_seq)
                 if r is None:
                     continue
-                img, seq, ts, pos, sessao = r
+                img, seq, ts, pos, sessao, alta = r
                 e.ultimo_seq = seq
                 try:
-                    self.analisar(e, img, ts, pos, sessao)
+                    self.analisar(e, img, ts, pos, sessao, alta)
                 except Exception as ex:
                     log(f"câmera {e.cam['id']}: erro na análise ({type(ex).__name__}: {str(ex)[:120]})")
                 fez = True
@@ -532,6 +610,13 @@ class Motor:
                             log(f"limpeza: {n} passagem(ns) de pessoas com mais de {dp} dias apagada(s)")
                     except Exception as ex:
                         log("limpeza de passagens:", type(ex).__name__, str(ex)[:120])
+                    try:
+                        dv = int(self.banco.config("retencao_veiculos_dias", 30))
+                        n = self.banco.limpar_veiculos(max(1, dv))
+                        if n:
+                            log(f"limpeza: {n} passagem(ns) de veículos com mais de {dv} dias apagada(s)")
+                    except Exception as ex:
+                        log("limpeza de veículos:", type(ex).__name__, str(ex)[:120])
             except Exception as ex:
                 log("sincronia:", type(ex).__name__, str(ex)[:160])
             time.sleep(SINCRONIZAR_S)
