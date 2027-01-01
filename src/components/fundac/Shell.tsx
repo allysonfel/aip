@@ -99,7 +99,9 @@ export function Shell({ children, modo, usuario }: { children: React.ReactNode; 
       const t = localStorage.getItem('fundac-tema') as Tema | null;
       if (p && PERFIS.some((x) => x.id === p)) setPerfil(p);
       if (t === 'claro' || t === 'escuro') setTema(t);
-      setRecolhido(localStorage.getItem('fundac-menu') === 'recolhido');
+      // celular/tela estreita: menu começa recolhido para o conteúdo caber na tela
+      const estreito = window.matchMedia('(max-width: 900px)').matches;
+      setRecolhido(estreito || localStorage.getItem('fundac-menu') === 'recolhido');
     } catch {
       /* sem localStorage */
     }

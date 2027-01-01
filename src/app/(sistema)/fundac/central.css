@@ -150,7 +150,7 @@
 .fx-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .fx-filtros button { height: 28px; padding: 0 12px; background: var(--painel); border: 1px solid var(--linha-forte); border-radius: 2px; color: var(--texto-2); font-size: 12px; cursor: pointer; }
 .fx-filtros button.ativo { border-color: var(--ciano-texto); color: var(--ciano-texto); background: var(--ciano-fundo); }
-.fx-acoes-txt { display: flex; gap: 14px; }
+.fx-acoes-txt { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .fx-acoes-txt button { background: none; border: 0; padding: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-2); cursor: pointer; }
 .fx-acoes-txt button:hover { color: var(--texto); }
 .fx-acoes-txt button.forte { color: var(--ciano-texto); }
@@ -591,13 +591,14 @@
 .fx-filtros-real button + button { border-left: 1px solid var(--linha-forte); }
 .fx-filtros-real button.ativo { background: var(--ciano-fundo); color: var(--ciano-texto); }
 .fx-lista-alertas-real { display: grid; gap: 8px; max-width: 980px; }
-.fx-alerta-real { display: grid; grid-template-columns: 168px 1fr; gap: 12px; padding: 10px; background: var(--painel); border: 1px solid var(--linha); border-left: 3px solid var(--g); border-radius: 2px; }
-.fx-alerta-real.compacto { grid-template-columns: 96px 1fr; gap: 8px; padding: 8px; margin-bottom: 6px; }
+.fx-alerta-real { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 12px; padding: 10px; background: var(--painel); border: 1px solid var(--linha); border-left: 3px solid var(--g); border-radius: 2px; }
+.fx-alerta-real.compacto { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 8px; margin-bottom: 6px; }
 .fx-alerta-real.feito { opacity: 0.72; border-left-color: var(--linha-forte); }
 .fx-alerta-real .miniatura { padding: 0; border: 0; background: var(--video); cursor: zoom-in; aspect-ratio: 16 / 9; border-radius: 2px; overflow: hidden; }
 .fx-alerta-real .miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fx-alerta-real .corpo { min-width: 0; display: grid; gap: 3px; align-content: start; }
 .fx-alerta-real .l1 { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+.fx-alerta-real .l1 .tipo { min-width: 0; overflow-wrap: anywhere; }
 .fx-alerta-real .l1 .hora { font-weight: 400; color: var(--texto-3); font-size: 12px; }
 .fx-alerta-real .l2 { font-size: 12.5px; color: var(--texto-2); overflow-wrap: anywhere; }
 .fx-alerta-real .l2.cam { color: var(--texto-3); font-size: 11.5px; }
@@ -698,4 +699,11 @@
   .fx-cerca-img { max-height: none; }
   .fx-cerca-lado { border-left: 0; border-top: 1px solid var(--linha); overflow: visible; }
   .fx .fx-acoes-txt button { min-height: 36px; }
+}
+
+/* Celular: o painel cabe na largura da tela (no computador nada muda) */
+@media (max-width: 900px) {
+  .fx { min-width: 0; }
+  .fx-grade-kpi, .fx-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fx-tatico-corpo, .fx-duas, .fx-cards { grid-template-columns: minmax(0, 1fr); }
 }
