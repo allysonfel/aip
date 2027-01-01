@@ -22,6 +22,7 @@ DESVIO = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 # Rótulos COCO (numeração original, a mesma do RF-DETR).
 CLASSES = {1: "pessoa", 2: "bicicleta", 3: "carro", 4: "moto", 6: "ônibus", 8: "caminhão"}
 VEICULOS = {2, 3, 4, 6, 8}
+ACESSORIOS = [27, 31, 33]  # mochila, bolsa, mala (só para a busca pela aparência)
 
 
 class Detector:
@@ -53,6 +54,7 @@ class Detector:
         lista = list(vals.values())
         caixas = vals.get("dets", lista[0])[0]
         logits = vals.get("labels", lista[1])[0]
+        self._ultimo = (caixas, logits, w, h)  # para acessorios(), sem rodar a IA de novo
         prob = 1.0 / (1.0 + np.exp(-logits[:, self.ids]))
         melhor = prob.argmax(1)
         conf = prob[np.arange(len(prob)), melhor]
@@ -76,3 +78,18 @@ class Detector:
             manter += [int(idx[i]) for i in np.array(k).reshape(-1)]
         manter = np.array(sorted(manter), int)
         return xyxy[manter], cf[manter], cl[manter]
+
+    def acessorios(self, limiar: float = 0.3) -> list[tuple]:
+        """Mochila, bolsa ou mala no último quadro analisado (mesma passada da IA, sem custo extra).
+        Devolve [(x1, y1, x2, y2, confiança)] em pixels."""
+        if getattr(self, "_ultimo", None) is None:
+            return []
+        caixas, logits, w, h = self._ultimo
+        prob = 1.0 / (1.0 + np.exp(-logits[:, ACESSORIOS]))
+        conf = prob.max(1)
+        q = np.where(conf >= limiar)[0]
+        out = []
+        for i in q:
+            cx, cy, bw, bh = caixas[i]
+            out.append((float((cx - bw / 2) * w), float((cy - bh / 2) * h), float((cx + bw / 2) * w), float((cy + bh / 2) * h), float(conf[i])))
+        return out

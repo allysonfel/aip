@@ -39,11 +39,12 @@ class Banco:
 
     def cameras(self) -> list[dict]:
         linhas = self._exec(
-            """select c.id, c.nome, c.fonte, c.endereco_cifrado, v.arquivo, c.teste, c.ligada
+            """select c.id, c.nome, c.fonte, c.endereco_cifrado, v.arquivo, c.teste, c.ligada, extract(epoch from v.inicio_original)
                from fundac_cameras c left join fundac_videos v on v.id = c.video_id order by c.id""",
             buscar=True,
         )
-        return [dict(id=r[0], nome=r[1], fonte=r[2], cifrado=r[3], arquivo=r[4], teste=r[5], ligada=r[6]) for r in linhas or []]
+        return [dict(id=r[0], nome=r[1], fonte=r[2], cifrado=r[3], arquivo=r[4], teste=r[5], ligada=r[6], inicio_original=float(r[7]) if r[7] is not None else None)
+                for r in linhas or []]
 
     def areas(self) -> list[dict]:
         linhas = self._exec(
@@ -109,6 +110,36 @@ class Banco:
                  delete from fundac_fotos f using fundac_alertas a
                  where f.alerta_id = a.id and a.criado_em < now() - make_interval(days => %s)
                    and not exists (select 1 from fundac_ocorrencias o where o.id = a.ocorrencia_id and o.situacao <> 'encerrada')
+                 returning 1)
+               select count(*) from apagadas""",
+            (dias,),
+            buscar=True,
+        )
+        return int(r[0][0]) if r else 0
+
+    # ------------------------------------------------------------ etapa 3: aparência das pessoas
+    def pessoa(self, cam_id: int, cam_nome: str, teste: bool, numero: int, entrou_em: float, saiu_em: float, video_s: float | None, a: dict) -> int:
+        r = self._exec(
+            """insert into fundac_pessoas (camera_id, camera_nome, teste, numero, entrou_em, saiu_em, video_s, cor_cima, cor_cima_2, cor_cima_conf,
+                 cor_baixo, cor_baixo_2, cor_baixo_conf, mochila_bolsa, chapeu_bone, resumo, altura_px)
+               values (%s, %s, %s, %s, to_timestamp(%s), to_timestamp(%s), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+            (cam_id, cam_nome, teste, numero, entrou_em, saiu_em, round(video_s, 2) if video_s is not None else None, a["cor_cima"], a["cor_cima_2"], a["cor_cima_conf"],
+             a["cor_baixo"], a["cor_baixo_2"], a["cor_baixo_conf"], a["mochila_bolsa"], a["chapeu_bone"], a["resumo"], a["altura_px"]),
+            buscar=True,
+        )
+        pid = int(r[0][0])
+        for i, f in enumerate(a["fotos"]):
+            self._exec("insert into fundac_pessoa_fotos (pessoa_id, ordem, jpeg, caixa) values (%s, %s, %s, %s)", (pid, i, f["jpeg"], json.dumps({"caixa": f["caixa"], "pos": f.get("pos")})))
+        return pid
+
+    def limpar_pessoas(self, dias: int) -> int:
+        """Apaga passagens com mais de N dias. As que estão num trajeto que virou ocorrência ficam."""
+        r = self._exec(
+            """with apagadas as (
+                 delete from fundac_pessoas p where p.criado_em < now() - make_interval(days => %s)
+                   and not exists (select 1 from fundac_trajeto_itens i join fundac_trajetos t on t.id = i.trajeto_id
+                                   where i.pessoa_id = p.id and t.ocorrencia_id is not null)
+                   and not exists (select 1 from fundac_trajetos t where t.referencia_id = p.id and t.ocorrencia_id is not null)
                  returning 1)
                select count(*) from apagadas""",
             (dias,),

@@ -25,6 +25,7 @@ import numpy as np
 import psutil
 import supervision as sv
 
+from aparencia import AparenciaCamera, Passagem, analisar as analisar_aparencia
 from banco import Banco
 from cerca import CercaCamera, Evento
 from detector import CLASSES, Detector
@@ -49,6 +50,7 @@ class EstadoCamera:
         self.captura = captura
         self.rastreador = self.novo_rastreador()
         self.cerca = CercaCamera()
+        self.aparencia = AparenciaCamera()
         self.sessao = 0
         self.ult_pos: float | None = None
         self.voltas = 0
@@ -155,7 +157,9 @@ class Motor:
                 antigo = self.cams[cid].cam
                 novo = validas.get(cid)
                 if not novo or (novo["fonte"], novo["cifrado"], novo["arquivo"]) != (antigo["fonte"], antigo["cifrado"], antigo["arquivo"]):
-                    self.cams.pop(cid).captura.parar()
+                    saiu = self.cams.pop(cid)
+                    saiu.captura.parar()
+                    self._pessoas(saiu, saiu.aparencia.encerrar())
                     if not novo:
                         self._gravar_status(cid, "desligada", None, None, None, forcar=True)
             for cid, c in validas.items():
@@ -202,6 +206,7 @@ class Motor:
         # Vídeo recomeçou (a posição voltou) ou a câmera reconectou: zera o acompanhamento,
         # para o corte não virar entrada falsa.
         if sessao != e.sessao or (pos is not None and e.ult_pos is not None and pos < e.ult_pos - 0.5):
+            self._pessoas(e, e.aparencia.encerrar())  # fecha as passagens antes de contar a volta nova
             if e.sessao and sessao == e.sessao:
                 e.voltas += 1
             e.sessao = sessao
@@ -222,6 +227,10 @@ class Motor:
         eventos, estados, dentro = e.cerca.passo(areas, lista, w, h, ts, pos, img)
         e.tempos_cerca = (getattr(e, "tempos_cerca", []) + [(time.perf_counter() - t1) * 1000])[-50:]
         self._escala(e, lista, w, h)
+        try:  # aparência (etapa 3): separada da cerca; um erro aqui não para a cerca
+            self._pessoas(e, e.aparencia.passo(lista, img, ts, pos, self.detector.acessorios()))
+        except Exception as ex:
+            log(f"câmera {e.cam['id']}: erro na aparência ({type(ex).__name__}: {str(ex)[:120]})")
         marcado = img.copy()
         self._desenhar_areas(marcado, areas, estados)
         self._desenhar(marcado, dets, dentro)
@@ -315,6 +324,23 @@ class Motor:
             else:
                 self._enfileirar(("atualizar", en, en.duracao, en.ultimo_dentro))
 
+    def _pessoas(self, e: EstadoCamera, passagens: list[Passagem]) -> None:
+        """Passagens que terminaram: análise única da aparência e gravação (fila do banco).
+        Vídeo de teste: só a 1ª volta, com o horário original do trecho quando ele existe."""
+        if not passagens:
+            return
+        cam = e.cam
+        if cam["teste"] and e.voltas > 0:
+            return
+        base = cam.get("inicio_original") if cam["teste"] else None
+        for p in passagens:
+            a = analisar_aparencia(p)
+            if base is not None and p.pos_inicio is not None:
+                entrou, saiu = base + p.pos_inicio, base + (p.pos_fim if p.pos_fim is not None else p.pos_inicio)
+            else:
+                entrou, saiu = p.inicio, p.fim
+            self._enfileirar(("pessoa", cam["id"], cam["nome"], bool(cam["teste"]), p.tid, entrou, saiu, p.pos_inicio, a))
+
     def _enfileirar(self, item) -> None:
         try:
             self.fila.put_nowait(item)
@@ -325,6 +351,11 @@ class Motor:
         while True:
             item = self.fila.get()
             try:
+                if item[0] == "pessoa":
+                    _, cid, cnome, teste, numero, entrou, saiu, video_s, a = item
+                    self.banco.pessoa(cid, cnome, teste, numero, entrou, saiu, video_s, a)
+                    self.pessoas_gravadas = getattr(self, "pessoas_gravadas", 0) + 1
+                    continue
                 if item[0] == "novo":
                     _, en, cam_id, area_id, teste, descricao, objeto, foto, inicio, duracao, area_nome, cam_nome = item
                     en.alerta_id = self.banco.alerta(cam_id, area_id, "Cerca digital", "alto", teste, descricao, objeto, foto,
@@ -457,6 +488,13 @@ class Motor:
                     n = self.banco.limpar_fotos(max(1, dias))
                     if n:
                         log(f"limpeza: {n} foto(s) de alertas com mais de {dias} dias apagada(s)")
+                    try:
+                        dp = int(self.banco.config("retencao_pessoas_dias", 7))
+                        n = self.banco.limpar_pessoas(max(1, dp))
+                        if n:
+                            log(f"limpeza: {n} passagem(ns) de pessoas com mais de {dp} dias apagada(s)")
+                    except Exception as ex:
+                        log("limpeza de passagens:", type(ex).__name__, str(ex)[:120])
             except Exception as ex:
                 log("sincronia:", type(ex).__name__, str(ex)[:160])
             time.sleep(SINCRONIZAR_S)
