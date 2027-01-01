@@ -8,6 +8,43 @@ const POS_PLANO = new Map((PLANO as { codigo: string; lat: number; lng: number }
 
 export type Periodo = { de?: string | null; ate?: string | null };
 
+/** bytea do motor: escala (float32) + 768 valores int8 -> vetor normalizado. */
+export function lerVetor(b: Buffer | Uint8Array | null | undefined): Float32Array | null {
+  if (!b || b.length < 8) return null;
+  const u = b instanceof Uint8Array ? b : new Uint8Array(b);
+  const esc = new DataView(u.buffer, u.byteOffset, 4).getFloat32(0, true) || 1;
+  const q = new Int8Array(u.buffer, u.byteOffset + 4, u.length - 4);
+  const v = new Float32Array(q.length);
+  let n = 0;
+  for (let i = 0; i < q.length; i++) { v[i] = q[i] / esc; n += v[i] * v[i]; }
+  n = Math.sqrt(n) || 1;
+  for (let i = 0; i < v.length; i++) v[i] /= n;
+  return v;
+}
+
+type Linha = Omit<Pessoa, 'resumo' | 'vetor'> & { resumo: (number | string)[]; vetor: Buffer | null };
+const converter = (l: Linha): Pessoa => ({ ...l, entrou_em: new Date(l.entrou_em).toISOString(), saiu_em: new Date(l.saiu_em).toISOString(), resumo: l.resumo.map(Number), vetor: lerVetor(l.vetor) });
+
+/** Média dos vetores recentes de cada câmera (até 400 por câmera), para tirar o "jeito" da câmera na comparação. */
+export async function mediasDasCameras(teste: boolean, cameras: number[]): Promise<Map<number, Float32Array>> {
+  const out = new Map<number, Float32Array>();
+  if (!cameras.length) return out;
+  const r = await sql<{ camera_id: number; vetor: Buffer }[]>`
+    select c.id as camera_id, x.vetor from unnest(${cameras}::int[]) as c(id)
+    cross join lateral (select p.vetor from fundac_pessoas p where p.camera_id = c.id and p.teste = ${teste} and p.vetor is not null order by p.id desc limit 400) x`;
+  const soma = new Map<number, { s: Float32Array; n: number }>();
+  for (const l of r) {
+    const v = lerVetor(l.vetor);
+    if (!v) continue;
+    const a = soma.get(l.camera_id) ?? { s: new Float32Array(v.length), n: 0 };
+    for (let i = 0; i < v.length; i++) a.s[i] += v[i];
+    a.n++;
+    soma.set(l.camera_id, a);
+  }
+  for (const [id, a] of soma) if (a.n >= 5) out.set(id, a.s.map((x) => x / a.n));
+  return out;
+}
+
 const data = (v: unknown) => {
   if (typeof v !== 'string' || !v) return null;
   const t = Date.parse(v);
@@ -16,25 +53,24 @@ const data = (v: unknown) => {
 
 export async function carregarPessoas(teste: boolean, p: Periodo, cameras: number[] | null, limite = 6000): Promise<Pessoa[]> {
   const de = data(p.de), ate = data(p.ate);
-  const linhas = await sql<(Omit<Pessoa, 'resumo'> & { resumo: (number | string)[] })[]>`
+  const linhas = await sql<Linha[]>`
     select p.id, p.camera_id, coalesce(c.nome, p.camera_nome) as camera_nome, p.entrou_em, p.saiu_em, p.cor_cima, p.cor_cima_2, p.cor_baixo, p.cor_baixo_2,
-      p.mochila_bolsa, p.chapeu_bone, p.resumo, (select count(*)::int from fundac_pessoa_fotos f where f.pessoa_id = p.id) as fotos
+      p.mochila_bolsa, p.chapeu_bone, p.resumo, p.vetor, (select count(*)::int from fundac_pessoa_fotos f where f.pessoa_id = p.id) as fotos
     from fundac_pessoas p left join fundac_cameras c on c.id = p.camera_id
     where p.teste = ${teste}
       ${de ? sql`and p.saiu_em >= ${de}` : sql``}
       ${ate ? sql`and p.entrou_em <= ${ate}` : sql``}
       ${cameras && cameras.length ? sql`and p.camera_id = any(${cameras})` : sql``}
     order by p.entrou_em desc limit ${limite}`;
-  return linhas.map((l) => ({ ...l, entrou_em: new Date(l.entrou_em).toISOString(), saiu_em: new Date(l.saiu_em).toISOString(), resumo: l.resumo.map(Number) }));
+  return linhas.map(converter);
 }
 
 export async function pessoaPorId(id: number, teste: boolean): Promise<Pessoa | null> {
-  const r = await sql<(Omit<Pessoa, 'resumo'> & { resumo: (number | string)[] })[]>`
+  const r = await sql<Linha[]>`
     select p.id, p.camera_id, coalesce(c.nome, p.camera_nome) as camera_nome, p.entrou_em, p.saiu_em, p.cor_cima, p.cor_cima_2, p.cor_baixo, p.cor_baixo_2,
-      p.mochila_bolsa, p.chapeu_bone, p.resumo, (select count(*)::int from fundac_pessoa_fotos f where f.pessoa_id = p.id) as fotos
+      p.mochila_bolsa, p.chapeu_bone, p.resumo, p.vetor, (select count(*)::int from fundac_pessoa_fotos f where f.pessoa_id = p.id) as fotos
     from fundac_pessoas p left join fundac_cameras c on c.id = p.camera_id where p.id = ${id} and p.teste = ${teste}`;
-  const l = r[0];
-  return l ? { ...l, entrou_em: new Date(l.entrou_em).toISOString(), saiu_em: new Date(l.saiu_em).toISOString(), resumo: l.resumo.map(Number) } : null;
+  return r[0] ? converter(r[0]) : null;
 }
 
 export async function camerasDoModo(teste: boolean): Promise<Camera[]> {

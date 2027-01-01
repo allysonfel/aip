@@ -1,9 +1,9 @@
-// Busca pela aparência: pela roupa (cor de cima, cor de baixo, mochila/bolsa, câmera, dia e horário)
+// Busca pela aparência: pela roupa (cor de cima, cor de baixo, mochila/bolsa, chapéu/boné, câmera, dia e horário)
 // ou "buscar parecidas" a partir de uma pessoa que já apareceu. Só perfis autorizados; tudo vai para o histórico.
 // A semelhança é alta, média ou baixa: nunca diz que é a mesma pessoa com certeza.
 import { sql } from '@/lib/db';
-import { CORES, media, nivelParecida, nivelRoupa, notaParecida, notaRoupa, passagemPossivel, type Pessoa } from '@/lib/fundac/busca';
-import { camerasDoModo, carregarPessoas, guardarBusca, pessoaPorId } from '@/lib/fundac/buscaServidor';
+import { CORES, cosseno, media, mediaVetores, nivelParecida, nivelRoupa, notaParecida, notaRoupa, passagemPossivel, semCamera, type Pessoa } from '@/lib/fundac/busca';
+import { camerasDoModo, carregarPessoas, guardarBusca, mediasDasCameras, pessoaPorId } from '@/lib/fundac/buscaServidor';
 import { exigir, inteiro, registrar } from '@/lib/fundac/servidor';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export async function GET() {
 
 type Corpo = {
   tipo?: 'roupa' | 'parecidas';
-  cima?: string; baixo?: string; mochila?: boolean;
+  cima?: string; baixo?: string; mochila?: boolean; chapeu?: boolean;
   cameras?: number[]; de?: string; ate?: string;
   pessoaId?: number; trajetoId?: number;
 };
@@ -60,18 +60,24 @@ export async function POST(req: Request) {
     const alvo = { ...ref, resumo: media(base.map((p) => p.resumo)) };
     const cameras = new Map((await camerasDoModo(teste)).map((c) => [c.id, c]));
     const todas = await carregarPessoas(teste, { de: b.de, ate: b.ate }, cams);
+    // Com vetor do SigLIP (passagens novas): compara sem o "jeito" de cada câmera. Sem vetor: cores por faixa (antigo).
+    const medias = await mediasDasCameras(teste, [...new Set([...todas, ...base].map((p) => p.camera_id))]);
+    const vBase = base.filter((p) => p.vetor).map((p) => semCamera(p.vetor!, medias.get(p.camera_id)));
+    const vAlvo = mediaVetores(vBase);
+    const nota = (p: Pessoa) => (vAlvo && p.vetor ? { n: cosseno(vAlvo, semCamera(p.vetor, medias.get(p.camera_id))), antiga: false } : { n: notaParecida(alvo, p), antiga: true });
     const lista = todas
       .filter((p) => !fora.has(p.id) && base.every((q) => passagemPossivel(q, p, cameras).ok))
-      .map((p) => ({ p, nota: notaParecida(alvo, p) }))
-      .sort((x, y) => y.nota - x.nota)
-      .slice(0, MAX_RESULTADOS);
+      .map((p) => ({ p, ...nota(p) }))
+      .sort((x, y) => Number(x.antiga) - Number(y.antiga) || y.n - x.n)
+      .slice(0, MAX_RESULTADOS)
+      .map(({ p, n, antiga }) => ({ p, nota: n, nivel: nivelParecida(n, antiga) }));
     const filtros = { pessoaId: ref.id, trajetoId: tid ?? null, cameras: cams, de: b.de ?? null, ate: b.ate ?? null };
     await guardarBusca(acesso.usuario.id, teste, 'parecidas', filtros, lista.length);
     await registrar(acesso.usuario.id, 'buscou pessoas parecidas', `passagem ${ref.id} · ${ref.camera_nome ?? ''}`, filtros);
-    return Response.json({ referencia: saida(ref, 1, 'alta'), resultados: lista.map(({ p, nota }) => saida(p, nota, nivelParecida(nota))) });
+    return Response.json({ referencia: saida(ref, 1, 'alta'), resultados: lista.map(({ p, nota, nivel }) => saida(p, nota, nivel)) });
   }
 
-  const f = { cima: cor(b.cima), baixo: cor(b.baixo), mochila: b.mochila === true };
+  const f = { cima: cor(b.cima), baixo: cor(b.baixo), mochila: b.mochila === true, chapeu: b.chapeu === true };
   const todas = await carregarPessoas(teste, { de: b.de, ate: b.ate }, cams);
   const lista = todas
     .map((p) => ({ p, nota: notaRoupa(p, f) }))
@@ -80,7 +86,7 @@ export async function POST(req: Request) {
     .slice(0, MAX_RESULTADOS);
   const filtros = { ...f, cameras: cams, de: b.de ?? null, ate: b.ate ?? null };
   await guardarBusca(acesso.usuario.id, teste, 'roupa', filtros, lista.length);
-  const texto = [f.cima && `cima ${f.cima}`, f.baixo && `baixo ${f.baixo}`, f.mochila && 'mochila/bolsa'].filter(Boolean).join(', ') || 'sem filtro de roupa';
+  const texto = [f.cima && `cima ${f.cima}`, f.baixo && `baixo ${f.baixo}`, f.mochila && 'mochila/bolsa', f.chapeu && 'chapéu/boné'].filter(Boolean).join(', ') || 'sem filtro de roupa';
   await registrar(acesso.usuario.id, 'buscou pela roupa', texto, filtros);
   return Response.json({ resultados: lista.map(({ p, nota }) => saida(p, nota, nivelRoupa(nota))) });
 }

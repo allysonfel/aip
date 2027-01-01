@@ -1,6 +1,6 @@
 'use client';
 
-// Busca (modo Real/Teste): pela roupa (cor de cima, cor de baixo, mochila/bolsa, câmera, dia e horário) ou
+// Busca (modo Real/Teste): pela roupa (cor de cima, cor de baixo, mochila/bolsa, chapéu/boné, câmera, dia e horário) ou
 // "buscar parecidas" a partir de uma pessoa que já apareceu. O operador confirma quais resultados são a
 // mesma pessoa e o trajeto (linha do tempo e caminho no mapa) usa só as confirmadas.
 // Sem rosto, sem nome: só a aparência da roupa. A semelhança nunca diz que é a mesma pessoa com certeza.
@@ -61,6 +61,7 @@ function Cores({ p }: { p: Resultado }) {
       {item('Cima', p.cor_cima)}
       {item('Baixo', p.cor_baixo)}
       <span className="cor">Mochila/bolsa: {p.mochila_bolsa}</span>
+      {p.chapeu_bone && <span className="cor">Chapéu/boné: {p.chapeu_bone}</span>}
     </div>
   );
 }
@@ -138,6 +139,7 @@ export function BuscaReal() {
   const [cima, setCima] = useState('');
   const [baixo, setBaixo] = useState('');
   const [mochila, setMochila] = useState(false);
+  const [chapeu, setChapeu] = useState(false);
   const [camera, setCamera] = useState('');
   const [dia, setDia] = useState('');
   const [horaDe, setHoraDe] = useState('');
@@ -164,11 +166,11 @@ export function BuscaReal() {
 
   const buscar = async () => {
     setOcupado(true); setErro(''); setAviso('');
-    const j = await api<{ resultados: Resultado[] }>('/api/fundac/busca', 'POST', { tipo: 'roupa', cima: cima || undefined, baixo: baixo || undefined, mochila, cameras: cams, ...periodo });
+    const j = await api<{ resultados: Resultado[] }>('/api/fundac/busca', 'POST', { tipo: 'roupa', cima: cima || undefined, baixo: baixo || undefined, mochila, chapeu, cameras: cams, ...periodo });
     setOcupado(false);
     if (j.erro) setErro(j.erro); else setRes(j.resultados);
   };
-  const limpar = () => { setCima(''); setBaixo(''); setMochila(false); setCamera(''); setDia(''); setHoraDe(''); setHoraAte(''); setRes(null); };
+  const limpar = () => { setCima(''); setBaixo(''); setMochila(false); setChapeu(false); setCamera(''); setDia(''); setHoraDe(''); setHoraAte(''); setRes(null); };
 
   const abrirTrajeto = useCallback(async (id: number) => {
     const t = await api<Trajeto>(`/api/fundac/trajetos/${id}`);
@@ -223,7 +225,7 @@ export function BuscaReal() {
 
   return (
     <Pagina titulo="Busca" sub="Pela aparência da roupa · sem rosto e sem nome" item="busca">
-      <p className="fx-busca-aviso">A busca compara só a aparência da roupa (cores e mochila/bolsa). Pessoas diferentes podem se vestir igual: a semelhança <b>nunca</b> confirma que é a mesma pessoa. Confirme olhando as fotos.</p>
+      <p className="fx-busca-aviso">A busca compara só a aparência da roupa (cores, mochila/bolsa e chapéu/boné). Pessoas diferentes podem se vestir igual: a semelhança <b>nunca</b> confirma que é a mesma pessoa. Confirme olhando as fotos.</p>
       {erro && <div className="fx-erro-real" role="alert">{erro}</div>}
       {aviso && <div className="fx-ok-real" role="status">{aviso}</div>}
 
@@ -290,7 +292,7 @@ export function BuscaReal() {
         {escolha(baixo, setBaixo, 'Cor da parte de baixo')}
         <div className="fx-busca-grupo">
           <span className="fx-rotulo">Acessório</span>
-          <div className="fx-filtros"><button type="button" className={mochila ? 'ativo' : ''} aria-pressed={mochila} onClick={() => setMochila(!mochila)}>Mochila ou bolsa</button></div>
+          <div className="fx-filtros"><button type="button" className={mochila ? 'ativo' : ''} aria-pressed={mochila} onClick={() => setMochila(!mochila)}>Mochila ou bolsa</button><button type="button" className={chapeu ? 'ativo' : ''} aria-pressed={chapeu} onClick={() => setChapeu(!chapeu)}>Chapéu ou boné</button></div>
         </div>
         <div className="fx-busca-campos">
           <label className="fx-campo"><span className="fx-rotulo">Câmera</span>
@@ -306,7 +308,7 @@ export function BuscaReal() {
         <div className="fx-linha" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
           <button type="button" className="fx-btn primario" disabled={ocupado} onClick={buscar}>{ocupado ? 'Buscando…' : 'Buscar'}</button>
           <button type="button" className="fx-btn" onClick={limpar}>Limpar</button>
-          {op && <span className="fx-busca-nota">{op.total} passagens guardadas{op.de && op.ate ? ` · de ${quando(op.de)} a ${quando(op.ate)}` : ''}. Chapéu e boné ainda não são reconhecidos.</span>}
+          {op && <span className="fx-busca-nota">{op.total} passagens guardadas{op.de && op.ate ? ` · de ${quando(op.de)} a ${quando(op.ate)}` : ''}. Quando não dá para ver, fica “não visível”.</span>}
         </div>
       </Caixa>
 

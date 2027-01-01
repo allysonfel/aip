@@ -18,6 +18,7 @@ export type Pessoa = {
   mochila_bolsa: string;
   chapeu_bone: string;
   resumo: number[];
+  vetor: Float32Array | null; // aparência pelo SigLIP 2 (768 números, normalizado); null nas passagens antigas
   fotos: number;
 };
 
@@ -46,7 +47,7 @@ export function combinaCor(pedida: string, principal: string, segunda: string | 
   return VIZINHAS[principal]?.[pedida as Cor] ?? 0;
 }
 
-export type FiltroRoupa = { cima?: string; baixo?: string; mochila?: boolean };
+export type FiltroRoupa = { cima?: string; baixo?: string; mochila?: boolean; chapeu?: boolean };
 
 /** Busca pela roupa: nota de 0 a 1 (média dos itens pedidos). */
 export function notaRoupa(p: Pessoa, f: FiltroRoupa): number {
@@ -54,6 +55,7 @@ export function notaRoupa(p: Pessoa, f: FiltroRoupa): number {
   if (f.cima) partes.push(combinaCor(f.cima, p.cor_cima, p.cor_cima_2));
   if (f.baixo) partes.push(combinaCor(f.baixo, p.cor_baixo, p.cor_baixo_2));
   if (f.mochila) partes.push(p.mochila_bolsa === 'sim' ? 1 : p.mochila_bolsa === NAO_VISIVEL ? 0.25 : 0);
+  if (f.chapeu) partes.push(p.chapeu_bone === 'sim' ? 1 : p.chapeu_bone === NAO_VISIVEL ? 0.25 : 0);
   if (!partes.length) return 1;
   return partes.reduce((a, b) => a + b, 0) / partes.length;
 }
@@ -84,10 +86,39 @@ export function notaParecida(ref: { resumo: number[]; cor_cima: string; cor_cima
 }
 export const PESO_RESUMO = 0.7;
 export const PESO_CORES = 0.3;
-// faixas calibradas nos trechos de desenvolvimento do MEVA (não nos da prova final)
-export const LIMIAR_ALTA = 0.85;
-export const LIMIAR_MEDIA = 0.72;
-export const nivelParecida = (nota: number): Nivel => (nota >= LIMIAR_ALTA ? 'alta' : nota >= LIMIAR_MEDIA ? 'media' : 'baixa');
+
+/** Vetor do SigLIP sem o "jeito" da câmera (luz, ângulo e fundo de cada câmera puxam todos os vetores dela para o mesmo lado):
+ *  tira a média dos vetores daquela câmera e normaliza de novo. */
+export function semCamera(v: Float32Array, mediaCam: Float32Array | undefined): Float32Array {
+  const out = new Float32Array(v.length);
+  let n = 0;
+  for (let i = 0; i < v.length; i++) { out[i] = v[i] - (mediaCam ? mediaCam[i] : 0); n += out[i] * out[i]; }
+  n = Math.sqrt(n) || 1;
+  for (let i = 0; i < v.length; i++) out[i] /= n;
+  return out;
+}
+
+export function mediaVetores(vs: Float32Array[]): Float32Array | null {
+  if (!vs.length) return null;
+  const m = new Float32Array(vs[0].length);
+  for (const v of vs) for (let i = 0; i < m.length; i++) m[i] += v[i];
+  let n = 0;
+  for (let i = 0; i < m.length; i++) n += m[i] * m[i];
+  n = Math.sqrt(n) || 1;
+  for (let i = 0; i < m.length; i++) m[i] /= n;
+  return m;
+}
+
+export const cosseno = (a: Float32Array, b: Float32Array) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+
+// Faixas calibradas nos trechos de desenvolvimento do MEVA (não nos da prova final).
+// "Alta" não é certeza: pessoas diferentes podem se vestir igual.
+export const LIMIAR_ALTA = 0.65;            // vetor do SigLIP, sem o jeito da câmera
+export const LIMIAR_MEDIA = 0.45;
+export const LIMIAR_ALTA_ANTIGA = 0.85;     // passagens antigas, sem vetor (só cores por faixa)
+export const LIMIAR_MEDIA_ANTIGA = 0.72;
+export const nivelParecida = (nota: number, antiga = false): Nivel =>
+  nota >= (antiga ? LIMIAR_ALTA_ANTIGA : LIMIAR_ALTA) ? 'alta' : nota >= (antiga ? LIMIAR_MEDIA_ANTIGA : LIMIAR_MEDIA) ? 'media' : 'baixa';
 
 // ------------------------------------------------------------------ trajeto
 export type Camera = { id: number; nome: string; lat: number | null; lng: number | null; mesma_area: number[] };
