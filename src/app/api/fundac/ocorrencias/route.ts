@@ -27,5 +27,7 @@ export async function POST(req: Request) {
   const r = await sql<{ id: number }[]>`insert into fundac_ocorrencias (titulo, teste, criado_por) values (${t}, ${teste}, ${acesso.usuario.id}) returning id`;
   if (aid && a[0]) await sql`update fundac_alertas set ocorrencia_id = ${r[0].id} where id = ${aid}`;
   await registrar(acesso.usuario.id, 'abriu ocorrência', t, { id: r[0].id, alerta: aid });
+  // Só avisa a equipe no painel. Nunca aciona polícia nem ninguém de fora sozinho.
+  await sql`select pg_notify('fundac_eventos', ${JSON.stringify({ tipo: 'ocorrencia', id: r[0].id, teste, titulo: t })})`;
   return Response.json({ id: r[0].id });
 }

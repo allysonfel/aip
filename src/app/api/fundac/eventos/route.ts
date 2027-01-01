@@ -32,8 +32,9 @@ export async function GET(req: Request) {
       const escuta = await sql.listen('fundac_eventos', (texto) => {
         try {
           const e = JSON.parse(texto) as { tipo: string; teste?: boolean; id?: number };
-          if (e.tipo === 'alerta' && e.teste !== teste) return;
-          if (e.tipo === 'camera') {
+          if ((e.tipo === 'alerta' || e.tipo === 'alerta_atualizado' || e.tipo === 'ocorrencia') && e.teste !== teste) return;
+          if (e.tipo === 'camera' || e.tipo === 'areas') {
+            if (e.tipo === 'areas') (e as { id?: number }).id = (e as unknown as { camera: number }).camera;
             if (!camerasDoModo.has(Number(e.id))) { void carregarCameras().then(() => { if (camerasDoModo.has(Number(e.id))) enviar(e); }); return; }
           }
           enviar(e);

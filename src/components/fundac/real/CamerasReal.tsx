@@ -7,6 +7,7 @@ import { useModo, usePerfil } from '../Shell';
 import { Caixa, Pagina, Status } from '../ui';
 import PLANO from '@/lib/fundac/cameras-plano.json';
 import { api } from './comum';
+import { CercaDigital } from './CercaDigital';
 import { useEvento } from './eventos';
 
 export type CameraReal = {
@@ -227,6 +228,7 @@ export function CamerasReal() {
   const [videos, setVideos] = useState<Video[]>([]);
   const [aberta, setAberta] = useState<number | null>(null);
   const [aviso, setAviso] = useState('');
+  const [cerca, setCerca] = useState<number | null>(null);
   const carregarVideos = useCallback(async () => {
     if (!admin) return;
     const j = await api<{ videos: Video[] }>('/api/fundac/videos');
@@ -270,15 +272,17 @@ export function CamerasReal() {
               <button type="button" className="tela" onClick={() => setAberta(aberta === c.id ? null : c.id)} aria-label={aberta === c.id ? 'Diminuir' : 'Ampliar'}>
                 <VideoAoVivo cam={c} largura={aberta === c.id ? 1280 : 640} />
               </button>
-              {admin && (
-                <div className="fx-acoes-txt">
-                  <button type="button" className={c.ligada ? '' : 'forte'} onClick={() => alternar(c)}>{c.ligada ? 'Desligar' : 'Ligar'}</button>
-                  <button type="button" onClick={() => apagar(c)}>Apagar</button>
-                </div>
-              )}
+              <div className="fx-acoes-txt">
+                {admin && <button type="button" className={c.ligada ? '' : 'forte'} onClick={() => alternar(c)}>{c.ligada ? 'Desligar' : 'Ligar'}</button>}
+                <button type="button" onClick={() => setCerca(c.id)}>Cerca digital</button>
+                {admin && <button type="button" onClick={() => apagar(c)}>Apagar</button>}
+              </div>
             </div>
           ))}
         </div>
+      )}
+      {cerca !== null && lista.find((c) => c.id === cerca) && (
+        <CercaDigital cam={lista.find((c) => c.id === cerca)!} podeEditar={admin} fechar={() => setCerca(null)} />
       )}
       {teste && <p className="det" style={{ marginTop: 8 }}>Só um vídeo de teste fica ligado por vez. Ao ligar um, o outro desliga. A marcação (caixas com número) é feita pela IA em cada quadro analisado.</p>}
       {admin && <NovaCamera teste={teste} videos={videos} aoCriar={carregar} />}

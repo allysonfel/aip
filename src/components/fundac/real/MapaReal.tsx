@@ -7,7 +7,7 @@ import MapaGL, { type Estado, type Visao } from '../MapaTatico';
 import { useModo, usePerfil, useTema } from '../Shell';
 import { pode } from '../perfis';
 import { Relogio, Status } from '../ui';
-import { CartaoAlerta } from './comum';
+import { BotaoSom, CartaoAlerta } from './comum';
 import { VideoAoVivo, useCamerasReais } from './CamerasReal';
 import { buscarAlertas, useEvento, type AlertaReal } from './eventos';
 
@@ -24,7 +24,7 @@ export function MapaReal() {
   const [alertas, setAlertas] = useState<AlertaReal[]>([]);
   const carregar = useCallback(() => { if (verAlertas) void buscarAlertas('limite=50').then(setAlertas); }, [verAlertas]);
   useEffect(carregar, [carregar]);
-  useEvento((e) => { if (e.tipo === 'alerta') carregar(); }, verAlertas);
+  useEvento((e) => { if (e.tipo === 'alerta' || e.tipo === 'alerta_atualizado') carregar(); }, verAlertas);
 
   const porCodigo = useMemo(() => new Map((cameras ?? []).filter((c) => c.codigo_plano).map((c) => [c.codigo_plano!, c])), [cameras]);
   const estadoBase = useCallback((codigo: string): Estado => {
@@ -98,7 +98,7 @@ export function MapaReal() {
           <aside className="fx-direita" aria-label="Fila de alertas">
             <div className="sec-cab">
               <h2>Fila de alertas</h2>
-              <Status tom="ciano">Tempo real</Status>
+              <span className="fx-cab-dir"><BotaoSom /><Status tom="ciano">Tempo real</Status></span>
             </div>
             <div className="fx-fila">
               {alertas.length ? alertas.map((a) => <CartaoAlerta key={a.id} a={a} aoMudar={carregar} compacto />) : (

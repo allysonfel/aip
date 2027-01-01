@@ -5,12 +5,56 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Notificacao } from '../Shell';
 
-export type EventoFundac = { tipo: 'alerta'; id: number; teste: boolean; camera: number } | { tipo: 'camera'; id: number; status: string; motivo?: string } | { tipo: 'conectado' };
+export type EventoFundac =
+  | { tipo: 'alerta'; id: number; teste: boolean; camera: number }
+  | { tipo: 'alerta_atualizado'; id: number; teste: boolean; duracao_s: number; saiu: boolean }
+  | { tipo: 'camera'; id: number; status: string; motivo?: string }
+  | { tipo: 'areas'; id: number; camera: number }
+  | { tipo: 'ocorrencia'; id: number; teste: boolean; titulo: string }
+  | { tipo: 'conectado' };
 export type AlertaReal = {
   id: number; tipo: string; gravidade: 'critico' | 'alto' | 'atencao'; descricao: string; status: 'aberto' | 'confirmado' | 'descartado' | 'acionado';
-  camera_id: number | null; camera: string | null; area: string | null; criado_em: string; objeto: { classe?: string; numero?: number } | null; teste: boolean;
-  marcacao: { resultado: 'certo' | 'errado'; por: string | null; em: string } | null;
+  camera_id: number | null; camera: string | null; area_id: number | null; area: string | null; criado_em: string; objeto: { classe?: string; numero?: number; video_s?: number | null } | null; teste: boolean;
+  entrou_em: string | null; saiu_em: string | null; duracao_s: number | null; espera_s: number | null; ocorrencia_id: number | null;
+  marcacao: { resultado: 'certo' | 'errado'; motivo: string | null; por: string | null; em: string } | null;
 };
+
+// ---------------------------------------------------------------- som discreto do alerta (dá para desligar)
+const CHAVE_SOM = 'fundac-som';
+export const somLigado = () => { try { return localStorage.getItem(CHAVE_SOM) !== '0'; } catch { return true; } };
+let audio: AudioContext | null = null;
+export function tocarAlerta() {
+  if (!somLigado()) return;
+  try {
+    audio = audio ?? new AudioContext();
+    const t = audio.currentTime;
+    for (const [i, f] of [660, 880].entries()) {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + i * 0.16);
+      g.gain.exponentialRampToValueAtTime(0.06, t + i * 0.16 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.16 + 0.14);
+      o.connect(g).connect(audio.destination);
+      o.start(t + i * 0.16);
+      o.stop(t + i * 0.16 + 0.15);
+    }
+  } catch {
+    /* navegador sem áudio */
+  }
+}
+export function useSom(): [boolean, () => void] {
+  const [ligado, setLigado] = useState(true);
+  useEffect(() => { setLigado(somLigado()); }, []);
+  const alternar = () => {
+    const novo = !ligado;
+    setLigado(novo);
+    try { localStorage.setItem(CHAVE_SOM, novo ? '1' : '0'); } catch { /* sem localStorage */ }
+    if (novo) tocarAlerta();
+  };
+  return [ligado, alternar];
+}
 
 let fonte: EventSource | null = null;
 let usuarios = 0;
@@ -78,7 +122,10 @@ export function useAlertasAoVivo(ativo: boolean) {
       /* sem localStorage */
     }
   }, [carregar]);
-  useEvento((e) => { if (e.tipo === 'alerta') carregar(); }, ativo);
+  useEvento((e) => {
+    if (e.tipo === 'alerta') { tocarAlerta(); carregar(); }
+    else if (e.tipo === 'alerta_atualizado') carregar();
+  }, ativo);
   const notificacoes: Notificacao[] = alertas.map((a) => ({
     id: String(a.id), tipo: 'Alerta', texto: `${a.tipo} · ${a.descricao}`, local: a.camera ?? 'Câmera', hora: horaCurta(a.criado_em),
     lida: lidas.has(a.id) || a.status !== 'aberto', href: '/fundac/alertas',

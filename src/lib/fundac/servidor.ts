@@ -61,9 +61,9 @@ export async function ambienteAtual(): Promise<Ambiente> {
 }
 
 // ---------------------------------------------------------------- permissões (o servidor também bloqueia)
-export type Acao = 'ver_alertas' | 'marcar_alertas' | 'ver_cameras' | 'gerenciar_cameras' | 'gerenciar_usuarios' | 'ver_ocorrencias' | 'editar_ocorrencias' | 'ver_historico' | 'configurar';
+export type Acao = 'ver_alertas' | 'marcar_alertas' | 'ver_cameras' | 'gerenciar_cameras' | 'editar_areas' | 'gerenciar_usuarios' | 'ver_ocorrencias' | 'editar_ocorrencias' | 'ver_historico' | 'configurar';
 const PERMISSOES: Record<Perfil, Acao[]> = {
-  admin: ['ver_alertas', 'marcar_alertas', 'ver_cameras', 'gerenciar_cameras', 'gerenciar_usuarios', 'ver_ocorrencias', 'editar_ocorrencias', 'ver_historico', 'configurar'],
+  admin: ['ver_alertas', 'marcar_alertas', 'ver_cameras', 'gerenciar_cameras', 'editar_areas', 'gerenciar_usuarios', 'ver_ocorrencias', 'editar_ocorrencias', 'ver_historico', 'configurar'],
   operador: ['ver_alertas', 'marcar_alertas', 'ver_cameras', 'ver_ocorrencias', 'editar_ocorrencias'],
   gestor: ['ver_ocorrencias'],
 };
