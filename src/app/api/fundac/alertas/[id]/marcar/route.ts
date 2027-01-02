@@ -8,7 +8,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const id = inteiro((await params).id);
   const { resultado, motivo } = (await req.json().catch(() => ({}))) as { resultado?: string; motivo?: string };
   if (!id || (resultado !== 'certo' && resultado !== 'errado')) return Response.json({ erro: 'Pedido inválido.' }, { status: 400 });
-  const MOTIVOS = ['animal', 'sombra_reflexo', 'funcionario', 'area_mal_desenhada', 'outro'];
+  const MOTIVOS = ['animal', 'sombra_reflexo', 'funcionario', 'area_mal_desenhada', 'outro', 'vapor_comida', 'churrasco_cozinha', 'luz_farol', 'por_do_sol', 'roupa_objeto', 'neblina_poeira'];
   if (resultado === 'errado' && !MOTIVOS.includes(String(motivo))) return Response.json({ erro: 'Escolha o motivo do erro.' }, { status: 400 });
   const mot = resultado === 'errado' ? String(motivo) : null;
   const a = await sql<{ id: number; objeto: unknown }[]>`select id, objeto from fundac_alertas where id = ${id} and teste = ${acesso.ambiente === 'teste'}`;

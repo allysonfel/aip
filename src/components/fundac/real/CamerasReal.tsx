@@ -8,12 +8,14 @@ import { Caixa, Pagina, Status } from '../ui';
 import PLANO from '@/lib/fundac/cameras-plano.json';
 import { api } from './comum';
 import { CercaDigital } from './CercaDigital';
+import { FogoCamera, type AreaIgnorar } from './FogoCamera';
 import { useEvento } from './eventos';
 
 export type CameraReal = {
   id: number; nome: string; area: string; codigo_plano: string | null; fonte: 'rtsp' | 'video'; tem_endereco: boolean; video_id: number | null; video_nome: string | null;
   teste: boolean; ligada: boolean; status: 'online' | 'offline' | 'conectando' | 'desligada'; status_em: string | null; fps: number | null; largura: number | null; altura: number | null;
   leitura_placas?: boolean; sentido_placas?: 'entrada' | 'saida' | null;
+  deteccao_fogo?: boolean; fogo_segundos?: number; fogo_ignorar?: AreaIgnorar[];
 };
 type Video = { id: number; nome: string; duracao_s: number | null; largura: number | null; altura: number | null; origem: string | null; licenca: string | null; autor: string | null; observacao: string | null; cameras: number };
 
@@ -230,6 +232,7 @@ export function CamerasReal() {
   const [aberta, setAberta] = useState<number | null>(null);
   const [aviso, setAviso] = useState('');
   const [cerca, setCerca] = useState<number | null>(null);
+  const [fogo, setFogo] = useState<number | null>(null);
   const carregarVideos = useCallback(async () => {
     if (!admin) return;
     const j = await api<{ videos: Video[] }>('/api/fundac/videos');
@@ -281,6 +284,7 @@ export function CamerasReal() {
               <div className="fx-acoes-txt">
                 {admin && <button type="button" className={c.ligada ? '' : 'forte'} onClick={() => alternar(c)}>{c.ligada ? 'Desligar' : 'Ligar'}</button>}
                 <button type="button" onClick={() => setCerca(c.id)}>Cerca digital</button>
+                {(admin || c.deteccao_fogo) && <button type="button" onClick={() => setFogo(c.id)}>Fumaça e fogo{c.deteccao_fogo ? ' · ligado' : ''}</button>}
                 {admin && <button type="button" onClick={() => apagar(c)}>Apagar</button>}
               </div>
               {admin && (
@@ -299,6 +303,9 @@ export function CamerasReal() {
             </div>
           ))}
         </div>
+      )}
+      {fogo !== null && lista.find((c) => c.id === fogo) && (
+        <FogoCamera cam={lista.find((c) => c.id === fogo)!} podeEditar={admin} fechar={() => setFogo(null)} aoMudar={carregar} />
       )}
       {cerca !== null && lista.find((c) => c.id === cerca) && (
         <CercaDigital cam={lista.find((c) => c.id === cerca)!} podeEditar={admin} fechar={() => setCerca(null)} />

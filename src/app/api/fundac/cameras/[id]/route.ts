@@ -9,7 +9,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const r = await sql<{ id: number; nome: string; teste: boolean; fonte: string }[]>`select id, nome, teste, fonte from fundac_cameras where id = ${id ?? 0}`;
   const cam = r[0];
   if (!id || !cam) return Response.json({ erro: 'Câmera não encontrada.' }, { status: 404 });
-  const b = (await req.json().catch(() => ({}))) as { nome?: string; area?: string; codigo_plano?: string | null; ligada?: boolean; endereco?: string; video_id?: number; lat?: number | null; lng?: number | null; mesma_area?: number[]; leitura_placas?: boolean; sentido_placas?: string | null };
+  const b = (await req.json().catch(() => ({}))) as { nome?: string; area?: string; codigo_plano?: string | null; ligada?: boolean; endereco?: string; video_id?: number; lat?: number | null; lng?: number | null; mesma_area?: number[]; leitura_placas?: boolean; sentido_placas?: string | null; deteccao_fogo?: boolean; fogo_segundos?: number; fogo_ignorar?: unknown };
   const mudou: Record<string, unknown> = {};
   if (typeof b.nome === 'string' && b.nome.trim()) { await sql`update fundac_cameras set nome = ${b.nome.trim().slice(0, 80)} where id = ${id}`; mudou.nome = b.nome.trim(); }
   if (typeof b.area === 'string') { await sql`update fundac_cameras set area = ${b.area.trim().slice(0, 80)} where id = ${id}`; mudou.area = b.area.trim(); }
@@ -27,6 +27,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const s = b.sentido_placas === 'entrada' || b.sentido_placas === 'saida' ? b.sentido_placas : null;
     await sql`update fundac_cameras set sentido_placas = ${s} where id = ${id}`;
     mudou.sentido_placas = s ?? 'não configurado';
+  }
+  // fumaça e fogo (etapa 5): por câmera; segundos de sinal contínuo; áreas de ignorar (fogo ali não gera alerta)
+  if (typeof b.deteccao_fogo === 'boolean') { await sql`update fundac_cameras set deteccao_fogo = ${b.deteccao_fogo} where id = ${id}`; mudou.deteccao_fogo = b.deteccao_fogo; }
+  if (b.fogo_segundos !== undefined) {
+    const s = Math.round(Number(b.fogo_segundos));
+    if (!Number.isFinite(s) || s < 2 || s > 60) return Response.json({ erro: 'Tempo inválido (de 2 a 60 segundos).' }, { status: 400 });
+    await sql`update fundac_cameras set fogo_segundos = ${s} where id = ${id}`;
+    mudou.fogo_segundos = s;
+  }
+  if (b.fogo_ignorar !== undefined) {
+    const areas = areasIgnorar(b.fogo_ignorar);
+    if (!areas) return Response.json({ erro: 'Área de ignorar inválida (de 3 a 24 pontos, até 20 áreas).' }, { status: 400 });
+    await sql`update fundac_cameras set fogo_ignorar = ${sql.json(areas)} where id = ${id}`;
+    mudou.fogo_ignorar = `${areas.length} área(s): ${areas.map((a) => a.nome).join(', ') || 'nenhuma'}`;
   }
   if (Array.isArray(b.mesma_area)) {
     const ids = [...new Set(b.mesma_area.map((x) => inteiro(x)).filter((x): x is number => x != null && x !== id))].slice(0, 20);
@@ -65,4 +79,23 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (!r[0]) return Response.json({ erro: 'Câmera não encontrada.' }, { status: 404 });
   await registrar(acesso.usuario.id, 'apagou câmera', r[0].nome, { id });
   return Response.json({ ok: true });
+}
+
+/** Valida as áreas de ignorar do fogo: [{ nome, poligono: [[x,y] de 0 a 1] }]. */
+function areasIgnorar(v: unknown): { nome: string; poligono: [number, number][] }[] | null {
+  if (!Array.isArray(v) || v.length > 20) return null;
+  const out: { nome: string; poligono: [number, number][] }[] = [];
+  for (const a of v) {
+    const o = a as { nome?: unknown; poligono?: unknown };
+    if (!o || !Array.isArray(o.poligono) || o.poligono.length < 3 || o.poligono.length > 24) return null;
+    const pol: [number, number][] = [];
+    for (const p of o.poligono) {
+      if (!Array.isArray(p) || p.length !== 2) return null;
+      const x = Number(p[0]), y = Number(p[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return null;
+      pol.push([Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000]);
+    }
+    out.push({ nome: String(o.nome ?? '').trim().slice(0, 60) || `Área ${out.length + 1}`, poligono: pol });
+  }
+  return out;
 }

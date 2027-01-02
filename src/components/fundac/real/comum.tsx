@@ -29,7 +29,18 @@ export function SemDadosReais({ titulo, item, texto }: { titulo: string; item: I
 }
 
 const NOME_STATUS: Record<AlertaReal['status'], string> = { aberto: 'Aberto', confirmado: 'Certo', descartado: 'Errado', acionado: 'Acionado' };
-const NOME_MOTIVO = Object.fromEntries(MOTIVOS_ERRADO) as Record<string, string>;
+/** Motivos de "Errado" próprios de fumaça e fogo (ajudam a ajustar a IA depois). */
+export const MOTIVOS_ERRADO_FOGO = [
+  ['vapor_comida', 'Vapor de comida'],
+  ['churrasco_cozinha', 'Churrasco ou fogão (normal)'],
+  ['luz_farol', 'Luz, farol ou LED'],
+  ['por_do_sol', 'Pôr do sol ou reflexo'],
+  ['roupa_objeto', 'Roupa ou objeto vermelho/laranja'],
+  ['neblina_poeira', 'Neblina ou poeira'],
+  ['outro', 'Outro'],
+] as const;
+const NOME_MOTIVO = { ...Object.fromEntries(MOTIVOS_ERRADO), ...Object.fromEntries(MOTIVOS_ERRADO_FOGO) } as Record<string, string>;
+const AVISO_FOGO = 'Apoio à segurança. Não substitui alarme de incêndio, extintores nem brigada.';
 
 const dataHora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Recife', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 export const tempoTexto = (s: number | null | undefined) => {
@@ -50,6 +61,7 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
   const perfil = usePerfil();
   const podeMarcar = pode(perfil, 'alertas');
   const [foto, setFoto] = useState(false);
+  const [clipe, setClipe] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
   const [motivos, setMotivos] = useState(false);
@@ -69,18 +81,23 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
   const cerca = a.tipo === 'Cerca digital';
   const placa = a.tipo === 'Placa em atenção' && a.objeto?.veiculo_id ? a.objeto : null;
   const aindaDentro = cerca && !a.saiu_em;
+  const fogo = a.tipo === 'Fumaça e fogo';
+  const oQue = a.objeto?.fogo && a.objeto?.fumaca ? 'fogo e fumaça' : a.objeto?.fogo ? 'fogo' : 'fumaça';
+  const rotuloFogo = a.status === 'aberto' ? `Possível ${oQue}` : a.status === 'descartado' ? `Não era ${oQue} (marcado como errado)` : `${oQue[0].toUpperCase()}${oQue.slice(1)} confirmado pelo operador`;
+  const fotoSrc = `/api/fundac/alertas/${a.id}/foto${fogo && a.atualizado_em ? `?v=${encodeURIComponent(a.atualizado_em)}` : ''}`;
+  const motivosLista = fogo ? MOTIVOS_ERRADO_FOGO : MOTIVOS_ERRADO;
   return (
-    <div className={`fx-alerta-real${a.status !== 'aberto' ? ' feito' : ''}${compacto ? ' compacto' : ''}`} style={{ ['--g' as string]: `var(--${a.gravidade})` }}>
+    <div className={`fx-alerta-real${a.status !== 'aberto' ? ' feito' : ''}${compacto ? ' compacto' : ''}${fogo ? ' fogo' : ''}`} style={{ ['--g' as string]: `var(--${a.gravidade})` }}>
       <button type="button" className="miniatura" onClick={() => setFoto(true)} aria-label="Ver foto do alerta">
         {/* eslint-disable-next-line @next/next/no-img-element -- foto do alerta (só para quem está logado) */}
-        <img src={`/api/fundac/alertas/${a.id}/foto`} alt="" loading="lazy" />
+        <img src={fotoSrc} alt="" loading="lazy" />
       </button>
       <div className="corpo">
         <div className="l1">
-          <span className="tipo">{a.tipo}{a.area ? ` · ${a.area}` : ''}</span>
+          <span className="tipo">{fogo ? rotuloFogo : a.tipo}{a.area ? ` · ${a.area}` : ''}</span>
           <span className="hora num">{horaCurta(a.criado_em)}</span>
         </div>
-        <div className="l2">{a.descricao}</div>
+        {!fogo && <div className="l2">{a.descricao}</div>}
         <div className="l2 cam">{a.camera ?? 'Câmera apagada'}{a.teste ? ' · Vídeo de teste' : ''}</div>
         {placa && (
           <div className="l2 fx-alerta-placa">
@@ -88,6 +105,14 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
             {/* eslint-disable-next-line @next/next/no-img-element -- recorte da placa (só para quem está logado) */}
             <img src={`/api/fundac/veiculos/${placa.veiculo_id}/foto?tipo=placa`} alt={`Recorte da placa lida como ${placa.placa_lida || 'não legível'}`} loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
             <span className="num">Passou {a.entrou_em ? dataHora(a.entrou_em) : '—'}</span>
+          </div>
+        )}
+        {fogo && (
+          <div className="l2 cam num fx-alerta-fogo">
+            Começou {a.entrou_em ? dataHora(a.entrou_em) : '—'} · {a.saiu_em ? `durou ${tempoTexto(a.duracao_s)}` : `continua (${tempoTexto(a.duracao_s)})`}
+            {a.objeto?.cresceu && <strong> · aumentou</strong>}
+            {a.tem_clipe && <> · <button type="button" className="fx-texto-btn" onClick={() => setClipe(true)}>Ver vídeo curto</button></>}
+            <div className="fx-aviso-fogo">{AVISO_FOGO}{!compacto && ' Só avisa no painel: ninguém foi chamado e nenhuma sirene foi acionada.'}</div>
           </div>
         )}
         {cerca && (
@@ -101,7 +126,7 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
           {a.marcacao && <span className="marcado">{a.marcacao.motivo ? `${NOME_MOTIVO[a.marcacao.motivo] ?? a.marcacao.motivo} · ` : ''}por {a.marcacao.por ?? '—'} às {horaCurta(a.marcacao.em)}</span>}
           {podeMarcar && (
             <div className="fx-acoes-txt">
-              <button type="button" className="forte" disabled={ocupado} onClick={() => agir(`/api/fundac/alertas/${a.id}/marcar`, { resultado: 'certo' })}>Certo</button>
+              <button type="button" className="forte" disabled={ocupado} title={fogo ? `Confirma que é ${oQue} de verdade` : undefined} onClick={() => agir(`/api/fundac/alertas/${a.id}/marcar`, { resultado: 'certo' })}>Certo</button>
               {placa
                 ? <button type="button" disabled={ocupado} title="A placa da foto não é a da lista" onClick={() => agir(`/api/fundac/alertas/${a.id}/marcar`, { resultado: 'errado', motivo: 'outro' })}>Errado</button>
                 : <button type="button" disabled={ocupado} aria-expanded={motivos} onClick={() => setMotivos((m) => !m)}>Errado</button>}
@@ -118,7 +143,7 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
         {motivos && (
           <div className="fx-motivos" role="group" aria-label="Motivo do erro">
             <span>Por que está errado?</span>
-            {MOTIVOS_ERRADO.map(([id, nome]) => (
+            {motivosLista.map(([id, nome]) => (
               <button key={id} type="button" disabled={ocupado} onClick={() => agir(`/api/fundac/alertas/${a.id}/marcar`, { resultado: 'errado', motivo: id })}>{nome}</button>
             ))}
           </div>
@@ -129,8 +154,14 @@ export function CartaoAlerta({ a, aoMudar, compacto }: { a: AlertaReal; aoMudar:
       {foto && (
         <div className="fx-foto-grande" role="dialog" aria-label="Foto do alerta" onClick={() => setFoto(false)}>
           {/* eslint-disable-next-line @next/next/no-img-element -- foto do alerta */}
-          <img src={`/api/fundac/alertas/${a.id}/foto`} alt={`Foto do alerta: ${a.descricao}`} />
+          <img src={fotoSrc} alt={`Foto do alerta: ${fogo ? rotuloFogo : a.descricao}`} />
           <span>Clique para fechar</span>
+        </div>
+      )}
+      {clipe && (
+        <div className="fx-foto-grande" role="dialog" aria-label="Vídeo curto do alerta" onClick={() => setClipe(false)}>
+          <video src={`/api/fundac/alertas/${a.id}/clipe`} controls autoPlay muted playsInline loop onClick={(e) => e.stopPropagation()} />
+          <span>Os segundos antes do aviso, com o local marcado. Clique fora para fechar.</span>
         </div>
       )}
     </div>

@@ -6,8 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Notificacao } from '../Shell';
 
 export type EventoFundac =
-  | { tipo: 'alerta'; id: number; teste: boolean; camera: number }
-  | { tipo: 'alerta_atualizado'; id: number; teste: boolean; duracao_s: number; saiu: boolean }
+  | { tipo: 'alerta'; id: number; teste: boolean; camera: number; fogo?: boolean }
+  | { tipo: 'alerta_atualizado'; id: number; teste: boolean; duracao_s: number; saiu: boolean; fogo?: boolean }
   | { tipo: 'camera'; id: number; status: string; motivo?: string }
   | { tipo: 'areas'; id: number; camera: number }
   | { tipo: 'ocorrencia'; id: number; teste: boolean; titulo: string }
@@ -15,7 +15,8 @@ export type EventoFundac =
   | { tipo: 'conectado' };
 export type AlertaReal = {
   id: number; tipo: string; gravidade: 'critico' | 'alto' | 'atencao'; descricao: string; status: 'aberto' | 'confirmado' | 'descartado' | 'acionado';
-  camera_id: number | null; camera: string | null; area_id: number | null; area: string | null; criado_em: string; objeto: { classe?: string; numero?: number; video_s?: number | null; veiculo_id?: number; placa_lida?: string; placa_lista?: string; resultado?: 'confirmada' | 'possivel' } | null; teste: boolean;
+  camera_id: number | null; camera: string | null; area_id: number | null; area: string | null; criado_em: string; objeto: { classe?: string; numero?: number; video_s?: number | null; veiculo_id?: number; placa_lida?: string; placa_lista?: string; resultado?: 'confirmada' | 'possivel'; fogo?: boolean; fumaca?: boolean; cresceu?: boolean; area_pct?: number } | null; teste: boolean;
+  atualizado_em?: string | null; tem_clipe?: boolean;
   entrou_em: string | null; saiu_em: string | null; duracao_s: number | null; espera_s: number | null; ocorrencia_id: number | null;
   marcacao: { resultado: 'certo' | 'errado'; motivo: string | null; por: string | null; em: string } | null;
 };
@@ -24,7 +25,31 @@ export type AlertaReal = {
 const CHAVE_SOM = 'fundac-som';
 export const somLigado = () => { try { return localStorage.getItem(CHAVE_SOM) !== '0'; } catch { return true; } };
 let audio: AudioContext | null = null;
-export function tocarAlerta() {
+/** Som próprio de fumaça e fogo (prioridade máxima): 3 toques graves e agudos alternados, mais forte que o da cerca. */
+export function tocarFogo() {
+  if (!somLigado()) return;
+  try {
+    audio = audio ?? new AudioContext();
+    const t = audio.currentTime;
+    for (let i = 0; i < 6; i++) {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = 'square';
+      o.frequency.value = i % 2 ? 1040 : 780;
+      const t0 = t + i * 0.22;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      o.connect(g).connect(audio.destination);
+      o.start(t0);
+      o.stop(t0 + 0.21);
+    }
+  } catch {
+    /* navegador sem áudio */
+  }
+}
+export function tocarAlerta(fogo = false) {
+  if (fogo) return tocarFogo();
   if (!somLigado()) return;
   try {
     audio = audio ?? new AudioContext();
@@ -124,7 +149,7 @@ export function useAlertasAoVivo(ativo: boolean) {
     }
   }, [carregar]);
   useEvento((e) => {
-    if (e.tipo === 'alerta') { tocarAlerta(); carregar(); }
+    if (e.tipo === 'alerta') { tocarAlerta(!!e.fogo); carregar(); }
     else if (e.tipo === 'alerta_atualizado') carregar();
   }, ativo);
   const notificacoes: Notificacao[] = alertas.map((a) => ({
