@@ -613,6 +613,7 @@
 .fx-alerta-real.fogo:not(.feito) .l1 .tipo { color: var(--critico); text-transform: uppercase; letter-spacing: 0.02em; }
 .fx-alerta-fogo strong { color: var(--critico); }
 .fx-aviso-fogo { font-size: 11.5px; color: var(--texto-3); margin-top: 3px; line-height: 1.35; }
+@media (max-width: 640px) { .fx-alerta-real.fogo:not(.compacto) { grid-template-columns: minmax(0, 1fr); } }
 
 .fx-grade-real { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; margin: 14px 0; }
 .fx-cam-real { background: var(--painel); border: 1px solid var(--linha); border-radius: 2px; padding: 10px; display: grid; gap: 8px; align-content: start; }
