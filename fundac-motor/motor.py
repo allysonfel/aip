@@ -30,6 +30,7 @@ from aparencia_ia import AparenciaIA
 from banco import Banco
 from placas import Leitor as LeitorPlacas, PlacasCamera, comparar as comparar_placa, resumo as resumo_placa
 from cerca import CercaCamera, Evento
+from fogo import PASTA as PASTA_FOGO, FogoCamera, Modelo as ModeloFogo
 from detector import CLASSES, Detector
 from servidor import criar
 from util import decifrar, log
@@ -54,6 +55,8 @@ class EstadoCamera:
         self.cerca = CercaCamera()
         self.aparencia = AparenciaCamera()
         self.placas: PlacasCamera | None = None   # etapa 4: só em câmera marcada para ler placas
+        self.fogo: FogoCamera | None = None       # etapa 5: só em câmera com fumaça e fogo ligado
+        self.fogo_enviado = 0.0
         self.sessao = 0
         self.ult_pos: float | None = None
         self.voltas = 0
@@ -153,6 +156,16 @@ class Motor:
             except Exception as ex:
                 log("placas: leitor não carregou:", type(ex).__name__, str(ex)[:120])
         self.atencao: dict[bool, tuple[float, list]] = {}
+        # fumaça e fogo (etapa 5): modelo próprio (FogoNet) no OpenVINO, linha própria, no máximo 1 quadro por segundo
+        self.modelo_fogo: ModeloFogo | None = None
+        self.fila_fogo: queue.Queue = queue.Queue(maxsize=16)
+        if os.path.exists(os.path.join(PASTA_FOGO, "fogonet.onnx")):
+            try:
+                self.modelo_fogo = ModeloFogo(int(os.environ.get("FOGO_THREADS", "1")))
+                threading.Thread(target=self._laco_fogo, daemon=True).start()
+                log("fogo: modelo carregado")
+            except Exception as ex:
+                log("fogo: modelo não carregou:", type(ex).__name__, str(ex)[:120])
 
     @staticmethod
     def _limite_cpu() -> float | None:
@@ -200,6 +213,7 @@ class Motor:
                     self.ligada_em[cid] = time.time()
                 else:
                     self.cams[cid].cam = c
+                self._config_fogo(self.cams[cid], c)
         # câmeras desligadas no painel
         for c in self.banco.cameras():
             if not c["ligada"]:
@@ -219,6 +233,19 @@ class Motor:
             cap = e.captura
             status = "online" if cap.online else ("conectando" if time.time() - e.criado < 20 else "offline")
             self._gravar_status(cid, status, round(cap.fps_real(), 1) if cap.online else None, cap.largura or None, cap.altura or None)
+
+    def _config_fogo(self, e: EstadoCamera, c: dict) -> None:
+        """Liga/desliga a detecção de fumaça e fogo da câmera e aplica os segundos e as áreas de ignorar."""
+        if c.get("fogo") and self.modelo_fogo is not None:
+            seg = float(min(60, max(2, c.get("fogo_segundos") or 5)))
+            pols = c.get("fogo_ignorar") or []
+            if e.fogo is None:
+                e.fogo = FogoCamera(seg, pols)
+            else:
+                e.fogo.configurar(seg, pols)
+        elif e.fogo is not None:
+            f, e.fogo = e.fogo, None
+            self._enviar_fogo(("zerar", e, f))
 
     _status_cache: dict[int, tuple] = {}
 
@@ -246,6 +273,9 @@ class Motor:
             e.sessao = sessao
             e.rastreador = e.novo_rastreador()
             self._eventos(e, e.cerca.zerar(), img, [], set(), {}, ts)
+            if e.fogo is not None:
+                self._enviar_fogo(("zerar", e, e.fogo))
+                e.fogo_enviado = 0.0
         e.ult_pos = pos
         t0 = time.perf_counter()
         xyxy, conf, cls = self.detector.detectar(img)
@@ -270,6 +300,14 @@ class Motor:
                 self._veiculos(e, e.placas.passo(lista, alta, w / alta.shape[1], ts, pos))
             except Exception as ex:
                 log(f"câmera {e.cam['id']}: erro nas placas ({type(ex).__name__}: {str(ex)[:120]})")
+        if e.fogo is not None and not (e.cam["teste"] and e.voltas > 0):
+            t_cam = pos if pos is not None else ts
+            if abs(t_cam - e.fogo_enviado) >= 0.95:  # fumaça e fogo: no máximo 1 quadro por segundo, em outra linha
+                e.fogo_enviado = t_cam
+                try:
+                    self.fila_fogo.put_nowait(("quadro", e, e.fogo, img, ts, pos))
+                except queue.Full:
+                    pass
         marcado = img.copy()
         self._desenhar_areas(marcado, areas, estados)
         self._desenhar(marcado, dets, dentro)
@@ -444,6 +482,51 @@ class Motor:
             a.pop("_info", None)
             self._enfileirar(item)
 
+    def _enviar_fogo(self, item) -> None:
+        try:
+            self.fila_fogo.put(item, timeout=2)
+        except queue.Full:
+            log("fogo: fila cheia")
+
+    def _laco_fogo(self) -> None:
+        """Fumaça e fogo: análise (1 q/s por câmera) e regra; as gravações vão para a fila do banco."""
+        while True:
+            item = self.fila_fogo.get()
+            try:
+                if item[0] == "zerar":
+                    _, e, f = item
+                    aberto = f.zerar()
+                    if aberto is not None:
+                        self._enfileirar(("fogo_fim", aberto, time.time() - aberto["ini_ts"] if "ini_ts" in aberto else None))
+                    continue
+                _, e, f, img, ts, pos = item
+                if f is not e.fogo:
+                    continue
+                t = pos if pos is not None else ts
+                cam = e.cam
+                base = cam.get("inicio_original") if cam["teste"] else None
+                quando = base + pos if base is not None and pos is not None else ts
+                for tipo, d in f.passo(self.modelo_fogo, img, t):
+                    a = d["alerta"]
+                    if tipo == "novo":
+                        a["ini_ts"] = ts
+                        foto = f.foto(d, cam["nome"], quando)
+                        objeto = self._objeto_fogo(d, pos)
+                        self._enfileirar(("fogo_novo", a, cam["id"], cam["nome"], bool(cam["teste"]), d["nome"], objeto, foto, d.get("quadros"), quando))
+                    elif tipo == "atualiza":
+                        foto = f.foto(d, cam["nome"], quando)
+                        self._enfileirar(("fogo_atualiza", a, d["nome"], self._objeto_fogo(d, pos), foto, d["duracao"]))
+                    else:
+                        self._enfileirar(("fogo_fim", a, ts - a.get("ini_ts", ts)))
+            except Exception as ex:
+                log("fogo: erro na análise:", type(ex).__name__, str(ex)[:120])
+
+    @staticmethod
+    def _objeto_fogo(d: dict, pos: float | None) -> dict:
+        a = d["alerta"]
+        return {"fogo": 0 in a["classes"], "fumaca": 1 in a["classes"], "caixas": d["caixas"], "celulas": d["celulas"],
+                "area_pct": d["area_pct"], "chance": d["chance"], "cresceu": d["cresceu"], "video_s": round(pos, 2) if pos is not None else None}
+
     def _enfileirar(self, item) -> None:
         try:
             self.fila.put_nowait(item)
@@ -467,6 +550,25 @@ class Motor:
                         self._alerta_placa(vid, cid, cnome, teste, passou, v)
                     except Exception as ex:
                         log("placas: alerta falhou:", type(ex).__name__, str(ex)[:120])
+                    continue
+                if item[0] == "fogo_novo":
+                    _, a, cid, cnome, teste, nome, objeto, foto, quadros, quando = item
+                    clipe = None
+                    if quadros:
+                        from fogo import clipe_mp4
+                        clipe = clipe_mp4(quadros)
+                    a["id"] = self.banco.alerta_fogo(cid, cnome, teste, nome, objeto, foto, quando, clipe)
+                    log(f"alerta {a['id']}: {nome.lower()} na câmera {cid}{' (com vídeo curto)' if clipe else ''}")
+                    continue
+                if item[0] == "fogo_atualiza":
+                    _, a, nome, objeto, foto, duracao = item
+                    if a.get("id"):
+                        self.banco.atualizar_fogo(a["id"], nome, objeto, foto, duracao, None)
+                    continue
+                if item[0] == "fogo_fim":
+                    _, a, duracao = item
+                    if a.get("id"):
+                        self.banco.atualizar_fogo(a["id"], None, None, None, duracao, time.time())
                     continue
                 if item[0] == "novo":
                     _, en, cam_id, area_id, teste, descricao, objeto, foto, inicio, duracao, area_nome, cam_nome = item
@@ -532,7 +634,7 @@ class Motor:
                 "inferencia_ms": round(float(np.median(e.tempos)), 1) if e.tempos else None,
                 "cerca_ms": round(float(np.median(e.tempos_cerca)), 3) if getattr(e, "tempos_cerca", None) else None,
                 "areas": len(self.areas.get(cid, [])), "voltas_video": e.voltas,
-                "placas": e.placas is not None,
+                "placas": e.placas is not None, "fogo": e.fogo is not None,
             })
         mem = self.proc.memory_info().rss
         for f in self.proc.children(recursive=True):
@@ -552,7 +654,9 @@ class Motor:
                 "cpu_pct": round(cpu, 1), "mem_mb": round(mem / 1e6), "limite_cpu": self.limite_cpu, "threads_ia": int(os.environ.get("MOTOR_THREADS", "2")),
                 "cameras": cams, "ligado_ha_s": int(time.time() - self.inicio),
                 "placas": {"carregado": self.leitor_placas is not None, "veiculos_gravados": getattr(self, "veiculos_gravados", 0),
-                           "leitura_ms": round(float(np.median(self.leitor_placas.tempos)), 1) if self.leitor_placas and self.leitor_placas.tempos else None}}
+                           "leitura_ms": round(float(np.median(self.leitor_placas.tempos)), 1) if self.leitor_placas and self.leitor_placas.tempos else None},
+                "fogo": {"carregado": self.modelo_fogo is not None,
+                         "analise_ms": round(float(np.median(self.modelo_fogo.tempos)), 1) if self.modelo_fogo and self.modelo_fogo.tempos else None}}
 
     # ------------------------------------------------------------ laços
     def laco_analise(self) -> None:
@@ -603,6 +707,11 @@ class Motor:
                     n = self.banco.limpar_fotos(max(1, dias))
                     if n:
                         log(f"limpeza: {n} foto(s) de alertas com mais de {dias} dias apagada(s)")
+                    if self.modelo_fogo is not None:
+                        try:
+                            self.banco.limpar_clipes(max(1, dias))
+                        except Exception as ex:
+                            log("limpeza de vídeos de fogo:", type(ex).__name__, str(ex)[:120])
                     try:
                         dp = int(self.banco.config("retencao_pessoas_dias", 7))
                         n = self.banco.limpar_pessoas(max(1, dp))

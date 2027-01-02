@@ -40,12 +40,13 @@ class Banco:
     def cameras(self) -> list[dict]:
         linhas = self._exec(
             """select c.id, c.nome, c.fonte, c.endereco_cifrado, v.arquivo, c.teste, c.ligada, extract(epoch from v.inicio_original),
-                      coalesce(c.leitura_placas, false), c.sentido_placas
+                      coalesce(c.leitura_placas, false), c.sentido_placas,
+                      coalesce(c.deteccao_fogo, false), c.fogo_segundos, c.fogo_ignorar
                from fundac_cameras c left join fundac_videos v on v.id = c.video_id order by c.id""",
             buscar=True,
         )
         return [dict(id=r[0], nome=r[1], fonte=r[2], cifrado=r[3], arquivo=r[4], teste=r[5], ligada=r[6], inicio_original=float(r[7]) if r[7] is not None else None,
-                     placas=bool(r[8]), sentido=r[9])
+                     placas=bool(r[8]), sentido=r[9], fogo=bool(r[10]), fogo_segundos=r[11], fogo_ignorar=r[12] or [])
                 for r in linhas or []]
 
     def areas(self) -> list[dict]:
@@ -96,6 +97,50 @@ class Banco:
         )
         if r:
             self.avisar({"tipo": "alerta_atualizado", "id": alerta_id, "teste": bool(r[0][0]), "duracao_s": round(duracao, 1), "saiu": saiu_em is not None})
+
+    # ------------------------------------------------------------ etapa 5: fumaça e fogo
+    def limpar_clipes(self, dias: int) -> int:
+        """Vídeos curtos de fogo/fumaça seguem o mesmo prazo das fotos (ficam se a ocorrência não foi encerrada)."""
+        r = self._exec(
+            """with apagadas as (
+                 delete from fundac_fogo_clipes f using fundac_alertas a
+                 where f.alerta_id = a.id and a.criado_em < now() - make_interval(days => %s)
+                   and not exists (select 1 from fundac_ocorrencias o where o.id = a.ocorrencia_id and o.situacao <> 'encerrada')
+                 returning 1)
+               select count(*) from apagadas""",
+            (dias,),
+            buscar=True,
+        )
+        return int(r[0][0]) if r else 0
+
+    def alerta_fogo(self, cam_id: int, cam_nome: str, teste: bool, descricao: str, objeto: dict, jpeg: bytes, quando: float, clipe: bytes | None) -> int:
+        """Prioridade máxima (crítico). "Possível" até o operador confirmar. Foto com o local marcado e vídeo curto (se leve)."""
+        r = self._exec(
+            """insert into fundac_alertas (camera_id, tipo, gravidade, teste, descricao, objeto, entrou_em, duracao_s, atualizado_em, camera_nome)
+               values (%s, 'Fumaça e fogo', 'critico', %s, %s, %s, to_timestamp(%s), 0, now(), %s) returning id""",
+            (cam_id, teste, descricao, json.dumps(objeto), quando, cam_nome),
+            buscar=True,
+        )
+        aid = int(r[0][0])
+        self._exec("insert into fundac_fotos (alerta_id, jpeg) values (%s, %s)", (aid, jpeg))
+        if clipe:
+            self._exec("insert into fundac_fogo_clipes (alerta_id, mp4) values (%s, %s)", (aid, clipe))
+        self.avisar({"tipo": "alerta", "id": aid, "teste": teste, "camera": cam_id, "fogo": True})
+        return aid
+
+    def atualizar_fogo(self, alerta_id: int, descricao: str | None, objeto: dict | None, jpeg: bytes | None, duracao: float | None, fim: float | None) -> None:
+        """Cresceu ou continua: atualiza o MESMO alerta (texto, marcação e foto). fim = a ocorrência terminou."""
+        r = self._exec(
+            """update fundac_alertas set descricao = coalesce(%s, descricao), objeto = coalesce(%s::jsonb, objeto),
+                      duracao_s = coalesce(%s, duracao_s), saiu_em = coalesce(to_timestamp(%s), saiu_em), atualizado_em = now()
+               where id = %s returning teste""",
+            (descricao, json.dumps(objeto) if objeto is not None else None, round(duracao, 1) if duracao is not None else None, fim, alerta_id),
+            buscar=True,
+        )
+        if jpeg:
+            self._exec("update fundac_fotos set jpeg = %s where alerta_id = %s", (jpeg, alerta_id))
+        if r:
+            self.avisar({"tipo": "alerta_atualizado", "id": alerta_id, "teste": bool(r[0][0]), "duracao_s": round(duracao or 0, 1), "saiu": fim is not None, "fogo": True})
 
     def estado_motor(self, dados: dict) -> None:
         self._exec(

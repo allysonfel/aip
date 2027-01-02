@@ -1,0 +1,15 @@
+FogoNet (fogonet.onnx) - modelo de fumaça e fogo da AIP (etapa 5 da Fundac)
+
+Treinado do zero pela AIP (sem pesos pré-treinados de terceiros, sem Ultralytics).
+Código do modelo e do treino: da AIP.
+
+Dados de treino (todos com licença que permite uso comercial):
+- D-Fire (parte "AoF"), Pedro Vinícius de Venâncio et al. - CC0 1.0
+  https://github.com/gaiasd/DFireDataset
+- Pyro-SDIS, Pyronear - Apache License 2.0
+  https://huggingface.co/datasets/pyronear/pyro-sdis
+- MEVA (Multiview Extended Video with Activities), Kitware/IARPA - CC BY 4.0
+  https://mevadata.org
+- Fotos do Wikimedia Commons com licença CC0, domínio público, CC BY ou CC BY-SA
+  (lista com autor, licença e página de cada foto no anexo de fontes da etapa 5).
+  Fotos com licença "não comercial" não foram usadas.

@@ -41,6 +41,10 @@ COPY --from=exportar /modelo /app/modelo
 COPY --from=siglip /siglip /app/modelo
 COPY --from=placa /placa /app/placa
 COPY fundac-motor/*.py fundac-motor/textos_siglip.npz ./
+# Etapa 5: fumaça e fogo. Modelo próprio (FogoNet, ~3 MB), treinado do zero pela AIP só com dados de licença comercial
+# (D-Fire/AoF CC0, Pyro-SDIS Apache 2.0, MEVA CC BY 4.0, Wikimedia Commons CC0/CC BY/CC BY-SA). Sem Ultralytics.
+# O arquivo do modelo fica no volume do motor (/dados/fogo/fogonet.onnx), fora do repositório; aqui vai só a licença.
+COPY fundac-motor/fogo/LICENCA.txt /app/LICENCA-FOGO.txt
 ENV TZ=UTC PYTHONUNBUFFERED=1 MOTOR_THREADS=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 EXPOSE 8000
 CMD ["python", "motor.py"]
